@@ -23,6 +23,7 @@ use literaw_gpu::develop::{
 use literaw_gpu::megapass::{GRADING_PARAMS_SIZE, HSL_PARAMS_SIZE};
 use literaw_gpu::nodes::demosaic::wgpu;
 use literaw_gpu::nodes::effects::{EffectsL3Source, EffectsLightStage};
+use literaw_retouch::blemish::{BlemishLayerParams, DarkCircleParams};
 use literaw_retouch::features::{
     CapHit, DecodedFeatureLayer, EyeEnhancer, EyeInput, FeatureError, FeatureMasks, IrisCircle,
     LipColorer, LipInput, TeethInput, TeethWhitener, decode_layer,
@@ -93,6 +94,8 @@ use crate::nodes::presence::{
     DehazePrepared, PRESENCE_CONSTS_V1, PresenceNode, PresenceParamsGpu, PresencePrepared,
     PresenceResolved, SKIN_BAND_V1,
 };
+use crate::nodes::retouch::blemish::{BlemishEdit, BlemishNode, PreparedBlemishStack};
+use crate::nodes::retouch::dark_circle::{DarkCircleEdit, DarkCircleNode, PreparedDarkCircle};
 use crate::nodes::retouch::liquify::{LiquifyWarp, WarpFilter as LiquifyFilter};
 use crate::nodes::retouch::skin::{
     PreparedSkin, SkinEdit, SkinError, SkinInputs, SkinNode, SkinTarget, face_canonical_roi,
@@ -374,6 +377,8 @@ pub struct DevelopExecutor {
     presence: PresenceNode,
     hsl: HslNode,
     grading: GradingNode,
+    blemish: BlemishNode,
+    dark_circle: DarkCircleNode,
     skin: SkinNode,
     default_srgb_u8: Arc<OutputTransform>,
     cache: Arc<dyn NodeCache>,
@@ -442,6 +447,8 @@ impl DevelopExecutor {
             presence: PresenceNode::new(config.long_edge_l0),
             hsl: HslNode::new()?,
             grading: GradingNode::new()?,
+            blemish: BlemishNode::default(),
+            dark_circle: DarkCircleNode::default(),
             skin: SkinNode::default(),
             default_srgb_u8,
             config,
@@ -620,13 +627,41 @@ impl DevelopExecutor {
         params.retouch.layers.iter().any(is_skin_layer)
     }
 
+    /// Whether `params` contains any R02 retouch layer (`blemish` or `dark_circle`).
+    #[must_use]
+    pub fn has_r02_layers(params: &DevelopParams) -> bool {
+        params.retouch.layers.iter().any(is_r02_layer)
+    }
+
+    /// Whether `params` needs the N15 multi-level skin/retouch context (R01 or R02).
+    #[must_use]
+    pub fn needs_skin_context(params: &DevelopParams) -> bool {
+        params.retouch.layers.iter().any(is_skin_or_r02_layer)
+    }
+
     /// Whether `params.retouch.layers` contains any layer that the executor cannot render yet:
-    /// non-R01 retouch types, malformed R01 layers, or R01 layers requiring AI analysis when
-    /// `has_analysis` is `false`.
+    /// unsupported retouch types, malformed R01/R02 layers, or R01/R02 layers requiring AI
+    /// analysis when `has_analysis` is `false`.
     #[must_use]
     pub fn has_unsupported_retouch(params: &DevelopParams, has_analysis: bool) -> bool {
         let masks = decode_masks(params).ok();
         params.retouch.layers.iter().any(|layer| {
+            if is_blemish_layer(layer) {
+                let Ok(parsed) =
+                    serde_json::from_value::<BlemishLayerParams>(layer["params"].clone())
+                else {
+                    return true;
+                };
+                return parsed.validate().is_err() || !has_analysis;
+            }
+            if is_dark_circle_layer(layer) {
+                let Ok(parsed) =
+                    serde_json::from_value::<DarkCircleParams>(layer["params"].clone())
+                else {
+                    return true;
+                };
+                return parsed.validate().is_err() || !has_analysis;
+            }
             if !is_skin_layer(layer) {
                 return true;
             }
@@ -1199,7 +1234,7 @@ impl DevelopExecutor {
         };
         args.effects = effects.as_ref();
         args.effects_light = effects_light.as_deref();
-        if Self::has_skin_layers(req.params) {
+        if Self::needs_skin_context(req.params) {
             return self.with_preview_skin_context(src, req, l0, pyramid, &args, |skin_ctx| {
                 let mut run_args = args.clone();
                 run_args.skin = Some(skin_ctx);
@@ -2549,7 +2584,8 @@ impl DevelopExecutor {
             return Ok(prev);
         }
         let warp = self.liquify_warp(args.params);
-        let skin = layers.iter().any(is_skin_layer);
+        let skin = layers.iter().any(is_skin_or_r02_layer);
+        let has_r02 = layers.iter().any(is_r02_layer);
         let features = layers.iter().any(is_feature_layer);
         if self.feature_analysis.is_none()
             && (features
@@ -2559,7 +2595,7 @@ impl DevelopExecutor {
             self.warn_once(WARN_N15_RETOUCH, "N15", "retouch analysis is unavailable");
         }
         if layers.iter().any(|layer| {
-            !(is_skin_layer(layer)
+            !(is_skin_or_r02_layer(layer)
                 || is_feature_layer(layer)
                 || warp.is_some()
                     && matches!(
@@ -2588,6 +2624,9 @@ impl DevelopExecutor {
         ext.extend_from_slice(&FEATURE_IMPL_VERSION.to_le_bytes());
         if let Some(ctx) = skin_ctx {
             ext.extend_from_slice(b"R01");
+            if has_r02 {
+                ext.extend_from_slice(b"R02");
+            }
             ext.extend_from_slice(&ctx.l0_size[0].to_le_bytes());
             ext.extend_from_slice(&ctx.l0_size[1].to_le_bytes());
             ext.extend_from_slice(&ctx.guide_ctx);
@@ -2671,6 +2710,9 @@ impl DevelopExecutor {
         rgb: &[f32],
         skin_ctx: &SkinContext<'_>,
     ) -> Result<Option<Vec<f32>>, ExecError> {
+        if !Self::needs_skin_context(args.params) {
+            return Ok(None);
+        }
         let read_rgb = |region: RenderRegion| -> Result<Vec<[f32; 3]>, SkinError> {
             if region.level == args.level
                 && region.x >= args.roi.x
@@ -2691,7 +2733,7 @@ impl DevelopExecutor {
         })
     }
 
-    #[allow(clippy::too_many_lines)] // Keep mask readers alive for the prepared stack.
+    #[allow(clippy::too_many_lines)] // Keep mask and layer readers alive for the prepared stack.
     fn with_prepared_skin<T>(
         &self,
         args: &PreN17Args<'_>,
@@ -2699,15 +2741,155 @@ impl DevelopExecutor {
         read_rgb: &(dyn Fn(RenderRegion) -> Result<Vec<[f32; 3]>, SkinError> + Sync),
         observe: impl FnOnce(PreparedSkin<'_>) -> Result<T, ExecError>,
     ) -> Result<T, ExecError> {
+        let mut blemish_layers = Vec::new();
+        let mut dark_circle_layers = Vec::new();
         let mut decoded_layers = Vec::new();
         for layer in &args.params.retouch.layers {
-            if !is_skin_layer(layer) {
-                continue;
-            }
-            if let Ok(parsed) = decode_skin_layer(layer) {
+            if is_blemish_layer(layer) {
+                if let Ok(parsed) =
+                    serde_json::from_value::<BlemishLayerParams>(layer["params"].clone())
+                    && parsed.validate().is_ok()
+                {
+                    blemish_layers.push((parsed, layer));
+                }
+            } else if is_dark_circle_layer(layer) {
+                if let Ok(parsed) =
+                    serde_json::from_value::<DarkCircleParams>(layer["params"].clone())
+                    && parsed.validate().is_ok()
+                {
+                    dark_circle_layers.push((parsed, layer));
+                }
+            } else if is_skin_layer(layer)
+                && let Ok(parsed) = decode_skin_layer(layer)
+            {
                 decoded_layers.push((parsed, layer));
             }
         }
+        let coords: &dyn CoordMap = self
+            .feature_analysis
+            .as_ref()
+            .map_or(&skin_ctx.map_l0 as &dyn CoordMap, |a| a.coords.as_ref());
+        let full_roi = Roi {
+            x: 0,
+            y: 0,
+            w: skin_ctx.l0_size[0],
+            h: skin_ctx.l0_size[1],
+        };
+        let bindings = self.faces.as_ref().map(|set| {
+            let mut seen = HashSet::new();
+            let all_raw = blemish_layers
+                .iter()
+                .map(|(_, r)| *r)
+                .chain(dark_circle_layers.iter().map(|(_, r)| *r))
+                .chain(decoded_layers.iter().map(|(_, r)| *r));
+            let references: Vec<_> = all_raw
+                .filter_map(|raw| {
+                    let reference = &raw["face_ref"];
+                    let id = skin_face_id(reference)?;
+                    let [x, y, w, h] =
+                        serde_json::from_value(reference["bboxNorm"].clone()).unwrap_or([0.0; 4]);
+                    seen.insert(id).then_some((id, RectN { x, y, w, h }))
+                })
+                .collect();
+            match_faces(&references, set, 0.5)
+                .into_iter()
+                .collect::<HashMap<_, _>>()
+        });
+        let resolve_face = |raw: &serde_json::Value| {
+            self.faces.as_ref().and_then(|set| {
+                let reference = &raw["face_ref"];
+                let id = reference["faceId"].as_str()?;
+                if let Some(index) = id.strip_prefix("legacy:") {
+                    return set.faces.get(index.parse::<usize>().ok()?);
+                }
+                let bound = bindings
+                    .as_ref()?
+                    .get(&skin_face_id(reference)?)?
+                    .as_ref()?;
+                set.faces.iter().find(|face| face.face_id == *bound)
+            })
+        };
+
+        // DEC-074 order: blemish -> dark_circle -> R01 (skin_smooth -> dnb_manual).
+        let base_inputs = SkinInputs {
+            frame: skin_ctx.l0_size,
+            input_key: self.skin_input_key(args, skin_ctx),
+            analysis: self.feature_analysis.as_ref(),
+            coords,
+            read_rgb,
+            cancel: args.cancel,
+        };
+
+        let mut blemish_edits = Vec::with_capacity(blemish_layers.len());
+        for (parsed, raw) in &blemish_layers {
+            let enabled = raw["enabled"].as_bool().unwrap_or(true);
+            let opacity =
+                u8::try_from(raw["opacity"].as_u64().unwrap_or(100).min(100)).unwrap_or(100);
+            if let Some(face) = resolve_face(raw) {
+                blemish_edits.push(BlemishEdit {
+                    face,
+                    params: parsed,
+                    opacity,
+                    enabled,
+                });
+            }
+        }
+        let prepared_blemish = if blemish_edits.is_empty() {
+            None
+        } else {
+            Some(
+                self.blemish
+                    .prepare_stack(base_inputs, &blemish_edits)
+                    .map_err(skin_to_exec)?,
+            )
+        };
+        let after_blemish_read = |region: RenderRegion| -> Result<Vec<[f32; 3]>, SkinError> {
+            if let Some(ref blemish) = prepared_blemish {
+                blemish.render(region)
+            } else {
+                read_rgb(region)
+            }
+        };
+        let dc_inputs = SkinInputs {
+            input_key: prepared_blemish
+                .as_ref()
+                .map_or(base_inputs.input_key, PreparedBlemishStack::key),
+            read_rgb: &after_blemish_read,
+            ..base_inputs
+        };
+
+        let mut dc_edits = Vec::with_capacity(dark_circle_layers.len());
+        for (parsed, raw) in &dark_circle_layers {
+            let enabled = raw["enabled"].as_bool().unwrap_or(true);
+            let opacity =
+                u8::try_from(raw["opacity"].as_u64().unwrap_or(100).min(100)).unwrap_or(100);
+            if let Some(face) = resolve_face(raw) {
+                dc_edits.push(DarkCircleEdit {
+                    face,
+                    params: parsed,
+                    canonical_roi: face_canonical_roi(face, coords, skin_ctx.l0_size),
+                    opacity,
+                    enabled,
+                });
+            }
+        }
+        let prepared_dc = if dc_edits.is_empty() {
+            None
+        } else {
+            Some(
+                self.dark_circle
+                    .prepare(dc_inputs, &dc_edits)
+                    .map_err(skin_to_exec)?,
+            )
+        };
+        let after_dc_read = |region: RenderRegion| -> Result<Vec<[f32; 3]>, SkinError> {
+            if let Some(ref dc) = prepared_dc {
+                dc.render(region)
+            } else {
+                after_blemish_read(region)
+            }
+        };
+
         let needs_masks = decoded_layers
             .iter()
             .any(|(_, raw)| raw["mask"]["ref"].is_string());
@@ -2750,7 +2932,7 @@ impl DevelopExecutor {
                 let mask_key = CacheKey(*hash.finalize().as_bytes());
                 let reader: BoxedAlpha<'_> = Box::new(move |region: RenderRegion| {
                     let pixels = if reads_pixels(mask) {
-                        read_rgb(region)?
+                        after_dc_read(region)?
                     } else {
                         Vec::new()
                     };
@@ -2775,50 +2957,13 @@ impl DevelopExecutor {
             }
         }
 
-        let coords: &dyn CoordMap = self
-            .feature_analysis
-            .as_ref()
-            .map_or(&skin_ctx.map_l0 as &dyn CoordMap, |a| a.coords.as_ref());
-        let full_roi = Roi {
-            x: 0,
-            y: 0,
-            w: skin_ctx.l0_size[0],
-            h: skin_ctx.l0_size[1],
-        };
-        let bindings = self.faces.as_ref().map(|set| {
-            let mut seen = HashSet::new();
-            let references: Vec<_> = decoded_layers
-                .iter()
-                .filter_map(|(_, raw)| {
-                    let reference = &raw["face_ref"];
-                    let id = skin_face_id(reference)?;
-                    let [x, y, w, h] =
-                        serde_json::from_value(reference["bboxNorm"].clone()).unwrap_or([0.0; 4]);
-                    seen.insert(id).then_some((id, RectN { x, y, w, h }))
-                })
-                .collect();
-            match_faces(&references, set, 0.5)
-                .into_iter()
-                .collect::<HashMap<_, _>>()
-        });
         let mut edits = Vec::with_capacity(decoded_layers.len());
         for ((parsed, raw), brush) in decoded_layers.iter().zip(&brush_readers) {
             let mut enabled = raw["enabled"].as_bool().unwrap_or(true);
             let opacity =
                 u8::try_from(raw["opacity"].as_u64().unwrap_or(100).min(100)).unwrap_or(100);
             let automatic = raw["auto"].as_bool().unwrap_or(false);
-            let face = self.faces.as_ref().and_then(|set| {
-                let reference = &raw["face_ref"];
-                let id = reference["faceId"].as_str()?;
-                if let Some(index) = id.strip_prefix("legacy:") {
-                    return set.faces.get(index.parse::<usize>().ok()?);
-                }
-                let bound = bindings
-                    .as_ref()?
-                    .get(&skin_face_id(reference)?)?
-                    .as_ref()?;
-                set.faces.iter().find(|face| face.face_id == *bound)
-            });
+            let face = resolve_face(raw);
             enabled &= raw["face_ref"].is_null() || face.is_some();
             let (target, canonical_roi) = if let Some((key, reader)) = brush.as_ref() {
                 let roi = face.map_or(full_roi, |f| {
@@ -2854,12 +2999,11 @@ impl DevelopExecutor {
         }
 
         let inputs = SkinInputs {
-            frame: skin_ctx.l0_size,
-            input_key: self.skin_input_key(args, skin_ctx),
-            analysis: self.feature_analysis.as_ref(),
-            coords,
-            read_rgb,
-            cancel: args.cancel,
+            input_key: prepared_dc
+                .as_ref()
+                .map_or(dc_inputs.input_key, PreparedDarkCircle::key),
+            read_rgb: &after_dc_read,
+            ..base_inputs
         };
         observe(self.skin.prepare(inputs, &edits).map_err(skin_to_exec)?)
     }
@@ -4041,6 +4185,22 @@ fn preview_args<'a>(
 
 fn is_skin_layer(layer: &serde_json::Value) -> bool {
     matches!(layer["type"].as_str(), Some("skin_smooth" | "dnb_manual"))
+}
+
+fn is_blemish_layer(layer: &serde_json::Value) -> bool {
+    layer["type"].as_str() == Some("blemish")
+}
+
+fn is_dark_circle_layer(layer: &serde_json::Value) -> bool {
+    layer["type"].as_str() == Some("dark_circle")
+}
+
+fn is_r02_layer(layer: &serde_json::Value) -> bool {
+    is_blemish_layer(layer) || is_dark_circle_layer(layer)
+}
+
+fn is_skin_or_r02_layer(layer: &serde_json::Value) -> bool {
+    is_skin_layer(layer) || is_r02_layer(layer)
 }
 
 fn skin_face_id(reference: &serde_json::Value) -> Option<FaceId> {
@@ -5419,7 +5579,7 @@ impl DevelopTileSource {
     }
 
     fn ensure_skin_guide(&mut self) -> Result<(), ExecError> {
-        if self.skin_guide.is_some() || !DevelopExecutor::has_skin_layers(&self.params) {
+        if self.skin_guide.is_some() || !DevelopExecutor::needs_skin_context(&self.params) {
             return Ok(());
         }
         let full = self.source.dims();
@@ -5849,7 +6009,7 @@ impl TileSource for DevelopTileSource {
         }
         let is_sub_roi = roi.x != 0 || roi.y != 0 || roi.w != full.0 || roi.h != full.1;
         let tone = ToneResolved::from_params(&self.params.tone, &TONE_CONSTS_V1);
-        let has_skin = DevelopExecutor::has_skin_layers(&self.params);
+        let has_skin = DevelopExecutor::needs_skin_context(&self.params);
         let want_tone_grid = (is_sub_roi || has_skin) && (tone.a_h != 0.0 || tone.a_s != 0.0);
         self.ensure_global_prep(tile.orientation, want_tone_grid, true)
             .map_err(exec_to_pyr)?;

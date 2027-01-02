@@ -5,20 +5,31 @@ use std::{
     sync::{Arc, Mutex, PoisonError},
 };
 
+use literaw_ai::{face::Face, parsing::MaskClass};
 use literaw_retouch::{
     blemish::{
         BlemishLayerParams, BlemishSpot, SpotSource,
         apply::{BlemishPatch, apply_spot},
         source::FaceGrid,
     },
-    heal::{CancelToken, HealEngine, HealError, RoiImage},
+    heal::{CancelToken, CpuHealEngine, HealEngine, HealError, RoiImage},
+    skin::SkinParamsError,
 };
+use tokio_util::sync::CancellationToken;
 
-use crate::graph::{CacheKey, Roi, registry::roi_intersects};
+use super::skin::{SkinError, SkinInputs, SkinTarget, crop, level_scale, native_width};
+use crate::{
+    graph::{CacheKey, Roi, registry::roi_intersects},
+    mask::coord::RenderRegion,
+};
 
 const IMPL_VERSION: u32 = 1;
 const CACHE_BYTES: usize = 64 << 20;
 const CACHE_ENTRIES: usize = 1024;
+/// Smallest face R02 works on (REQ-R02-20).
+const MIN_FACE_WIDTH: f32 = 96.0;
+const PATCH_RADIUS: f64 = 1.6;
+const RING_RADIUS: f64 = 2.6;
 
 /// Linear Rec.2020 input and resolved skin support in the same frame-O window.
 /// Supply the source and target disks with their filter margins before
@@ -293,5 +304,359 @@ impl PreparedBlemish<'_> {
                 }
             }
         }
+    }
+}
+
+/// One resolved document blemish layer for N15.
+#[derive(Clone, Copy)]
+pub struct BlemishEdit<'a> {
+    pub face: &'a Face,
+    pub params: &'a BlemishLayerParams,
+    pub opacity: u8,
+    pub enabled: bool,
+}
+
+struct MappedSpot {
+    id: String,
+    target_l0: [f64; 2],
+    src_l0: [f64; 2],
+    r: f32,
+    kind: literaw_retouch::blemish::BlemishKind,
+}
+
+struct ResolvedBlemishLayer<'a> {
+    face: &'a Face,
+    amount: u8,
+    opacity: u8,
+    input_key: CacheKey,
+    spots: Vec<MappedSpot>,
+}
+
+/// Prepared stack of R02 `blemish` layers in N15 (DEC-074: before `dark_circle` and R01).
+pub struct PreparedBlemishStack<'a> {
+    node: &'a BlemishNode,
+    source: SkinInputs<'a>,
+    key: CacheKey,
+    layers: Vec<ResolvedBlemishLayer<'a>>,
+}
+
+struct TokioCancel<'a>(&'a CancellationToken);
+
+impl CancelToken for TokioCancel<'_> {
+    fn is_cancelled(&self) -> bool {
+        self.0.is_cancelled()
+    }
+}
+
+fn blemish_to_skin(err: BlemishError) -> SkinError {
+    match err {
+        BlemishError::Heal(HealError::Cancelled) => SkinError::Cancelled,
+        BlemishError::Region => SkinError::Region,
+        other => SkinError::Source(other.to_string()),
+    }
+}
+
+impl BlemishNode {
+    /// Prepare a stack of document `blemish` layers over [`SkinInputs`].
+    ///
+    /// # Errors
+    /// Invalid layer parameters, cancellation, or missing/invalid face width.
+    pub fn prepare_stack<'a>(
+        &'a self,
+        source: SkinInputs<'a>,
+        edits: &[BlemishEdit<'a>],
+    ) -> Result<PreparedBlemishStack<'a>, SkinError> {
+        let mut stack = PreparedBlemishStack {
+            node: self,
+            source,
+            key: source.input_key,
+            layers: Vec::new(),
+        };
+        for edit in edits {
+            source.check_cancel()?;
+            edit.params
+                .validate()
+                .map_err(|e| SkinError::Source(e.to_string()))?;
+            if edit.opacity > 100 {
+                return Err(SkinParamsError::OutOfRange("opacity").into());
+            }
+            if !edit.enabled || edit.opacity == 0 || edit.params.amount == 0 {
+                continue;
+            }
+            if edit.face.quality.too_small || edit.face.face_w_px < MIN_FACE_WIDTH {
+                continue;
+            }
+            if !edit.face.face_w_px.is_finite() {
+                return Err(SkinError::Region);
+            }
+            let Some(analysis) = source.analysis.filter(|a| {
+                a.masks
+                    .plane(MaskClass::FaceSkin, Some(&edit.face.face_id))
+                    .is_some()
+            }) else {
+                continue;
+            };
+            let mut spots = Vec::new();
+            for spot in &edit.params.spots {
+                if !spot.selected {
+                    continue;
+                }
+                let Some(src) = spot.src else {
+                    continue;
+                };
+                let (Some(target_l0), Some(src_l0)) = (
+                    source.coords.o_to_s_l0([spot.x, spot.y]),
+                    source.coords.o_to_s_l0([src.x, src.y]),
+                ) else {
+                    continue;
+                };
+                if !target_l0.into_iter().chain(src_l0).all(f64::is_finite) {
+                    continue;
+                }
+                spots.push(MappedSpot {
+                    id: spot.id.clone(),
+                    target_l0,
+                    src_l0,
+                    r: spot.r,
+                    kind: spot.kind,
+                });
+            }
+            if spots.is_empty() {
+                continue;
+            }
+            spots.sort_by(|a, b| a.id.cmp(&b.id));
+            let layer_input_key = stack.key;
+            let mut hash = blake3::Hasher::new();
+            hash.update(b"n15-r02-blemish-output")
+                .update(&IMPL_VERSION.to_le_bytes())
+                .update(&layer_input_key.0)
+                .update(&analysis.key)
+                .update(&edit.face.face_id.0.to_le_bytes())
+                .update(&[edit.params.amount, edit.opacity])
+                .update(&native_width(edit.face).to_bits().to_le_bytes());
+            for spot in &spots {
+                hash.update(spot.id.as_bytes());
+                for v in [
+                    spot.target_l0[0],
+                    spot.target_l0[1],
+                    spot.src_l0[0],
+                    spot.src_l0[1],
+                    f64::from(spot.r),
+                ] {
+                    hash.update(&v.to_bits().to_le_bytes());
+                }
+            }
+            stack.key = CacheKey(*hash.finalize().as_bytes());
+            stack.layers.push(ResolvedBlemishLayer {
+                face: edit.face,
+                amount: edit.params.amount,
+                opacity: edit.opacity,
+                input_key: layer_input_key,
+                spots,
+            });
+        }
+        source.check_cancel()?;
+        Ok(stack)
+    }
+}
+
+impl PreparedBlemishStack<'_> {
+    /// Identity of the post-blemish image before choosing a level or ROI.
+    #[must_use]
+    pub fn key(&self) -> CacheKey {
+        self.key
+    }
+
+    /// Render a destination region at any pyramid level.
+    ///
+    /// # Errors
+    /// Invalid region, failure to read upstream pixels/masks, heal failure, or cancellation.
+    pub fn render(&self, region: RenderRegion) -> Result<Vec<[f32; 3]>, SkinError> {
+        self.render_prefix(self.layers.len(), region)
+    }
+
+    #[allow(
+        clippy::cast_possible_truncation,
+        clippy::cast_precision_loss,
+        clippy::cast_sign_loss,
+        clippy::too_many_lines
+    )]
+    fn render_prefix(
+        &self,
+        count: usize,
+        region: RenderRegion,
+    ) -> Result<Vec<[f32; 3]>, SkinError> {
+        let frame = self.source.validate_region(region)?;
+        let mut pixels = self.source.rgb(region)?;
+        if count == 0 {
+            return Ok(pixels);
+        }
+        let scale = f64::from(level_scale(region.level));
+        let region_roi = Roi {
+            x: region.x,
+            y: region.y,
+            w: region.w,
+            h: region.h,
+        };
+        let cancel = TokioCancel(self.source.cancel);
+
+        for idx in 0..count {
+            self.source.check_cancel()?;
+            let layer = &self.layers[idx];
+            let face_width = native_width(layer.face) * level_scale(region.level);
+            if !face_width.is_finite() || face_width <= 0.0 {
+                continue;
+            }
+            let sigma_p = 0.006 * f64::from(face_width);
+            let halo = (3.0 * sigma_p).ceil() + 2.0;
+            let mut touches_region = false;
+            let mut min_x = u32::MAX;
+            let mut min_y = u32::MAX;
+            let mut max_x = 0u32;
+            let mut max_y = 0u32;
+            for spot in &layer.spots {
+                let radius = f64::from(spot.r) * f64::from(face_width);
+                let disk_r = PATCH_RADIUS * radius;
+                let ring_r = RING_RADIUS * radius;
+                let t = [
+                    spot.target_l0[0] * scale - 0.5,
+                    spot.target_l0[1] * scale - 0.5,
+                ];
+                let s = [spot.src_l0[0] * scale - 0.5, spot.src_l0[1] * scale - 0.5];
+                let tx0 = (t[0] - disk_r).floor().max(0.0) as u32;
+                let ty0 = (t[1] - disk_r).floor().max(0.0) as u32;
+                let tx1 = (t[0] + disk_r).ceil().min(f64::from(frame[0] - 1)) as u32 + 1;
+                let ty1 = (t[1] + disk_r).ceil().min(f64::from(frame[1] - 1)) as u32 + 1;
+                if roi_intersects(
+                    Roi {
+                        x: tx0,
+                        y: ty0,
+                        w: tx1.saturating_sub(tx0),
+                        h: ty1.saturating_sub(ty0),
+                    },
+                    region_roi,
+                ) {
+                    touches_region = true;
+                }
+                let wx0 = ((t[0] - ring_r).min(s[0] - disk_r) - halo).floor().max(0.0) as u32;
+                let wy0 = ((t[1] - ring_r).min(s[1] - disk_r) - halo).floor().max(0.0) as u32;
+                let wx1 = ((t[0] + ring_r).max(s[0] + disk_r) + halo)
+                    .ceil()
+                    .min(f64::from(frame[0] - 1)) as u32
+                    + 1;
+                let wy1 = ((t[1] + ring_r).max(s[1] + disk_r) + halo)
+                    .ceil()
+                    .min(f64::from(frame[1] - 1)) as u32
+                    + 1;
+                min_x = min_x.min(wx0);
+                min_y = min_y.min(wy0);
+                max_x = max_x.max(wx1);
+                max_y = max_y.max(wy1);
+            }
+            if !touches_region || max_x <= min_x || max_y <= min_y {
+                continue;
+            }
+            let window = RenderRegion {
+                level: region.level,
+                x: min_x,
+                y: min_y,
+                w: max_x - min_x,
+                h: max_y - min_y,
+            };
+            let window_pixels = if window.x >= region.x
+                && window.y >= region.y
+                && window.x + window.w <= region.x + region.w
+                && window.y + window.h <= region.y + region.h
+            {
+                crop(&pixels, region, window)
+            } else {
+                self.render_prefix(idx, window)?
+            };
+            let mut support = self
+                .source
+                .alpha(SkinTarget::Face(layer.face), false, window)?;
+            if let Some(analysis) = self.source.analysis {
+                for class in [MaskClass::Protect, MaskClass::Hair] {
+                    let (_, mask) = analysis.mask_at(
+                        class,
+                        Some(&layer.face.face_id),
+                        window,
+                        self.source.cancel,
+                    )?;
+                    self.source.check_cancel()?;
+                    for (a, p) in support.iter_mut().zip(mask) {
+                        *a = a.min(1.0 - f32::from(p) / 255.0).clamp(0.0, 1.0);
+                    }
+                }
+            }
+            let mut input_hash = blake3::Hasher::new();
+            input_hash
+                .update(b"n15-r02-blemish-window")
+                .update(&IMPL_VERSION.to_le_bytes())
+                .update(&layer.input_key.0)
+                .update(&layer.face.face_id.0.to_le_bytes())
+                .update(&[region.level]);
+            if let Some(analysis) = self.source.analysis {
+                input_hash.update(&analysis.key);
+            }
+            for v in [window.x, window.y, window.w, window.h, frame[0], frame[1]] {
+                input_hash.update(&v.to_le_bytes());
+            }
+            let mapped_spots = layer
+                .spots
+                .iter()
+                .map(|spot| BlemishSpot {
+                    id: spot.id.clone(),
+                    x: (spot.target_l0[0] * scale / f64::from(frame[0])) as f32,
+                    y: (spot.target_l0[1] * scale / f64::from(frame[1])) as f32,
+                    r: spot.r,
+                    kind: spot.kind,
+                    selected: true,
+                    src: Some(SpotSource {
+                        x: (spot.src_l0[0] * scale / f64::from(frame[0])) as f32,
+                        y: (spot.src_l0[1] * scale / f64::from(frame[1])) as f32,
+                    }),
+                })
+                .collect();
+            let mapped_params = BlemishLayerParams {
+                amount: layer.amount,
+                sensitivity: 50,
+                keep_moles: true,
+                keep_freckles: true,
+                spots: mapped_spots,
+            };
+            let roi_image = RoiImage {
+                w: window.w,
+                h: window.h,
+                px: window_pixels.into_flattened(),
+            };
+            let input = BlemishInput {
+                image: &roi_image,
+                grid: FaceGrid {
+                    origin: [window.x, window.y],
+                    size: [window.w, window.h],
+                    frame_size: frame,
+                    face_width,
+                },
+                support: &support,
+                input_key: CacheKey(*input_hash.finalize().as_bytes()),
+            };
+            let prepared = self
+                .node
+                .prepare(
+                    input,
+                    &mapped_params,
+                    layer.opacity,
+                    true,
+                    &CpuHealEngine,
+                    &cancel,
+                )
+                .map_err(blemish_to_skin)?;
+            prepared
+                .apply(region_roi, &mut pixels)
+                .map_err(blemish_to_skin)?;
+        }
+        self.source.check_cancel()?;
+        Ok(pixels)
     }
 }
