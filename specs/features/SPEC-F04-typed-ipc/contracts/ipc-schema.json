@@ -1157,6 +1157,20 @@
       "returns": true
     },
     {
+      "args": [],
+      "name": "priv_get_consent",
+      "returns": true
+    },
+    {
+      "args": [
+        "telemetry",
+        "crash",
+        "source"
+      ],
+      "name": "priv_set_consent",
+      "returns": true
+    },
+    {
       "args": [
         "path"
       ],
