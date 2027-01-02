@@ -209,4 +209,4 @@ status: Active
 - **Test trước:** TC-INT-BAT-005, TC-E2E-BAT-001
 - **DoD:**
   - [ ] DoD chung
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #792)
