@@ -104,7 +104,7 @@ Routing SDD §7.2. **DoD chung:** test trước với TC-ID, fmt/clippy `-D warn
 - **Test trước:** TC-INT-SEG-005, TC-INT-SEG-006
 - **DoD:**
   - [x] test xanh trên ma trận máy có sẵn · [x] RTM + verification
-- **Trạng thái:** Done
+- **Trạng thái:** Done (PR #776)
 
 ## T-M05-10 — Chạy accuracy + bias + perf ma trận tier
 - **Refs:** REQ-M05-13, REQ-M05-14, REQ-M05-15, AC-M05-02, AC-M05-03, AC-M05-04, AC-M05-09, AC-M05-10
