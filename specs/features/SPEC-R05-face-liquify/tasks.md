@@ -123,7 +123,7 @@ flowchart LR
   - [x] Code + test xanh; `cargo run -p gen-contracts && git diff --exit-code` và `capability-audit` sạch
   - [x] fmt, clippy -D warnings
   - [x] RTM + verification.md cập nhật
-- **Trạng thái:** Done (PR #pending)
+- **Trạng thái:** Done (PR #763)
 
 ## T-R05-09 — UI `LiquifyPanel.svelte` + cọ tay + mở rộng `LandmarkOverlay.svelte` + i18n/tooltip/guide vi/en
 - **Refs:** REQ-R05-11, REQ-R05-16, REQ-R05-22, REQ-R05-25, spec §6, Q3, Q6
