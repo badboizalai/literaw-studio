@@ -57,7 +57,7 @@ status: Active
 - **Routing:** model=haiku · effort=low · agent=implementer-ui
 - **Test trước:** TC-INT-UPD-014 (phần schema và promote `--dry-run`, chạy offline)
 - **DoD:** DoD chung + các test ở mục "Test trước" xanh.
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #809)
 
 ## T-D03-06 — Lịch kiểm tra + cổng `net::update` (auto_check/Air-gapped) + IPC trạng thái
 - **Refs:** REQ-D03-01, REQ-D03-02, REQ-D03-11, AC-D03-01, AC-D03-02, AC-D03-07

@@ -736,15 +736,19 @@ fn parse(
         cancel,
     )
     .map(|out| out.masks)
-    .map_err(|error| match error {
+    .map_err(|error| parse_error_to_ipc(&error))
+}
+
+pub(crate) fn parse_error_to_ipc(error: &ParseError) -> IpcError {
+    match error {
         ParseError::Cancelled => IpcError::new(ErrorCode::Cancelled),
         ParseError::NoFace => IpcError::new(ErrorCode::NoFace),
         ParseError::Ai(literaw_ai::runtime::AiError::Gate(_)) => model_required("license_gate"),
-        ParseError::Ai(error) => face_error_to_ipc(&literaw_ai::face::FaceError::Ai(error)),
+        ParseError::Ai(error) => super::ai::ipc_error(error, ""),
         ParseError::BadCache(_) => {
             IpcError::new(ErrorCode::AiFailed).with_param("reason", "runtime")
         }
-    })
+    }
 }
 
 fn maskset_hash(set: &MaskSet) -> Result<String, IpcError> {

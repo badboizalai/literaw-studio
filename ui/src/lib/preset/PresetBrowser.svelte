@@ -17,6 +17,7 @@
     commands,
     events,
     type BatchImportResult_Serialize,
+    type ContextSummary,
     type DuplicatePolicy,
     type ImportReport_Serialize,
     type PresetAmountState_Serialize,
@@ -27,6 +28,7 @@
   import { dialogs } from "../shell/hosts/DialogHost.svelte";
   import { showIpcError } from "../shell/hosts/showIpcError";
   import { toasts } from "../shell/hosts/ToastHost.svelte";
+  import ContextSelector from "../context/ContextSelector.svelte";
   import { importXmpBatch, PACK_FILE, PRESET_FILE, presetDropZone, XMP_FILE } from "./drop";
   import { defaultGroups } from "./groups";
   import PresetCard from "./PresetCard.svelte";
@@ -36,6 +38,7 @@
   const sessionId = $derived(store.sessionId);
 
   let presets = $state.raw<PresetSummary_Serialize[]>([]);
+  let context = $state.raw<ContextSummary>();
   let search = $state("");
   let selectedId = $state<string>();
   let applied = $state.raw<PresetAmountState_Serialize>({ active: false });
@@ -57,7 +60,28 @@
   let root: HTMLElement;
   const uid = $props.id();
 
-  const selected = $derived(presets.find((p) => p.id === selectedId) ?? presets[0]);
+  // Recommended in profile order, then matching, then the rest; ties keep the L01 order (REQ-L04-12).
+  const ordered = $derived.by(() => {
+    if (!context) return presets;
+    const { id, recommendedPresetIds } = context;
+    const rank = (p: PresetSummary_Serialize) => {
+      const at = recommendedPresetIds.indexOf(p.id);
+      if (at >= 0) return at;
+      return recommendedPresetIds.length + (p.context?.includes(id) ? 0 : 1);
+    };
+    return [...presets].sort((a, b) => rank(a) - rank(b));
+  });
+  const selected = $derived(ordered.find((p) => p.id === selectedId) ?? ordered[0]);
+
+  const avoided = (p: PresetSummary_Serialize) => !!context && !!p.avoidContext?.includes(context.id);
+  function badgesOf(p: PresetSummary_Serialize) {
+    const keys: string[] = [];
+    if (avoided(p)) keys.push("common.preset.badge.context_avoid");
+    else if (context && (p.context?.includes(context.id) || context.recommendedPresetIds.includes(p.id)))
+      keys.push("common.preset.badge.context_fit");
+    if (p.experimental) keys.push("common.preset.badge.experimental");
+    return keys.map((key) => t(key));
+  }
   const mine = $derived(!!selected && applied.presetId === selected.id);
   const detached = $derived(mine && !applied.active && !!applied.detachedReason);
   const amount = $derived(pending ?? (mine && applied.active ? applied.amount! : (selected?.amountDefault ?? 0)));
@@ -139,6 +163,12 @@
       const { report: found } = await unwrap(commands.presetApply(id, preset.id, value, groups));
       pending = undefined;
       toasts.show({ messageKey: "common.toast.preset_applied", params: { name: nameOf(preset) }, severity: "info" });
+      if (context && avoided(preset)) {
+        const own = `common.preset.avoid.${preset.id}`;
+        const reason = t(has(own) ? own : "common.preset.context_avoid_reason");
+        const params = { context: t(context.nameKey), reason };
+        toasts.show({ messageKey: "common.preset.context_avoid_message", params, severity: "info" });
+      }
       for (const kind of ["skipped", "clamped"] as const) {
         const count = found[kind].length;
         if (count) toasts.show({ messageKey: `common.preset.report.${kind}`, params: { count }, severity: "warning" });
@@ -328,11 +358,11 @@
       void apply();
       return;
     }
-    const at = presets.indexOf(selected);
-    const next = { ArrowUp: at - 1, ArrowDown: at + 1, Home: 0, End: presets.length - 1 }[event.key];
+    const at = ordered.indexOf(selected);
+    const next = { ArrowUp: at - 1, ArrowDown: at + 1, Home: 0, End: ordered.length - 1 }[event.key];
     if (next === undefined) return;
     event.preventDefault();
-    const target = presets[Math.min(presets.length - 1, Math.max(0, next))];
+    const target = ordered[Math.min(ordered.length - 1, Math.max(0, next))];
     selectedId = target.id;
     document.getElementById(optionId(target))?.scrollIntoView?.({ block: "nearest" });
   }
@@ -357,6 +387,7 @@
       <button type="button" data-help-key="common.button.skip" onclick={skip}>{t("common.button.skip")}</button>
     </div>
   {/if}
+  <ContextSelector {sessionId} revision={presets} bind:current={context} />
   <label>
     {tTool("preset.browser.search", "label")}
     <input type="search" bind:value={search} data-help-key="preset.browser.search" use:help={"preset.browser.search"} />
@@ -382,7 +413,7 @@
       {onkeydown}
       onpointerleave={endPreview}
     >
-      {#each presets as p (p.id)}
+      {#each ordered as p (p.id)}
         <!-- svelte-ignore a11y_click_events_have_key_events (the listbox handles the keys) -->
         <li
           role="option"
@@ -393,7 +424,10 @@
           onpointerenter={() => preview(p)}
         >
           <img src={thumb(p)} alt="" loading="lazy" width="48" height="48" />
-          <span>{nameOf(p)}</span>
+          <span data-name>{nameOf(p)}</span>
+          {#each badgesOf(p) as badge (badge)}
+            <span class="badge">{badge}</span>
+          {/each}
         </li>
       {/each}
     </ul>
@@ -406,6 +440,7 @@
       name={nameOf(selected)}
       {amount}
       {detached}
+      badges={badgesOf(selected)}
       bind:groups
       onamount={setAmount}
       onapply={apply}
@@ -443,6 +478,14 @@
     align-items: center;
     gap: var(--sp-2);
     cursor: pointer;
+    flex-wrap: wrap;
+    overflow-wrap: anywhere;
+  }
+  .badge {
+    padding: 0 var(--sp-1);
+    border: 1px solid var(--accent);
+    border-radius: var(--r-md);
+    font-size: 0.85em;
   }
   img {
     object-fit: cover;

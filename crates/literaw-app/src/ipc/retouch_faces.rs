@@ -22,6 +22,9 @@ use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::time::Instant;
 use tauri::ipc::Channel;
 use tauri::{AppHandle, Manager, Runtime, State};
+use tokio_util::sync::CancellationToken;
+
+use crate::session::skin::{RetouchReady, SessionRetouch};
 
 /// Maximum serialized JSON byte size for `ret_analyze_faces` summary and `job://done` payload
 /// (REQ-M03-10, `contracts/ipc-face.md` §1).
@@ -298,13 +301,50 @@ pub fn decode_landmarks_frame(raw: &[u8]) -> Option<Vec<(FaceId, Landmarks478)>>
     Some(out)
 }
 
-#[derive(Default)]
+#[derive(Clone)]
+enum RegisteredSource {
+    Image(Arc<SessionRetouch>),
+    Pixels(Arc<dyn AnalysisSource>),
+}
+
+#[derive(Clone)]
+struct FaceResult {
+    faces: Arc<FaceSet>,
+    retouch: Option<Arc<RetouchReady>>,
+}
+
 struct SessionFaces {
-    sources: HashMap<String, Arc<dyn AnalysisSource>>,
-    /// Cached results keyed by `(session_id, group_mode)`.
-    cached: HashMap<(String, bool), Arc<FaceSet>>,
-    /// Latest `FaceSet` per session for `ret_face_landmarks_stream` and face-requiring commands.
-    latest: HashMap<String, Arc<FaceSet>>,
+    source: RegisteredSource,
+    current: CancellationToken,
+    pending: Option<CancellationToken>,
+    cached: HashMap<bool, FaceResult>,
+    latest: Option<Arc<FaceSet>>,
+    missing_model: Option<IpcError>,
+}
+
+impl SessionFaces {
+    fn cancel(&mut self) {
+        self.current.cancel();
+        if let Some(pending) = self.pending.take() {
+            pending.cancel();
+        }
+    }
+
+    fn publish(&mut self, result: &FaceResult) {
+        self.latest = Some(Arc::clone(&result.faces));
+        self.missing_model = None;
+        if let RegisteredSource::Image(source) = &self.source {
+            source.publish(result.retouch.clone());
+        }
+    }
+}
+
+impl RegisteredSource {
+    fn changed(&self) {
+        if let Self::Image(source) = self {
+            source.changed();
+        }
+    }
 }
 
 /// Resolved A02 (`FaceSet`) and A04 (`FeatureAnalysis`) analysis for one image,
@@ -317,6 +357,9 @@ pub struct ImageRetouchAnalysis {
 
 /// Per-image store of resolved retouch analysis keyed by `image_id` so preview and export
 /// resolve the exact same `FaceSet` and `FeatureAnalysis`, including after a session closes.
+///
+/// shortcut: every image analysed in this run stays here (masks and guide), or a closed retouched
+/// image could not be exported; bound it once export can rebuild the entry from the A02/A03 cache.
 #[derive(Clone, Default)]
 pub struct RetouchAnalysisStore {
     by_image: Arc<Mutex<HashMap<String, ImageRetouchAnalysis>>>,
@@ -362,48 +405,89 @@ pub fn retouch_analysis_store<R: Runtime>(app: &AppHandle<R>) -> RetouchAnalysis
 }
 
 /// Host state for M03 face analysis IPC commands.
+#[derive(Default)]
 pub struct FaceIpcState {
-    analyzer: Arc<dyn FaceAnalyzer>,
-    sessions: Mutex<SessionFaces>,
+    analyzer: Option<Arc<dyn FaceAnalyzer>>,
+    sessions: Mutex<HashMap<String, SessionFaces>>,
 }
 
 impl FaceIpcState {
     #[must_use]
     pub fn new(analyzer: Arc<dyn FaceAnalyzer>) -> Self {
         Self {
-            analyzer,
-            sessions: Mutex::default(),
+            analyzer: Some(analyzer),
+            ..Self::default()
         }
     }
 
-    fn lock(&self) -> MutexGuard<'_, SessionFaces> {
+    fn lock(&self) -> MutexGuard<'_, HashMap<String, SessionFaces>> {
         self.sessions.lock().unwrap_or_else(PoisonError::into_inner)
     }
 
-    /// Registers the [`AnalysisSource`] for an open session.
+    /// Registers the analysis pixels for an open session.
     pub fn register_source(&self, session_id: impl Into<String>, source: Arc<dyn AnalysisSource>) {
-        self.lock().sources.insert(session_id.into(), source);
+        self.register(session_id.into(), RegisteredSource::Pixels(source));
     }
 
-    /// Invalidates cached `FaceSet` entries for `session_id` (e.g. after orientation/lens change).
+    pub(crate) fn register_session(&self, session_id: &str, source: Arc<SessionRetouch>) {
+        self.register(session_id.to_owned(), RegisteredSource::Image(source));
+    }
+
+    fn register(&self, session_id: String, source: RegisteredSource) {
+        let previous = self.lock().insert(
+            session_id,
+            SessionFaces {
+                source,
+                current: CancellationToken::new(),
+                pending: None,
+                cached: HashMap::new(),
+                latest: None,
+                missing_model: None,
+            },
+        );
+        if let Some(mut previous) = previous {
+            previous.cancel();
+        }
+    }
+
+    /// Invalidates cached results and cancels work on the old orientation/lens context.
     pub fn invalidate(&self, session_id: &str) {
-        let mut guard = self.lock();
-        guard.cached.retain(|(sid, _), _| sid != session_id);
-        guard.latest.remove(session_id);
+        if let Some(session) = self.lock().get_mut(session_id) {
+            session.cancel();
+            session.current = CancellationToken::new();
+            session.cached.clear();
+            session.latest = None;
+            session.missing_model = None;
+            if let RegisteredSource::Image(source) = &session.source {
+                source.publish(None);
+            }
+        }
     }
 
-    /// Returns the latest `FaceSet` for downstream face-requiring commands (`ret_apply_auto`, etc.).
+    pub(crate) fn unregister(&self, session_id: &str) {
+        if let Some(mut session) = self.lock().remove(session_id) {
+            session.cancel();
+            if let RegisteredSource::Image(source) = &session.source {
+                source.release();
+            }
+        }
+    }
+
+    /// Returns the latest face set for downstream face-requiring commands.
     ///
     /// # Errors
-    /// `E_NOT_FOUND` for unknown session, `E_INVALID_STATE` before analysis, `E_NO_FACE` if empty
-    /// (REQ-M03-09, `contracts/ipc-face.md` §1).
+    /// `E_NOT_FOUND` for unknown session, `E_INVALID_STATE` before analysis, `E_MODEL_REQUIRED`
+    /// after a mandatory model was found missing, or `E_NO_FACE` if the result is empty.
     pub fn require_faces(&self, session_id: &str) -> Result<Arc<FaceSet>, IpcError> {
         let guard = self.lock();
-        if !guard.sources.contains_key(session_id) {
-            return Err(IpcError::new(ErrorCode::NotFound));
-        }
-        let Some(set) = guard.latest.get(session_id) else {
-            return Err(IpcError::new(ErrorCode::InvalidState));
+        let session = guard
+            .get(session_id)
+            .ok_or_else(|| IpcError::new(ErrorCode::NotFound))?;
+        let Some(set) = &session.latest else {
+            return Err(session
+                .missing_model
+                .clone()
+                .unwrap_or_else(|| IpcError::new(ErrorCode::InvalidState)));
         };
         if set.faces.is_empty() {
             return Err(IpcError::new(ErrorCode::NoFace));
@@ -411,11 +495,10 @@ impl FaceIpcState {
         Ok(Arc::clone(set))
     }
 
-    /// Runs `ret_analyze_faces` logic: direct summary on cache hit, or spawns a `JobKind::Ai`
-    /// worker on cache miss (`contracts/ipc-face.md` §1).
+    /// Returns a cached summary or starts a background AI job.
     ///
     /// # Errors
-    /// `E_NOT_FOUND` if `session_id` is not registered.
+    /// `E_NOT_FOUND` if `session_id` is not registered, or `E_UNKNOWN` if the worker cannot start.
     pub fn analyze_faces(
         self: &Arc<Self>,
         jobs: &JobRegistry,
@@ -423,106 +506,134 @@ impl FaceIpcState {
         group_mode: bool,
     ) -> Result<AnalyzeFacesResponse, IpcError> {
         let started = Instant::now();
-        let source = {
+        let (source, current, hit) = {
             let mut guard = self.lock();
-            let Some(src) = guard.sources.get(session_id).cloned() else {
-                return Err(IpcError::new(ErrorCode::NotFound));
-            };
-            if let Some(hit) = guard
-                .cached
-                .get(&(session_id.to_owned(), group_mode))
-                .cloned()
-            {
-                guard.latest.insert(session_id.to_owned(), Arc::clone(&hit));
-                let ms = started.elapsed().as_secs_f64() * 1000.0;
-                let summary = summarize_face_set(&hit, true, ms);
-                tracing::debug!(
-                    session_id,
-                    group_mode,
-                    face_count = summary.faces.len(),
-                    rejected_count = summary.rejected_count,
-                    from_cache = true,
-                    ms = summary.ms,
-                    "ret_analyze_faces cache hit"
-                );
-                return Ok(AnalyzeFacesResponse::Cached(summary));
+            let session = guard
+                .get_mut(session_id)
+                .ok_or_else(|| IpcError::new(ErrorCode::NotFound))?;
+            let hit = session.cached.get(&group_mode).cloned();
+            if let Some(hit) = &hit {
+                if let Some(pending) = session.pending.take() {
+                    pending.cancel();
+                }
+                session.publish(hit);
             }
-            src
+            (session.source.clone(), session.current.clone(), hit)
         };
+        if let Some(hit) = hit {
+            source.changed();
+            let ms = started.elapsed().as_secs_f64() * 1000.0;
+            return Ok(AnalyzeFacesResponse::Cached(summarize_face_set(
+                &hit.faces, true, ms,
+            )));
+        }
 
         let job = jobs.start(JobKind::Ai);
         let job_id = job.id().clone();
         let cancel = job.token().clone();
+        {
+            let mut guard = self.lock();
+            if let Some(session) = guard
+                .get_mut(session_id)
+                .filter(|_| !current.is_cancelled())
+            {
+                if let Some(previous) = session.pending.replace(cancel.clone()) {
+                    previous.cancel();
+                }
+            } else {
+                cancel.cancel();
+            }
+        }
         let state = Arc::clone(self);
         let sid = session_id.to_owned();
-
-        tracing::debug!(
-            session_id = %sid,
-            group_mode,
-            job_id = %job_id.0,
-            "ret_analyze_faces spawned ai job"
-        );
-
-        std::thread::spawn(move || {
-            let run_start = Instant::now();
-            let opts = FaceOptions {
-                group_mode,
-                ..FaceOptions::default()
-            };
-            match state.analyzer.analyze(source.as_ref(), &opts, &cancel) {
-                Ok(set) => {
-                    if cancel.is_cancelled() {
-                        job.cancelled();
-                        return;
-                    }
-                    let ms = run_start.elapsed().as_secs_f64() * 1000.0;
-                    let summary = summarize_face_set(&set, false, ms);
-                    let face_count = summary.faces.len();
-                    let rejected_count = summary.rejected_count;
-                    let summary_ms = summary.ms;
-                    let arc_set = Arc::new(set);
-                    {
-                        let mut guard = state.lock();
-                        guard
-                            .cached
-                            .insert((sid.clone(), group_mode), Arc::clone(&arc_set));
-                        guard.latest.insert(sid.clone(), arc_set);
-                    }
+        std::thread::Builder::new().name("retouch-analysis".into()).spawn(move || {
+            let started = Instant::now();
+            let result = state.analyze(&source, group_mode, &cancel);
+            let accepted = state.finish_analysis(&sid, group_mode, &cancel, &result);
+            match result {
+                _ if !accepted => job.cancelled(),
+                Ok(result) => {
+                    source.changed();
+                    let summary = summarize_face_set(&result.faces, false, started.elapsed().as_secs_f64() * 1000.0);
                     match serde_json::to_value(&summary) {
-                        Ok(val) => {
-                            tracing::debug!(
-                                session_id = %sid,
-                                group_mode,
-                                face_count,
-                                rejected_count,
-                                from_cache = false,
-                                ms = summary_ms,
-                                "ret_analyze_faces job done"
-                            );
-                            job.done(val);
-                        }
-                        Err(_) => {
-                            job.fail(IpcError::new(ErrorCode::Unknown));
-                        }
+                        Ok(value) => job.done(value),
+                        Err(_) => job.fail(IpcError::new(ErrorCode::Unknown)),
                     }
                 }
-                Err(FaceError::Cancelled) => {
-                    tracing::debug!(session_id = %sid, "ret_analyze_faces cancelled");
-                    job.cancelled();
-                }
+                Err(err) if err.code == ErrorCode::Cancelled => job.cancelled(),
                 Err(err) => {
-                    let ipc_err = face_error_to_ipc(&err);
-                    tracing::warn!(
-                        session_id = %sid,
-                        error_code = ipc_err.code.as_str(),
-                        "ret_analyze_faces failed"
-                    );
-                    job.fail(ipc_err);
+                    tracing::warn!(session_id = %sid, code = err.code.as_str(), "ret_analyze_faces failed");
+                    job.fail(err);
                 }
             }
-        });
-
+        }).map_err(|_| IpcError::new(ErrorCode::Unknown))?;
         Ok(AnalyzeFacesResponse::Job { job_id })
+    }
+
+    fn analyze(
+        &self,
+        source: &RegisteredSource,
+        group_mode: bool,
+        cancel: &CancellationToken,
+    ) -> Result<FaceResult, IpcError> {
+        if cancel.is_cancelled() {
+            return Err(IpcError::new(ErrorCode::Cancelled));
+        }
+        match source {
+            RegisteredSource::Image(image) => {
+                let (faces, retouch) = image.analyze(group_mode, cancel)?;
+                Ok(FaceResult {
+                    faces,
+                    retouch: retouch.map(Arc::new),
+                })
+            }
+            RegisteredSource::Pixels(source) => {
+                let opts = FaceOptions {
+                    group_mode,
+                    ..FaceOptions::default()
+                };
+                let analyzer = self
+                    .analyzer
+                    .as_ref()
+                    .ok_or_else(|| IpcError::new(ErrorCode::InvalidState))?;
+                let faces = analyzer
+                    .analyze(source.as_ref(), &opts, cancel)
+                    .map_err(|err| face_error_to_ipc(&err))?;
+                Ok(FaceResult {
+                    faces: Arc::new(faces),
+                    retouch: None,
+                })
+            }
+        }
+    }
+
+    fn finish_analysis(
+        &self,
+        sid: &str,
+        group_mode: bool,
+        cancel: &CancellationToken,
+        result: &Result<FaceResult, IpcError>,
+    ) -> bool {
+        let mut guard = self.lock();
+        let Some(session) = guard.get_mut(sid).filter(|_| !cancel.is_cancelled()) else {
+            return false;
+        };
+        session.pending = None;
+        match result {
+            Ok(result) => {
+                // A02/A03 keep inactive modes on disk so parsing planes are resident once per image.
+                if matches!(session.source, RegisteredSource::Image(_)) {
+                    session.cached.clear();
+                }
+                session.cached.insert(group_mode, result.clone());
+                session.publish(result);
+            }
+            Err(err) if err.code == ErrorCode::ModelRequired => {
+                session.missing_model = Some(err.clone());
+            }
+            Err(_) => {}
+        }
+        true
     }
 
     /// Streams 478 landmarks for `face_ids` over `channel` using `KIND_LANDMARKS` (5) frames
@@ -539,13 +650,11 @@ impl FaceIpcState {
     ) -> Result<(), IpcError> {
         let set = {
             let guard = self.lock();
-            if !guard.sources.contains_key(session_id) {
-                return Err(IpcError::new(ErrorCode::NotFound));
-            }
             guard
-                .latest
                 .get(session_id)
-                .cloned()
+                .ok_or_else(|| IpcError::new(ErrorCode::NotFound))?
+                .latest
+                .clone()
                 .ok_or_else(|| IpcError::new(ErrorCode::InvalidState))?
         };
 
