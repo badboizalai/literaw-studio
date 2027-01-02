@@ -55,7 +55,7 @@ it.each([["vi", viMessages], ["en", en]] as const)("provides named controls and 
 
 it("edits only the selected face and keeps the other lip parameters and layer opacity", async () => {
   const upsert = vi.spyOn(commands, "retLayerUpsert").mockResolvedValue(ok({
-    layerId: saved.id, paramsVersion: 2, metrics: [], scaleFallback: false, featureNotices: [], liquifyNotices: [],
+    layerId: saved.id, paramsVersion: 2, metrics: [], scaleFallback: false, featureNotices: [], liquifyNotices: [], toneNotices: [],
   }));
   const { load } = await setup();
   const hue = screen.getByRole<HTMLInputElement>("slider", { name: "Sắc môi" });
@@ -76,7 +76,7 @@ it("edits only the selected face and keeps the other lip parameters and layer op
 it("shows a skipped teeth edit as info and restores the slider when no layer was created", async () => {
   const upsert = vi.spyOn(commands, "retLayerUpsert").mockResolvedValue(ok({
     layerId: "", paramsVersion: 1, metrics: [], scaleFallback: false,
-    featureNotices: [{ faceId: face.faceId, type: "teeth_whiten", reason: "teeth_not_visible" }], liquifyNotices: [],
+    featureNotices: [{ faceId: face.faceId, type: "teeth_whiten", reason: "teeth_not_visible" }], liquifyNotices: [], toneNotices: [],
   }));
   await setup();
   const teeth = screen.getByRole<HTMLInputElement>("slider", { name: viMessages.retouch.face.teeth_whiten.label });
@@ -90,7 +90,7 @@ it("can disable the automatic layer when a manual layer also exists for that fea
   const auto = { ...saved, id: "auto-eye", type: "eye_enhance", auto: true, params: { brighten: 10, vessel: 25, detail: 0 } };
   const manual = { ...auto, id: "manual-eye", auto: false, params: { ...auto.params, brighten: 18 } };
   const upsert = vi.spyOn(commands, "retLayerUpsert").mockResolvedValue(ok({
-    layerId: auto.id, paramsVersion: 2, metrics: [], scaleFallback: false, featureNotices: [], liquifyNotices: [],
+    layerId: auto.id, paramsVersion: 2, metrics: [], scaleFallback: false, featureNotices: [], liquifyNotices: [], toneNotices: [],
   }));
   await setup([manual, auto]);
   const eyes = screen.getByRole("group", { name: "Mắt" });
