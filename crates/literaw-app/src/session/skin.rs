@@ -29,6 +29,7 @@ use super::edit_session::EditSession;
 
 mod features;
 use crate::ipc::error::{ErrorCode, IpcError};
+use crate::ipc::retouch_blemish::{BlemishPlanes, Detection, fill_metrics};
 use crate::ipc::retouch_faces::{format_face_id, parse_face_id};
 use crate::ipc::retouch_skin::{
     ApplyAutoResult, FeatureMetricsDto, FeatureNoticeDto, LayerInput, LayerUpserted, OverlayKind,
@@ -76,6 +77,27 @@ pub trait SkinBackend: Send + Sync {
     ) -> Option<FeatureCrop> {
         None
     }
+
+    /// Key of the R02 detection input (N15 before the skin layers, and the masks); `None`
+    /// while they are not ready.
+    fn blemish_key(&self, _params: &DevelopParams) -> Option<[u8; 32]> {
+        None
+    }
+
+    /// `None` if the face has no usable analysis.
+    fn blemish_planes(&self, _params: &DevelopParams, _face: &Face) -> Option<BlemishPlanes> {
+        None
+    }
+
+    /// Whether the R02 fairness gate allows automatic selection (REQ-R02-17).
+    fn fairness_passed(&self) -> bool {
+        false
+    }
+
+    /// Face-skin area in units of `W_f`², for `heal_area_pct`.
+    fn skin_area(&self, _face_id: &str) -> Option<f32> {
+        None
+    }
 }
 
 type Installed = (Arc<dyn SkinBackend>, Sender<()>);
@@ -89,6 +111,8 @@ pub(crate) struct SkinState {
     /// `paramsVersion` measured last and its metrics.
     metrics: Mutex<Measured>,
     observe: AtomicBool,
+    /// Latest R02 detection.
+    pub(crate) detection: Mutex<Option<Arc<Detection>>>,
 }
 
 impl SkinState {
@@ -119,7 +143,8 @@ fn measure(session: &Weak<EditSession>, backend: &dyn SkinBackend, wake: &Receiv
             let store = session.store();
             (store.get().clone(), store.rev())
         };
-        let metrics = backend.measure(&params);
+        let mut metrics = backend.measure(&params);
+        fill_metrics(&mut metrics, backend, &params);
         let features = meter
             .as_ref()
             .map_or_else(Vec::new, |m| measure_features(m, backend, &params));
@@ -153,7 +178,7 @@ fn not_found() -> IpcError {
     IpcError::new(ErrorCode::NotFound)
 }
 
-fn new_layer_id(session: &str, n: u32, layers: &[Value]) -> String {
+pub(crate) fn new_layer_id(session: &str, n: u32, layers: &[Value]) -> String {
     let now = SystemTime::now()
         .duration_since(UNIX_EPOCH)
         .unwrap_or_default();
@@ -235,7 +260,7 @@ fn is_face_id(id: &str) -> bool {
 }
 
 /// The `face_ref` of the sidecar schema.
-fn check_face_ref(face: &Value) -> Result<(), IpcError> {
+pub(crate) fn check_face_ref(face: &Value) -> Result<(), IpcError> {
     let id = face["faceId"].as_str().filter(|id| is_face_id(id));
     let legacy = id.is_some_and(|id| id.starts_with("legacy:"));
     let bbox_ok = match face.get("bboxNorm") {
@@ -328,7 +353,7 @@ fn check_stroke_budget(params: &DevelopParams, layers: &[Value]) -> Result<(), I
 }
 
 #[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)] // in [0, 1]
-fn bbox_norm(face: &Face) -> [f64; 4] {
+pub(crate) fn bbox_norm(face: &Face) -> [f64; 4] {
     let b = face.bbox;
     [b.x, b.y, b.w, b.h].map(|v| (f64::from(v).clamp(0.0, 1.0) * 10_000.0).round() / 10_000.0)
 }
@@ -346,8 +371,15 @@ impl EditSession {
         std::thread::spawn(move || measure(&session, backend.as_ref(), &woken));
     }
 
+    pub(crate) fn skin_backend(&self) -> Option<Arc<dyn SkinBackend>> {
+        self.skin
+            .backend
+            .get()
+            .map(|(backend, _)| Arc::clone(backend))
+    }
+
     /// Commits what `edit` makes of `/retouch/layers` as one History entry, or nothing.
-    fn skin_commit<T>(
+    pub(crate) fn skin_commit<T>(
         &self,
         edit: impl FnOnce(&mut Vec<Value>, &DevelopParams) -> Result<T, IpcError>,
     ) -> Result<(T, u32), IpcError> {
@@ -436,7 +468,7 @@ impl EditSession {
         let (feature_targets, feature_notices) =
             auto_features(&chosen, masks.as_deref(), level.number());
         let mut targets = Vec::new();
-        for face in chosen {
+        for &face in &chosen {
             let id = format_face_id(face.face_id);
             if face.face_w_px < 64.0 {
                 skip(id, SkinSkipReason::FaceTooSmall);
@@ -448,6 +480,8 @@ impl EditSession {
                 Some(plane) => targets.push((id, bbox_norm(face), plane.ai)),
             }
         }
+
+        let blemish = self.blemish_plan_auto(backend.as_ref(), &chosen, context, &mut skipped)?;
 
         let (layer_ids, params_version) = self.skin_commit(|layers, _| {
             let mut ids = Vec::new();
@@ -483,6 +517,7 @@ impl EditSession {
                 ids.push(id);
             }
             write_auto_features(self, layers, feature_targets, context, &mut ids)?;
+            self.blemish_write_auto(layers, blemish, &mut ids)?;
             Ok(ids)
         })?;
         Ok(ApplyAutoResult {
@@ -503,6 +538,9 @@ impl EditSession {
         // R04 layers need the faces of `feature_layer_upsert`; without them only validation runs.
         if feature_kind(&input.kind).is_some() {
             return self.feature_layer_upsert(input, &[]);
+        }
+        if matches!(input.kind.as_str(), "blemish" | "dark_circle") {
+            return self.blemish_layer_upsert(input);
         }
         let scale_fallback = input.mask_ref.is_some() && input.face_ref.is_none();
         let (layer_id, params_version) = self.skin_commit(|layers, params| {
@@ -583,7 +621,7 @@ impl EditSession {
         Ok(RemovedLayers { params_version })
     }
 
-    fn skin_metrics_of(&self, version: u32) -> Vec<SkinMetricsDto> {
+    pub(crate) fn skin_metrics_of(&self, version: u32) -> Vec<SkinMetricsDto> {
         let metrics = self.skin.metrics();
         if metrics.0 != version {
             return Vec::new();
