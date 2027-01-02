@@ -19,6 +19,7 @@
     "guide:lint": "node tools/guide-build/src/cli.ts lint",
     "i18n:check": "pnpm -C tools/i18n-check check",
     "i18n:gen": "pnpm -C tools/gen-i18n-types gen",
+    "installer:lang": "node tools/installer-lang/src/cli.ts",
     "i18n:gen:check": "pnpm -C tools/gen-i18n-types check",
     "tauri": "pnpm -C crates/literaw-app tauri"
   },

@@ -10,16 +10,16 @@ date:
 | AC | REQ | Test (TC) | Kết quả | Bằng chứng |
 |---|---|---|---|---|
 | AC-L04-01 | REQ-L04-01, 02, 03 | TC-UNIT-CTX-001, TC-UNIT-CTX-002 | TC-UNIT-CTX-001, TC-UNIT-CTX-002 đạt (khuyến nghị 3–5 preset chờ pack) | `cargo test -p literaw-io --test context_catalog`: 8 đạt, 0 lỗi. Kiểm 15 ID, schema sinh bởi `gen-contracts`, nguồn research, snapshot R06 (mức 1/1/2, corporate ΔL* = 4), chuẩn hóa alias (`male`/`studio`/`co_phuc`), key vi/en và handoff `retouch` cho R06. Tích hợp selector chờ T-L04-03..06. |
-| AC-L04-02 | REQ-L04-04, 05, 06 | TC-INT-CTX-001, TC-INT-CTX-002, TC-GOLD-CTX-001 | Chưa chạy | |
+| AC-L04-02 | REQ-L04-04, 05, 06 | TC-INT-CTX-001, TC-INT-CTX-002, TC-GOLD-CTX-001 | TC-INT-CTX-001 đạt. TC-INT-CTX-002 và TC-GOLD-CTX-001 chờ T-L04-04. | `cargo test -p literaw-app --test context_selection` có 3 test đạt. IPC chọn ngữ cảnh giữ nguyên params, hash và History, kể cả với chỉnh sửa đang chờ autosave và khi mở lại. Kiểm mặc định U07, alias, id đã gỡ, xoá lựa chọn và lỗi lô độc lập theo ảnh. |
 | AC-L04-03 | REQ-L04-07, 08, 09 | TC-INT-CTX-003, TC-GOLD-CTX-001 | Chưa chạy | |
 | AC-L04-04 | REQ-L04-10, 23 | TC-UNIT-CTX-003, TC-UNIT-CTX-004, TC-GOLD-CTX-001 | TC-UNIT-CTX-003, TC-UNIT-CTX-004 đạt; TC-GOLD-CTX-001 chưa chạy | `cargo test -p literaw-io --test context_catalog`: kiểm kẹp/dự phòng bản ghi lỗi, bỏ id lạ/trùng, log `warn` chỉ mã trường/lý do tĩnh, phân giải id đã gỡ thành `none`, từ chối `schema_version` lạ và đọc `data_version`. Golden pixel chờ T-L04-04. |
 | AC-L04-05 | REQ-L04-11 | TC-INT-CTX-004 | Hoãn sau v1 | |
-| AC-L04-06 | REQ-L04-12, 13, 15 | TC-E2E-CTX-001, TC-INT-CTX-005 | Chưa chạy | |
+| AC-L04-06 | REQ-L04-12, 13, 15 | TC-E2E-CTX-001, TC-INT-CTX-005 | TC-INT-CTX-005 đạt. Huy hiệu, toast và TC-E2E-CTX-001 chờ T-L04-06. | `cargo test -p literaw-app --test context_selection` có 3 test đạt. `preset_list` giữ lọc L01 và xếp ổn định theo metadata cục bộ. Gói fixture có chữ ký dùng id cài đặt khi trùng id, bỏ mục thiếu hoặc không đủ bảo vệ da và trả danh sách khuyến nghị rỗng khi vắng gói. |
 | AC-L04-07 | REQ-L04-14 | TC-UNIT-CTX-005 | Hoãn sau v1 | |
-| AC-L04-08 | REQ-L04-16, 17 | TC-UNIT-TRD-001 | Chưa chạy | |
+| AC-L04-08 | REQ-L04-16, 17 | TC-UNIT-TRD-001 | TC-UNIT-TRD-001 đạt cho 40 ứng viên (đóng gói/chữ ký pack chờ T-L04-09..11) | `cargo test -p pack-build`: 3 đạt, 0 lỗi. Chuyển đổi 21 VN + 10 CN + 9 nội bộ/bảng thành 40 tệp `content/trend/presets/*.literaw-preset.json`; kiểm schema L01/P02 (`load_preset` + JSON Schema 2020-12), `wb.relative` (−3 mired), `dropped_fields`, `grading.mids`, `skin_protect` theo ngữ cảnh, `retouch_recipe` R03 opt-in, luật `corporate`/level 0 và giấy phép LUT. Chưa đóng gói pack cho tới khi qua cổng máy + BAP (T-L04-09..11). |
 | AC-L04-09 | REQ-L04-18 | TC-GOLD-TRD-001 | Chưa chạy | |
 | AC-L04-10 | REQ-L04-19 | TC-E2E-TRD-001 | Chờ BLK-002 và panel BAP | |
-| AC-L04-11 | REQ-L04-20, 21 | TC-UNIT-CTX-006, TC-E2E-CTX-002, TC-GOLD-TRD-001 | Chưa chạy | |
+| AC-L04-11 | REQ-L04-20, 21 | TC-UNIT-CTX-006, TC-E2E-CTX-002, TC-GOLD-TRD-001 | TC-UNIT-CTX-006 đạt; TC-E2E-CTX-002, TC-GOLD-TRD-001 chưa chạy | `cargo test -p pack-build` + `pnpm i18n:check` (0 lỗi): quét từ cấm vi/en/zh cho toàn bộ 40 ứng viên và mục `context.*`/`preset.builtin.*`/`common.preset.*` (cho phép "đen trắng"), kiểm parity vi/en, label ≤ 28 và tooltip ngắn ≤ 80 ký tự, anchor `09-preset-va-ngu-canh#goi-preset`. E2E pseudo-locale chờ T-L04-06; golden chờ T-L04-09. |
 | AC-L04-12 | REQ-L04-22 | TC-E2E-CTX-003 | Chưa chạy | |
 
 ## 2. Ngân sách
@@ -33,10 +33,10 @@ date:
 ## 3. Trend pack
 | Chỉ số | Mục tiêu | Thực tế |
 |---|---|---|
-| Ứng viên | 40 | |
+| Ứng viên | 40 | 40 (chờ cổng máy T-L04-09) |
 | Qua cổng máy | — | |
 | Qua BAP rút gọn | ≥ 30 | |
-| Đổi tên theo DEC-076/9.3 | 100 % | |
+| Đổi tên theo DEC-076/9.3 | 100 % | 100 % (40/40 sạch từ cấm) |
 
 ## 4. i18n / Tooltip / Guide / A11y
 - [ ] `context.*`, `preset.builtin.*`, `common.context.*`, `common.preset.*` vi/en  - [ ] quét từ cấm  - [ ] guide `09-preset-va-ngu-canh#ngu-canh`  - [ ] bàn phím/NVDA

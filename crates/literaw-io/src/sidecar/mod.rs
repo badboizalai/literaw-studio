@@ -1,5 +1,6 @@
 //! SPEC-P13 sidecar `<image>.literaw.json`: document types, migrations, schema and atomic writes.
 mod doc;
+mod face_ref;
 mod history;
 mod load;
 mod lock;
@@ -16,6 +17,10 @@ use literaw_core::params::{DevelopParams, SourceKind};
 use serde_json::{Map, Value, json};
 
 pub use doc::*;
+pub use face_ref::{
+    FaceBindingStatus, FaceRefResolution, FaceRefResolver, MaskHashEntry, MaskHashReconciliation,
+    MaskHashStatus, ResolvedFaceRef, reconcile_maskset_hashes,
+};
 pub use history::{
     COALESCE_WINDOW, HISTORY_MIN_ENTRIES, HISTORY_PERSIST_DEFAULT, HISTORY_PERSIST_MAX,
     HISTORY_RAM_BYTES, ParamChangeLite, PatchError, RecordResult, apply_ops, inverse_ops,

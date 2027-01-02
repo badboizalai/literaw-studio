@@ -1,16 +1,20 @@
 //! SPEC-L03 — N16 effects: glow → halation → vignette → grain (contracts/effects-math.md).
 pub mod coords;
 pub mod cpu_ref;
+pub mod global;
 
 use std::sync::{Arc, Mutex, PoisonError};
 
-use literaw_gpu::nodes::effects::{EffectsStage, EffectsUniform, GrainUniform};
+use literaw_gpu::nodes::effects::{EffectsLightStage, EffectsStage, EffectsUniform, GrainUniform};
 
 use crate::geom::GeomMap;
-use crate::params::Effects;
+use crate::nodes::tone::Y_REC2020;
+use crate::params::{Effects, GlowMode};
 
 use self::coords::{VIEW_COORD_GRID, ViewCoordMap};
 use self::cpu_ref::GrainField;
+
+const HALATION_TINT: [f32; 3] = [1.00, 0.35, 0.08];
 
 pub(crate) fn has_pixel_effects(effects: &Effects) -> bool {
     effects.grain.amount != 0 || effects.vignette.amount != 0
@@ -61,9 +65,11 @@ impl EffectsView {
         effects: &Effects,
         hash: &str,
         level: u8,
+        light: Option<EffectsLightStage>,
     ) -> Option<EffectsStage> {
-        // A marked cell needs the exact inverse distortion on CPU.
-        if self.coords.data.iter().flatten().any(|v| !v.is_finite()) {
+        let need_pixel = has_pixel_effects(effects);
+        // A marked cell needs the exact inverse distortion on CPU (only for V-dependent effects).
+        if need_pixel && self.coords.data.iter().flatten().any(|v| !v.is_finite()) {
             return None;
         }
         let grain = GrainField::resolve(
@@ -79,6 +85,19 @@ impl EffectsView {
         let roundness = unit(vignette.roundness);
         let long_edge = view_size_px[0].max(view_size_px[1]);
         let grid_span = ((VIEW_COORD_GRID - 1) << level) as f32;
+        let px_step = (1_u32 << level) as f32;
+
+        let glow_on = light.is_some() && effects.glow.amount != 0;
+        let hal_on = light.is_some() && effects.halation.amount != 0;
+        let tint_y = HALATION_TINT[0] * Y_REC2020[0]
+            + HALATION_TINT[1] * Y_REC2020[1]
+            + HALATION_TINT[2] * Y_REC2020[2];
+        let hal_scale = 1.5 * unit(effects.halation.amount) / tint_y;
+        let glow_gain = match effects.glow.mode {
+            GlowMode::Bloom => 0.6 * unit(effects.glow.amount),
+            GlowMode::Orton => 0.5 * unit(effects.glow.amount),
+        };
+
         Some(EffectsStage {
             uniform: EffectsUniform {
                 grain: grain
@@ -103,11 +122,31 @@ impl EffectsView {
                     unit(vignette.amount),
                 ],
                 vignette_h: unit(vignette.highlights),
-                enable_mask: u32::from(vignette.amount != 0) << 2 | u32::from(grain.is_some()) << 3,
+                enable_mask: u32::from(glow_on)
+                    | (u32::from(hal_on) << 1)
+                    | (u32::from(vignette.amount != 0) << 2)
+                    | (u32::from(grain.is_some()) << 3),
                 grid_scale: [self.source_size.0, self.source_size.1]
                     .map(|size| grid_span / size as f32),
+                uv_origin: [0.0, 0.0],
+                uv_scale: [self.source_size.0, self.source_size.1]
+                    .map(|size| px_step / size as f32),
+                halation_tint: [
+                    hal_scale * HALATION_TINT[0],
+                    hal_scale * HALATION_TINT[1],
+                    hal_scale * HALATION_TINT[2],
+                    0.0,
+                ],
+                glow_gain,
+                glow_mode: u32::from(matches!(effects.glow.mode, GlowMode::Orton)),
+                padding: [0; 2],
             },
-            grid: self.coords.data.as_slice().into(),
+            grid: if need_pixel {
+                self.coords.data.as_slice().into()
+            } else {
+                Arc::from([])
+            },
+            light,
         })
     }
 }

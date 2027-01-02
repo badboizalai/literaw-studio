@@ -86,7 +86,7 @@ export const commands = {
 	 * Built-in and user export presets (REQ-P12-24).
 	 * 
 	 * # Errors
-	 * `E_UNKNOWN` without `APPDATA`; `E_PRESET_INVALID` for a malformed built-in; I/O errors.
+	 * `E_UNKNOWN` if the app paths cannot be resolved; `E_PRESET_INVALID` for a malformed built-in; I/O errors.
 	 */
 	expPresetList: (options?: InvokeOptions) => typedError<PresetEntry_Serialize[], IpcError_Serialize>(__TAURI_INVOKE("exp_preset_list", undefined, options)),
 	/**
@@ -185,7 +185,7 @@ export const commands = {
 	 * Lists LUTs in the library.
 	 * 
 	 * # Errors
-	 * `E_UNKNOWN` without `APPDATA`; I/O errors.
+	 * `E_UNKNOWN` if the app paths cannot be resolved; I/O errors.
 	 */
 	lookList: (options?: InvokeOptions) => typedError<LutRecord_Serialize[], IpcError_Serialize>(__TAURI_INVOKE("look_list", undefined, options)),
 	/**
@@ -898,12 +898,34 @@ export const commands = {
 	 */
 	presetAmountState: (sessionId: string, options?: InvokeOptions) => typedError<PresetAmountState_Serialize, IpcError_Serialize>(__TAURI_INVOKE("preset_amount_state", { sessionId }, options)),
 	/**
+	 * Profiles in UI order, with ids from the currently installed trend pack.
+	 * 
+	 * # Errors
+	 * Returns an IPC error if the catalog is unavailable.
+	 */
+	ctxList: (options?: InvokeOptions) => typedError<ContextSummary[], IpcError_Serialize>(__TAURI_INVOKE("ctx_list", undefined, options)),
+	/**
+	 * Resolves the current profile from the session or sidecar, or the U07 suggestion for a new image.
+	 * 
+	 * # Errors
+	 * Returns an IPC error if the indexed image or its sidecar cannot be read.
+	 */
+	ctxGet: (imageId: string, options?: InvokeOptions) => typedError<ContextId | null, IpcError_Serialize>(__TAURI_INVOKE("ctx_get", { imageId }, options)),
+	/**
+	 * Selects a profile or clears it on each image independently.
+	 * 
+	 * # Errors
+	 * Returns `E_INVALID_ARG` for an unknown profile. Write errors are returned per image.
+	 */
+	ctxSetForImages: (imageIds: string[], contextId: ContextId | null, options?: InvokeOptions) => typedError<ContextSelectionResult_Serialize[], IpcError_Serialize>(__TAURI_INVOKE("ctx_set_for_images", { imageIds, contextId }, options)),
+	/**
 	 * Lists presets matching the optional filter criteria (REQ-L01-17).
+	 * A selected profile ranks that filtered list (REQ-L04-12).
 	 * 
 	 * # Errors
 	 * Returns `E_UNKNOWN` on an unexpected panic at the IPC boundary.
 	 */
-	presetList: (source: PresetSourceFilter | null, folder: string | null, tag: string | null, context: string | null, text: string | null, favoritesOnly: boolean | null, options?: InvokeOptions) => typedError<PresetSummary_Serialize[], IpcError_Serialize>(__TAURI_INVOKE("preset_list", { source, folder, tag, context, text, favoritesOnly }, options)),
+	presetList: (source: PresetSourceFilter | null, folder: string | null, tag: string | null, context: string | null, text: string | null, favoritesOnly: boolean | null, rankContextId: string | null, options?: InvokeOptions) => typedError<PresetSummary_Serialize[], IpcError_Serialize>(__TAURI_INVOKE("preset_list", { source, folder, tag, context, text, favoritesOnly, rankContextId }, options)),
 	/**
 	 * Loads and validates a preset by id (REQ-L01-14).
 	 * 
@@ -1416,6 +1438,7 @@ export type ApplyAutoResult_Deserialize = {
 	paramsVersion: number,
 	metrics: SkinMetricsDto_Deserialize[],
 	skipped: SkippedFace[],
+	featureNotices: FeatureNoticeDto[],
 };
 
 export type ApplyAutoResult_Serialize = {
@@ -1423,6 +1446,7 @@ export type ApplyAutoResult_Serialize = {
 	paramsVersion: number,
 	metrics: SkinMetricsDto_Serialize[],
 	skipped: SkippedFace[],
+	featureNotices: FeatureNoticeDto[],
 };
 
 export type ApplyReport = ApplyReport_Serialize | ApplyReport_Deserialize;
@@ -1510,6 +1534,9 @@ export type CanvasPx = {
 	h: number,
 };
 
+/**  Wire copy of [`CapHit`] (literaw-retouch has no specta). */
+export type CapHitDto = "sclera_l_max" | "sclera_c_floor" | "iris_contrast" | "teeth_l_max" | "teeth_b_floor" | "gamut";
+
 export type CapabilityReason = "license_gate" | "model_absent" | "runtime";
 
 export type Category = "general" | "portrait" | "wedding" | "graduation" | "travel" | "street" | "film" | "bw" | "food" | "product" | "night" | "traditional";
@@ -1575,6 +1602,31 @@ export type ComponentAdded = {
 };
 
 export type ConflictChoice = "rename" | "skip" | "overwrite";
+
+/**  Canonical Context Profile identifier (`CONTEXT_IDS`). IPC uses `Option<ContextId>` for `none`. */
+export type ContextId = string;
+
+export type ContextSelectionResult = ContextSelectionResult_Serialize | ContextSelectionResult_Deserialize;
+
+export type ContextSelectionResult_Deserialize = {
+	imageId: string,
+	error?: IpcError_Deserialize | null,
+};
+
+export type ContextSelectionResult_Serialize = {
+	imageId: string,
+	error: IpcError_Serialize | null,
+};
+
+export type ContextSummary = {
+	id: ContextId,
+	nameKey: string,
+	goalKey: string,
+	avoidKeys: string[],
+	level: number,
+	icon: string,
+	recommendedPresetIds: string[],
+};
 
 export type CopyGroup = "tone" | "color" | "look" | "detail" | "effects" | "wb" | "optics" | "crop_aspect" | "crop" | "masks" | "retouch" | "liquify";
 
@@ -1969,6 +2021,60 @@ export type FailedItem = {
 	imageId: string,
 	code: ErrorCode,
 };
+
+/**  Wire copy of [`FeatureLayer`] (literaw-retouch has no specta). */
+export type FeatureLayerDto = "eye_enhance" | "teeth_whiten" | "lip_color";
+
+/**  `FeatureMetrics` of feature-color-math.md §6. */
+export type FeatureMetricsDto = FeatureMetricsDto_Serialize | FeatureMetricsDto_Deserialize;
+
+/**  `FeatureMetrics` of feature-color-math.md §6. */
+export type FeatureMetricsDto_Deserialize = {
+	faceId: string,
+	scleraLStar?: [(number | null), (number | null)] | null,
+	scleraDlStar?: number | null,
+	scleraCRatio?: number | null,
+	rednessReduction?: number | null,
+	irisDlStar?: number | null,
+	irisContrastRatio?: number | null,
+	teethLStar?: [(number | null), (number | null)] | null,
+	teethL95?: number | null,
+	teethBStar?: [(number | null), (number | null)] | null,
+	yellowReduction?: number | null,
+	teethVsScleraDl?: number | null,
+	lipDh?: number | null,
+	lipCRatio?: number | null,
+	capHits: CapHitDto[],
+};
+
+/**  `FeatureMetrics` of feature-color-math.md §6. */
+export type FeatureMetricsDto_Serialize = {
+	faceId: string,
+	scleraLStar: [(number | null), (number | null)] | null,
+	scleraDlStar: number | null,
+	scleraCRatio: number | null,
+	rednessReduction: number | null,
+	irisDlStar: number | null,
+	irisContrastRatio: number | null,
+	teethLStar: [(number | null), (number | null)] | null,
+	teethL95: number | null,
+	teethBStar: [(number | null), (number | null)] | null,
+	yellowReduction: number | null,
+	teethVsScleraDl: number | null,
+	lipDh: number | null,
+	lipCRatio: number | null,
+	capHits: CapHitDto[],
+};
+
+/**  Info notice of one R04 layer of one face. */
+export type FeatureNoticeDto = {
+	faceId: string,
+	type: FeatureLayerDto,
+	reason: FeatureSkipDto,
+};
+
+/**  Wire copy of [`FeatureSkip`] (literaw-retouch has no specta). */
+export type FeatureSkipDto = "teeth_not_visible" | "ai_low_confidence" | "face_profile" | "face_too_small";
 
 export type Flag = "pick" | "reject";
 
@@ -2564,6 +2670,7 @@ export type LayerUpserted_Deserialize = {
 	paramsVersion: number,
 	metrics: SkinMetricsDto_Deserialize[],
 	scaleFallback: boolean,
+	featureNotices: FeatureNoticeDto[],
 };
 
 export type LayerUpserted_Serialize = {
@@ -2571,6 +2678,7 @@ export type LayerUpserted_Serialize = {
 	paramsVersion: number,
 	metrics: SkinMetricsDto_Serialize[],
 	scaleFallback: boolean,
+	featureNotices: FeatureNoticeDto[],
 };
 
 /**  Result of `lib_cache_info` (`contracts/library_ipc.rs`, REQ-U02-09). */
@@ -3653,11 +3761,13 @@ export type SkinMetricsResp = SkinMetricsResp_Serialize | SkinMetricsResp_Deseri
 export type SkinMetricsResp_Deserialize = {
 	trs?: number | null,
 	faces: SkinMetricsDto_Deserialize[],
+	features: FeatureMetricsDto_Deserialize[],
 };
 
 export type SkinMetricsResp_Serialize = {
 	trs: number | null,
 	faces: SkinMetricsDto_Serialize[],
+	features: FeatureMetricsDto_Serialize[],
 };
 
 export type SkinModeDto = "highpass" | "freqsep" | "neutral_gray" | "ai";

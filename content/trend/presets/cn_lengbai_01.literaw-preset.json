@@ -1,0 +1,111 @@
+{
+  "$schema": "https://literaw.app/schema/preset/1.json",
+  "schema_version": 1,
+  "id": "cn_lengbai_01",
+  "version": "1.0.0",
+  "name": {
+    "vi": "Da sáng lạnh trong",
+    "en": "Cool luminous skin"
+  },
+  "description": {
+    "vi": "Tông sáng lạnh trong trẻo kèm tùy chọn chỉnh tông da lạnh qua R03.",
+    "en": "Cool luminous look with opt-in R03 cool skin tone recipe."
+  },
+  "category": "portrait",
+  "tags": [
+    "skin_tone"
+  ],
+  "context": [
+    "beauty_ad"
+  ],
+  "avoid_context": [
+    "wedding",
+    "food"
+  ],
+  "provenance": {
+    "source": "research",
+    "urls": [
+      "https://www.zhihu.com/tardis/jm/art/2056746333017526727"
+    ],
+    "collected": "2026-12-16",
+    "derived_from": "cn-lengbai-01",
+    "verified_from_source": false,
+    "unsourced_fields": [],
+    "dropped_fields": [],
+    "confidence": "medium",
+    "curator": "trend_curator",
+    "experimental": true
+  },
+  "amount_default": 80,
+  "groups": [
+    "tone",
+    "color",
+    "wb",
+    "retouch"
+  ],
+  "params_schema_version": 2,
+  "params": {
+    "curve": {
+      "rgb": [
+        [
+          0.0,
+          0.0235
+        ],
+        [
+          1.0,
+          1.0
+        ]
+      ]
+    },
+    "exposure": {
+      "ev": 0.25
+    },
+    "grading": {
+      "balance": 0,
+      "highlights": {
+        "h": 200,
+        "s": 6
+      },
+      "shadows": {
+        "h": 210,
+        "s": 6
+      }
+    },
+    "hsl": {
+      "orange": {
+        "h": 0,
+        "l": 20,
+        "s": -25
+      },
+      "red": {
+        "h": 5,
+        "s": -10
+      },
+      "yellow": {
+        "s": -20
+      }
+    },
+    "presence": {
+      "clarity": -5
+    },
+    "tone": {
+      "blacks": 0,
+      "contrast": 0,
+      "highlights": -20,
+      "shadows": 10,
+      "whites": 5
+    },
+    "wb": {
+      "relative": {
+        "temp_mired_delta": 18.0,
+        "tint_delta": 3
+      }
+    }
+  },
+  "skin_protect": 90,
+  "retouch_recipe": {
+    "level": 1,
+    "skin_tone": "cool_white",
+    "skin_tone_amount": 50
+  }
+}

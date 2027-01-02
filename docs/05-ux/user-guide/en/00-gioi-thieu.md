@@ -36,3 +36,6 @@ Switch modes at the top of the right panel whenever you like. Your edits remain 
 - Type a keyword in the search box; you do not need Vietnamese tone marks.
 - From a long tooltip, click **View guide** to jump to the relevant section.
 - **Recipe** cards have an **Apply** button so you can try the settings right away.
+
+## Open-source licenses {#giay-phep-ma-nguon-mo}
+LiteRAW Studio includes open-source libraries, native DLLs, lens data, fonts, and AI models. To view the full component list and original license texts offline, choose **Help > Open-source licenses**. The installation folder also includes a `licenses/` directory with full copyright notices and license texts.

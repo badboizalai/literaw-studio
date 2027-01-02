@@ -2,6 +2,8 @@
 //!
 //! Clean-room: Starck, Murtagh & Bijaoui 1998; Starck & Murtagh 2002.
 
+use rayon::prelude::*;
+
 use super::DenoiseConsts;
 use crate::ops::pyramid::Plane;
 
@@ -63,22 +65,76 @@ fn mirror(i: usize, off: isize, n: usize) -> usize {
 }
 
 /// Một thang: B3 tách được, giãn `step`.
-fn smooth(p: &Plane, step: isize) -> Plane {
-    let taps = |f: &dyn Fn(isize) -> f32| -> f32 {
-        (-2..=2_isize)
-            .zip(DenoiseConsts::B3)
-            .map(|(o, k)| k * f(o * step))
-            .sum()
-    };
-    let tmp = Plane::from_fn(p.w, p.h, |x, y| taps(&|o| p.at(mirror(x, o, p.w), y)));
-    Plane::from_fn(p.w, p.h, |x, y| taps(&|o| tmp.at(x, mirror(y, o, p.h))))
+#[allow(clippy::needless_range_loop)] // stencil: nhiều hàng cùng chỉ số
+pub(crate) fn smooth(p: &Plane, step: isize) -> Plane {
+    let (w, h) = (p.w, p.h);
+    if w == 0 || h == 0 {
+        return Plane {
+            w,
+            h,
+            data: Vec::new(),
+        };
+    }
+    let [b0, b1, b2, b3, b4] = DenoiseConsts::B3;
+    let s = step.unsigned_abs();
+    let s2 = s.saturating_mul(2);
+
+    let mut tmp = vec![0.0_f32; w * h];
+    tmp.par_chunks_mut(w)
+        .zip(p.data.par_chunks(w))
+        .for_each(|(dst, row)| {
+            let edge_tap = |x: usize| {
+                b0 * row[mirror(x, -2 * step, w)]
+                    + b1 * row[mirror(x, -step, w)]
+                    + b2 * row[x]
+                    + b3 * row[mirror(x, step, w)]
+                    + b4 * row[mirror(x, 2 * step, w)]
+            };
+            if w > 2 * s2 {
+                for (x, out) in dst[..s2].iter_mut().enumerate() {
+                    *out = edge_tap(x);
+                }
+                for x in s2..w - s2 {
+                    dst[x] = b0 * row[x - s2]
+                        + b1 * row[x - s]
+                        + b2 * row[x]
+                        + b3 * row[x + s]
+                        + b4 * row[x + s2];
+                }
+                for x in w - s2..w {
+                    dst[x] = edge_tap(x);
+                }
+            } else {
+                for (x, out) in dst.iter_mut().enumerate() {
+                    *out = edge_tap(x);
+                }
+            }
+        });
+
+    let mut out = vec![0.0_f32; w * h];
+    out.par_chunks_mut(w).enumerate().for_each(|(y, dst)| {
+        let r0 = &tmp[mirror(y, -2 * step, h) * w..][..w];
+        let r1 = &tmp[mirror(y, -step, h) * w..][..w];
+        let r2 = &tmp[y * w..][..w];
+        let r3 = &tmp[mirror(y, step, h) * w..][..w];
+        let r4 = &tmp[mirror(y, 2 * step, h) * w..][..w];
+        for x in 0..w {
+            dst[x] = b0 * r0[x] + b1 * r1[x] + b2 * r2[x] + b3 * r3[x] + b4 * r4[x];
+        }
+    });
+    Plane { w, h, data: out }
 }
 
-fn zip(a: &Plane, b: &Plane, f: impl Fn(f32, f32) -> f32) -> Plane {
+fn zip(a: &Plane, b: &Plane, f: impl Fn(f32, f32) -> f32 + Sync) -> Plane {
     Plane {
         w: a.w,
         h: a.h,
-        data: a.data.iter().zip(&b.data).map(|(&a, &b)| f(a, b)).collect(),
+        data: a
+            .data
+            .par_iter()
+            .zip(&b.data)
+            .map(|(&a, &b)| f(a, b))
+            .collect(),
     }
 }
 

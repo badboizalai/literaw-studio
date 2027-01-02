@@ -1,0 +1,77 @@
+{
+  "$schema": "https://literaw.app/schema/preset/1.json",
+  "schema_version": 1,
+  "id": "cn_senxi_01",
+  "version": "1.0.0",
+  "name": {
+    "vi": "Rừng xanh dịu",
+    "en": "Soft forest"
+  },
+  "description": {
+    "vi": "Tông xanh lá dịu sáng, mở vùng tối cho ảnh công viên và du lịch.",
+    "en": "Soft airy forest green tone with open shadows for nature travel."
+  },
+  "category": "travel",
+  "tags": [
+    "green"
+  ],
+  "context": [
+    "travel"
+  ],
+  "avoid_context": [
+    "night_neon"
+  ],
+  "provenance": {
+    "source": "research",
+    "urls": [],
+    "collected": "2026-12-16",
+    "derived_from": "08_TREND_CHINA#12",
+    "verified_from_source": false,
+    "unsourced_fields": [
+      "wb",
+      "exposure",
+      "tone",
+      "hsl"
+    ],
+    "dropped_fields": [],
+    "confidence": "medium",
+    "curator": "trend_curator",
+    "experimental": true
+  },
+  "amount_default": 80,
+  "groups": [
+    "tone",
+    "color",
+    "wb"
+  ],
+  "params_schema_version": 2,
+  "params": {
+    "exposure": {
+      "ev": 0.2
+    },
+    "hsl": {
+      "green": {
+        "h": 10,
+        "l": 8,
+        "s": -10
+      },
+      "orange": {
+        "l": 6,
+        "s": -6
+      }
+    },
+    "tone": {
+      "blacks": 8,
+      "contrast": -10,
+      "highlights": -20,
+      "shadows": 20
+    },
+    "wb": {
+      "relative": {
+        "temp_mired_delta": -6.0,
+        "tint_delta": 0
+      }
+    }
+  },
+  "skin_protect": 60
+}

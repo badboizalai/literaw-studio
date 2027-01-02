@@ -4,9 +4,11 @@
 use std::collections::HashMap;
 use std::io;
 use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::{SystemTime, UNIX_EPOCH};
 
+use literaw_core::settings::Settings;
 pub use literaw_io::library::{ColorLabel, Flag, ImageKind, LibFilter, LibSort, SortBy};
 use literaw_io::library::{
     DEFAULT_CACHE_LIMIT_BYTES, ImageRow, IndexError, LibraryIndex, ScanError, cache_info,
@@ -24,6 +26,7 @@ use crate::ipc::events::emit_checked;
 use crate::ipc::jobs::{JobHandle, JobId};
 
 pub mod edited_thumbs;
+pub mod fsops;
 pub mod meta_ops;
 pub mod prefetch;
 pub mod queue;
@@ -196,6 +199,10 @@ pub struct Library {
     /// Session-only (REQ-U02-13).
     undo: Arc<Mutex<undo::UndoStack<Box<dyn undo::LibraryOp>>>>,
     meta: Arc<meta_ops::MetaSync>,
+    /// Configured thumbnail cache limit in bytes (`settings.cache.thumbs_max_gb`, REQ-U02-09).
+    thumb_limit_bytes: Arc<AtomicU64>,
+    /// Optional `face_data_delete` hook (REQ-U02-30; off in v1 per CHG-0065).
+    face_data: Option<Arc<fsops::FaceDataHook>>,
 }
 
 pub(crate) struct BatchImage {
@@ -206,7 +213,7 @@ pub(crate) struct BatchImage {
     pub orientation: Option<u8>,
 }
 
-fn not_found(what: &str) -> IpcError {
+pub(crate) fn not_found(what: &str) -> IpcError {
     IpcError::new(ErrorCode::NotFound).with_param("what", what)
 }
 
@@ -223,7 +230,7 @@ fn io_error(e: &io::Error) -> IpcError {
 }
 
 /// Index errors carry no path, so their text is safe to log.
-fn db_error(e: &IndexError) -> IpcError {
+pub(crate) fn db_error(e: &IndexError) -> IpcError {
     tracing::error!(error = %e, "library index failed");
     IpcError::new(ErrorCode::Unknown)
 }
@@ -360,6 +367,8 @@ impl Library {
             sink,
             undo: Arc::default(),
             meta: Arc::default(),
+            thumb_limit_bytes: Arc::new(AtomicU64::new(DEFAULT_CACHE_LIMIT_BYTES)),
+            face_data: None,
         })
     }
 
@@ -369,12 +378,25 @@ impl Library {
         Arc::clone(&self.index)
     }
 
+    /// Updates the configured thumbnail cache limit reported by [`Self::cache_info`] (REQ-U02-09).
+    pub fn set_thumb_limit_bytes(&self, limit_bytes: u64) {
+        self.thumb_limit_bytes.store(limit_bytes, Ordering::Release);
+    }
+
+    /// Applies `settings.cache.thumbs_max_gb` without a restart (REQ-U02-09, CHG-009).
+    pub fn apply_settings(&self, settings: &Settings) {
+        self.set_thumb_limit_bytes(thumbs::thumb_cache_limit_bytes(
+            settings.cache.thumbs_max_gb,
+        ));
+    }
+
     /// Current thumbnail cache size, limit, and row count (`lib_cache_info`, REQ-U02-09).
     ///
     /// # Errors
     /// `E_UNKNOWN` if the index fails.
     pub fn cache_info(&self) -> Result<LibCacheInfo, IpcError> {
-        let info = cache_info(&self.index, DEFAULT_CACHE_LIMIT_BYTES).map_err(|e| db_error(&e))?;
+        let limit = self.thumb_limit_bytes.load(Ordering::Acquire);
+        let info = cache_info(&self.index, limit).map_err(|e| db_error(&e))?;
         #[allow(clippy::cast_precision_loss)] // byte counts up to 50 GiB are exact in f64 (< 2^53).
         Ok(LibCacheInfo {
             bytes: info.bytes as f64,

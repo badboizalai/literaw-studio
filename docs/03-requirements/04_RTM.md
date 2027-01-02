@@ -143,7 +143,7 @@
 | FR-125 | Preview khi di chuột | US-040 | TC-UNIT-PRE-*, TC-INT-PRE-*, TC-GOLD-PRE-* | MVP |
 | FR-126 | Gói trend pack | US-041 | TC-UNIT-PRE-*, TC-INT-PRE-*, TC-GOLD-PRE-* | v1 |
 | FR-127 | Preset kèm LUT | US-044 | TC-UNIT-PRE-*, TC-INT-PRE-*, TC-GOLD-PRE-* | MVP |
-| FR-128 | Profile ngữ cảnh chụp | US-047 | TC-UNIT-CTX-*, TC-UNIT-GRD-008…009, TC-E2E-CTX-* | v1 |
+| FR-128 | Profile ngữ cảnh chụp | US-047 | TC-UNIT-CTX-*, TC-UNIT-GRD-008…009, TC-INT-GRD-004, TC-E2E-CTX-* | v1 |
 | FR-129 | Cảnh báo "lạm dụng làm đẹp" | US-066 | TC-UNIT-CTX-*, TC-UNIT-GRD-001…006, TC-UNIT-GRD-010, TC-PERF-GRD-001, TC-E2E-CTX-* | v1 |
 | FR-130 | Profile tông da | US-066 | TC-UNIT-CTX-*, TC-UNIT-GRD-004, TC-E2E-CTX-* | v1 |
 | FR-131 | Profile tùy chỉnh | US-066 | TC-UNIT-CTX-*, TC-E2E-CTX-* | v1 |

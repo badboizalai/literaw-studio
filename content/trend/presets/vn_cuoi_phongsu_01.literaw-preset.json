@@ -1,0 +1,97 @@
+{
+  "$schema": "https://literaw.app/schema/preset/1.json",
+  "schema_version": 1,
+  "id": "vn_cuoi_phongsu_01",
+  "version": "1.0.0",
+  "name": {
+    "vi": "Cưới phóng sự",
+    "en": "Wedding documentary"
+  },
+  "description": {
+    "vi": "Màu trung thực, tương phản nhẹ, bảo vệ da cao cho phóng sự cưới.",
+    "en": "True-to-life documentary wedding tone with high skin protection."
+  },
+  "category": "wedding",
+  "tags": [
+    "natural"
+  ],
+  "context": [
+    "wedding"
+  ],
+  "avoid_context": [
+    "fashion"
+  ],
+  "provenance": {
+    "source": "research",
+    "urls": [],
+    "collected": "2026-12-16",
+    "derived_from": "vn-cuoi-phongsu-01",
+    "verified_from_source": false,
+    "unsourced_fields": [],
+    "dropped_fields": [],
+    "confidence": "low",
+    "curator": "trend_curator",
+    "experimental": true
+  },
+  "amount_default": 80,
+  "groups": [
+    "tone",
+    "color",
+    "effects"
+  ],
+  "params_schema_version": 2,
+  "params": {
+    "curve": {
+      "rgb": [
+        [
+          0.0,
+          0.0
+        ],
+        [
+          0.251,
+          0.2431
+        ],
+        [
+          0.7529,
+          0.7608
+        ],
+        [
+          1.0,
+          1.0
+        ]
+      ]
+    },
+    "effects": {
+      "grain": {
+        "amount": 5
+      }
+    },
+    "exposure": {
+      "ev": 0.1
+    },
+    "grading": {
+      "balance": 0,
+      "highlights": {
+        "h": 0,
+        "s": 0
+      },
+      "shadows": {
+        "h": 0,
+        "s": 0
+      }
+    },
+    "hsl": {
+      "orange": {
+        "s": -3
+      }
+    },
+    "tone": {
+      "blacks": 0,
+      "contrast": 5,
+      "highlights": -15,
+      "shadows": 10,
+      "whites": 0
+    }
+  },
+  "skin_protect": 90
+}

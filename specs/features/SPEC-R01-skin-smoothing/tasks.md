@@ -175,7 +175,7 @@ flowchart LR
 - **DoD:**
   - [ ] Golden được người duyệt (không regenerate để ép xanh)
   - [ ] Benchmark trong budget
-- **Trạng thái:** Todo
+- **Trạng thái:** Partial (PR #731) — golden SYN-SKIN chờ người duyệt, G3 chưa có, phần kiểm công thức V của TC-GOLD-DB-001 bị `#[ignore]` (cache f16 lệch 0,0045 > 1/255)
 
 ## T-R01-13 — Đánh giá công bằng Monk + BAP
 - **Refs:** REQ-R01-09, REQ-R01-21, REQ-R01-22, AC-R01-16, AC-R01-17, skin-common.md §7, Q5
@@ -187,7 +187,7 @@ flowchart LR
 - **DoD:**
   - [ ] Báo cáo bias + BAP đính kèm verification.md
   - [ ] Nhóm thiếu dữ liệu ghi rõ, không coi là đạt
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #748)
 
 ## Hoãn sau v1
 
@@ -201,4 +201,4 @@ Khung backend AI trong bản Draft, cờ năng lực và mock bật UI; chỉ gi
 - **Routing:** model=sonnet · effort=high · agent=implementer-rust
 - **Test trước:** TC-INT-SKIN-004, TC-INT-SKIN-005 và TC-INT-PIPE-010 qua executor preview + export. Hai mặt, từng mode A/B/C và nét dnb_manual có mask cọ, lớp chồng qua biên tile, đổi strength rồi mở lại sidecar. Đo vùng sửa và mặt còn lại, giữ ngưỡng TRS và preview/export/tile của R01.
 - **DoD:** Các test đỏ trước khi nối và xanh sau khi nối. Đạt mục Nghiệm thu chung của CHG-0095, fmt/clippy/test xanh và ghi kết quả thực đo vào verification.
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #733)

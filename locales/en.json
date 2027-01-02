@@ -1863,6 +1863,128 @@
         "tooltip_long": "Stretches the neck vertically. When to use: Short neck from pose. Typical values: Amount 3–8%. Watch out: Too much looks giraffe-like.",
         "guide_anchor": "07-tao-dang-khuon-mat-va-co-the#dang-nguoi"
       }
+    },
+    "guard": {
+      "g01": {
+        "label": "Skin texture reduced",
+        "tooltip_short": "Keep some natural skin texture.",
+        "tooltip_long": "G-01 warns when reliable texture is low or smoothing exceeds the context threshold. Reduce smoothing or restore texture; the threshold depends on level and context.",
+        "guide_anchor": "09-preset-va-ngu-canh#canh-bao-lam-dep"
+      },
+      "g02": {
+        "label": "Skin texture too low",
+        "tooltip_short": "Restore natural skin texture.",
+        "tooltip_long": "G-02 warns when reliable skin texture is below 0.15 and replaces G-01 for that face. Reduce smoothing or choose Restore texture.",
+        "guide_anchor": "09-preset-va-ngu-canh#canh-bao-lam-dep"
+      },
+      "g03": {
+        "label": "Eyes reshaped too much",
+        "tooltip_short": "Check the eye size adjustment.",
+        "tooltip_long": "G-03 warns when eye enlargement exceeds the context threshold; red severity starts above 12%. Reduce eye enlargement to the threshold shown.",
+        "guide_anchor": "09-preset-va-ngu-canh#canh-bao-lam-dep"
+      },
+      "g04": {
+        "label": "Face shape changed",
+        "tooltip_short": "Keep facial contours natural.",
+        "tooltip_long": "G-04 warns when jaw, nose, mouth, or displacement changes exceed a threshold. Reduce reshaping to the context limit.",
+        "guide_anchor": "09-preset-va-ngu-canh#canh-bao-lam-dep"
+      },
+      "g05": {
+        "label": "Skin tone mismatch",
+        "tooltip_short": "Compare face and neck brightness.",
+        "tooltip_long": "G-05 warns when the face brightens beyond its threshold or face-to-neck colour difference increases noticeably. Reduce skin brightening below the shown limit.",
+        "guide_anchor": "09-preset-va-ngu-canh#canh-bao-lam-dep"
+      },
+      "g06": {
+        "label": "Skin tone off axis",
+        "tooltip_short": "Check white balance and skin colour.",
+        "tooltip_long": "G-06 warns when skin tone is more than 12° from the skin line on the vectorscope. Check white balance; this rule skips intentional colour presets and neon contexts.",
+        "guide_anchor": "09-preset-va-ngu-canh#canh-bao-lam-dep"
+      },
+      "g07": {
+        "label": "Corporate photo retouch",
+        "tooltip_short": "Keep corporate photos true to life.",
+        "tooltip_long": "G-07 warns in corporate context when retouch level is at least 2 or liquify changes shape. Reduce edits to preserve recognisable features.",
+        "guide_anchor": "09-preset-va-ngu-canh#canh-bao-lam-dep"
+      },
+      "g08": {
+        "label": "Background lines bend",
+        "tooltip_short": "Check straight lines behind the subject.",
+        "tooltip_long": "G-08 warns when liquify bends straight background lines. Reduce distortion near the background or enable Protect lines.",
+        "guide_anchor": "09-preset-va-ngu-canh#canh-bao-lam-dep"
+      },
+      "g09": {
+        "label": "Consider disclosing edits",
+        "tooltip_short": "Check disclosure rules where the image is used.",
+        "tooltip_long": "G-09 reminds you to check image disclosure rules in some advertising or fashion contexts. This is informational and not legal advice.",
+        "guide_anchor": "09-preset-va-ngu-canh#canh-bao-lam-dep"
+      },
+      "g10": {
+        "label": "Batch retouch sync",
+        "tooltip_short": "Review consistency across the batch.",
+        "tooltip_long": "G-10 appears when a sync actually changes retouch on at least 10 eligible graduation photos after limits. Review the batch report and consider reducing sync strength.",
+        "guide_anchor": "09-preset-va-ngu-canh#canh-bao-lam-dep"
+      },
+      "g11": {
+        "label": "Film grain in profile photo",
+        "tooltip_short": "Consider reducing film grain.",
+        "tooltip_long": "G-11 warns when grain exceeds 10 in corporate context. Reduce grain to keep the profile photo clear and natural.",
+        "guide_anchor": "09-preset-va-ngu-canh#canh-bao-lam-dep"
+      },
+      "g12": {
+        "label": "Bright eyes or teeth",
+        "tooltip_short": "Keep eye and tooth brightness natural.",
+        "tooltip_long": "G-12 warns when teeth or sclera exceed L* 90, or iris contrast falls below 0.9. Reduce whitening or eye brightening.",
+        "guide_anchor": "09-preset-va-ngu-canh#canh-bao-lam-dep"
+      },
+      "g13": {
+        "label": "Identity features changed",
+        "tooltip_short": "Preserve recognisable facial features.",
+        "tooltip_long": "G-13 warns when identity drift, asymmetry, or identity limits exceed the level threshold. Reduce reshaping to the shown limit.",
+        "guide_anchor": "09-preset-va-ngu-canh#canh-bao-lam-dep"
+      },
+      "natural": {
+        "label": "Return to natural",
+        "tooltip_short": "Return edits to a natural level.",
+        "tooltip_long": "Apply the current context's retouch defaults in one history step. Preview the changes before confirming.",
+        "guide_anchor": "09-preset-va-ngu-canh#canh-bao-lam-dep"
+      },
+      "restore_texture": {
+        "label": "Restore texture",
+        "tooltip_short": "Keep more skin texture.",
+        "tooltip_long": "Increase the skin texture protection parameter by 15 points, up to 100. You can repeat this action; each application is one history step.",
+        "guide_anchor": "09-preset-va-ngu-canh#canh-bao-lam-dep"
+      },
+      "reduce_to_limit": {
+        "label": "Reduce to limit",
+        "tooltip_short": "Reduce the parameter exceeding its limit.",
+        "tooltip_long": "Reduce the edit related to this rule to its allowed threshold. Preview the change before applying it in one history step.",
+        "guide_anchor": "09-preset-va-ngu-canh#canh-bao-lam-dep"
+      },
+      "protect_lines": {
+        "label": "Protect lines",
+        "tooltip_short": "Protect straight lines in the background.",
+        "tooltip_long": "Enable straight-line protection while reshaping to limit bent background lines. Preview the change before applying.",
+        "guide_anchor": "09-preset-va-ngu-canh#canh-bao-lam-dep"
+      },
+      "why": {
+        "label": "Why?",
+        "tooltip_short": "Open the explanation for this warning.",
+        "tooltip_long": "Open the guide section describing this warning's conditions, measurement, and ways to address it.",
+        "guide_anchor": "09-preset-va-ngu-canh#canh-bao-lam-dep"
+      },
+      "dismiss": {
+        "label": "Dismiss",
+        "tooltip_short": "Hide this warning for this session.",
+        "tooltip_long": "Hide this warning for the current photo until the edit session ends. This does not change the photo or sidecar.",
+        "guide_anchor": "09-preset-va-ngu-canh#canh-bao-lam-dep"
+      },
+      "apply_full": {
+        "label": "Apply full amount",
+        "tooltip_short": "Apply the full requested values.",
+        "tooltip_long": "Apply the full values in the still-valid limit report to the current photo in one history step.",
+        "guide_anchor": "09-preset-va-ngu-canh#canh-bao-lam-dep"
+      }
     }
   },
   "effects": {
@@ -2144,6 +2266,248 @@
         "tooltip_short": "Reuse your Lightroom/ACR presets.",
         "tooltip_long": "Reads .xmp files and maps matching adjustments. When to use: You already own purchased or custom presets. Typical values: Import a whole folder. Watch out: Some Adobe-specific settings may not map.",
         "guide_anchor": "09-preset-va-ngu-canh#preset"
+      }
+    },
+    "builtin": {
+      "cn_ccd_01": {
+        "label": "Early digital",
+        "tooltip_short": "Early digital camera look with punchy contrast, grain, and vignette.",
+        "tooltip_long": "Early digital camera look with punchy contrast, grain, and vignette. Best for: Night / neon, Street. Default amount 80%, skin protect 40%.",
+        "guide_anchor": "09-preset-va-ngu-canh#goi-preset"
+      },
+      "cn_dianyinggan_01": {
+        "label": "Cinematic",
+        "tooltip_short": "Cinematic teal-and-warm grading with controlled contrast.",
+        "tooltip_long": "Cinematic teal-and-warm grading with controlled contrast. Best for: Pre-wedding / studio, Fashion editorial, Travel. Default amount 80%, skin protect 60%.",
+        "guide_anchor": "09-preset-va-ngu-canh#goi-preset"
+      },
+      "cn_duobaan_01": {
+        "label": "Vivid pop",
+        "tooltip_short": "Vibrant colorful tone with boosted vibrance and high skin protection.",
+        "tooltip_long": "Vibrant colorful tone with boosted vibrance and high skin protection. Best for: Fashion editorial, Food. Default amount 70%, skin protect 70%.",
+        "guide_anchor": "09-preset-va-ngu-canh#goi-preset"
+      },
+      "cn_fashi_01": {
+        "label": "French romance",
+        "tooltip_short": "Soft romantic cream-beige tone with gentle contrast and fine grain.",
+        "tooltip_long": "Soft romantic cream-beige tone with gentle contrast and fine grain. Best for: Pre-wedding / studio, Fashion editorial. Default amount 80%, skin protect 70%.",
+        "guide_anchor": "09-preset-va-ngu-canh#goi-preset"
+      },
+      "cn_film_01": {
+        "label": "Everyday film",
+        "tooltip_short": "Everyday film look with lifted blacks, balanced grain, and soft color.",
+        "tooltip_long": "Everyday film look with lifted blacks, balanced grain, and soft color. Best for: Street, Travel, Men's portrait. Default amount 80%, skin protect 60%.",
+        "guide_anchor": "09-preset-va-ngu-canh#goi-preset"
+      },
+      "cn_heijin_01": {
+        "label": "Black gold night",
+        "tooltip_short": "Deep low-key night tone emphasizing warm gold highlights.",
+        "tooltip_long": "Deep low-key night tone emphasizing warm gold highlights. Best for: Night / neon. Default amount 80%, skin protect 40%.",
+        "guide_anchor": "09-preset-va-ngu-canh#goi-preset"
+      },
+      "cn_hongkong_01": {
+        "label": "Retro harbour night",
+        "tooltip_short": "High-contrast night tone with teal shadows and retro film grain.",
+        "tooltip_long": "High-contrast night tone with teal shadows and retro film grain. Best for: Night / neon, Fashion editorial. Default amount 80%, skin protect 50%.",
+        "guide_anchor": "09-preset-va-ngu-canh#goi-preset"
+      },
+      "cn_lengbai_01": {
+        "label": "Cool luminous skin",
+        "tooltip_short": "Cool luminous look with opt-in R03 cool skin tone recipe.",
+        "tooltip_long": "Cool luminous look with opt-in R03 cool skin tone recipe. Best for: Beauty / cosmetic ad. Default amount 80%, skin protect 90%. Includes an opt-in skin tone recipe (off by default).",
+        "guide_anchor": "09-preset-va-ngu-canh#goi-preset"
+      },
+      "cn_meilade_01": {
+        "label": "Warm caramel",
+        "tooltip_short": "Warm caramel brown tone with muted greens for food and fashion.",
+        "tooltip_long": "Warm caramel brown tone with muted greens for food and fashion. Best for: Food, Fashion editorial. Default amount 80%, skin protect 70%.",
+        "guide_anchor": "09-preset-va-ngu-canh#goi-preset"
+      },
+      "cn_modi_01": {
+        "label": "Muted grey",
+        "tooltip_short": "Low-saturation muted grey tone with lifted blacks for minimal scenes.",
+        "tooltip_long": "Low-saturation muted grey tone with lifted blacks for minimal scenes. Best for: Fashion editorial, Product. Default amount 80%, skin protect 70%.",
+        "guide_anchor": "09-preset-va-ngu-canh#goi-preset"
+      },
+      "cn_naiyouji_01": {
+        "label": "Warm creamy skin",
+        "tooltip_short": "Warm creamy look with opt-in R03 cream skin tone recipe.",
+        "tooltip_long": "Warm creamy look with opt-in R03 cream skin tone recipe. Best for: Beauty / cosmetic ad, Wedding. Default amount 80%, skin protect 90%. Includes an opt-in skin tone recipe (off by default).",
+        "guide_anchor": "09-preset-va-ngu-canh#goi-preset"
+      },
+      "cn_nhat_01": {
+        "label": "Fresh Japanese",
+        "tooltip_short": "Fresh airy daylight tone with cyan-leaning foliage for outdoors.",
+        "tooltip_long": "Fresh airy daylight tone with cyan-leaning foliage for outdoors. Best for: Travel, Graduation yearbook. Default amount 80%, skin protect 60%.",
+        "guide_anchor": "09-preset-va-ngu-canh#goi-preset"
+      },
+      "cn_qingcheng_01": {
+        "label": "Teal orange",
+        "tooltip_short": "Teal shadows and warm highlights separation for street and travel.",
+        "tooltip_long": "Teal shadows and warm highlights separation for street and travel. Best for: Street, Travel, Men's portrait. Default amount 80%, skin protect 80%.",
+        "guide_anchor": "09-preset-va-ngu-canh#goi-preset"
+      },
+      "cn_qinglenggan_01": {
+        "label": "Cool calm",
+        "tooltip_short": "Cool desaturated slate tone for calm editorial portraits.",
+        "tooltip_long": "Cool desaturated slate tone for calm editorial portraits. Best for: Fashion editorial, Travel. Default amount 80%, skin protect 70%.",
+        "guide_anchor": "09-preset-va-ngu-canh#goi-preset"
+      },
+      "cn_senxi_01": {
+        "label": "Soft forest",
+        "tooltip_short": "Soft airy forest green tone with open shadows for nature travel.",
+        "tooltip_long": "Soft airy forest green tone with open shadows for nature travel. Best for: Travel. Default amount 80%, skin protect 60%.",
+        "guide_anchor": "09-preset-va-ngu-canh#goi-preset"
+      },
+      "cn_xinzhongshi_01": {
+        "label": "Neo-oriental",
+        "tooltip_short": "Refined muted tone highlighting crimson and silk in traditional dress.",
+        "tooltip_long": "Refined muted tone highlighting crimson and silk in traditional dress. Best for: Ao dai / traditional costume. Default amount 80%, skin protect 70%.",
+        "guide_anchor": "09-preset-va-ngu-canh#goi-preset"
+      },
+      "int_trung_tinh_01": {
+        "label": "Neutral accurate",
+        "tooltip_short": "Color-accurate neutral tone for corporate portraits and products.",
+        "tooltip_long": "Color-accurate neutral tone for corporate portraits and products. Best for: Corporate / ID, Product. Default amount 100%, skin protect 80%.",
+        "guide_anchor": "09-preset-va-ngu-canh#goi-preset"
+      },
+      "int_tu_nhien_01": {
+        "label": "Clean natural",
+        "tooltip_short": "Subtle clean tone balance with no grain and no LUT.",
+        "tooltip_long": "Subtle clean tone balance with no grain and no LUT. Best for: Corporate / ID, Product, Food, Newborn, Elderly portrait. Default amount 100%, skin protect 80%.",
+        "guide_anchor": "09-preset-va-ngu-canh#goi-preset"
+      },
+      "vn_cam_dao_01": {
+        "label": "Peach orange",
+        "tooltip_short": "Warm peach orange tone suited for golden hour and weddings.",
+        "tooltip_long": "Warm peach orange tone suited for golden hour and weddings. Best for: Pre-wedding / studio, Wedding, Travel. Default amount 80%, skin protect 70%.",
+        "guide_anchor": "09-preset-va-ngu-canh#goi-preset"
+      },
+      "vn_cuoi_phongsu_01": {
+        "label": "Wedding documentary",
+        "tooltip_short": "True-to-life documentary wedding tone with high skin protection.",
+        "tooltip_long": "True-to-life documentary wedding tone with high skin protection. Best for: Wedding. Default amount 80%, skin protect 90%.",
+        "guide_anchor": "09-preset-va-ngu-canh#goi-preset"
+      },
+      "vn_film_am_01": {
+        "label": "Warm classic film",
+        "tooltip_short": "Warm classic film look with subtle grain and soft halation.",
+        "tooltip_long": "Warm classic film look with subtle grain and soft halation. Best for: Street, Travel, Wedding. Default amount 80%, skin protect 70%.",
+        "guide_anchor": "09-preset-va-ngu-canh#goi-preset"
+      },
+      "vn_han_01": {
+        "label": "Korean pastel",
+        "tooltip_short": "Bright gentle pastel tone for graduation and pre-wedding portraits.",
+        "tooltip_long": "Bright gentle pastel tone for graduation and pre-wedding portraits. Best for: Graduation yearbook, Pre-wedding / studio. Default amount 80%, skin protect 70%.",
+        "guide_anchor": "09-preset-va-ngu-canh#goi-preset"
+      },
+      "vn_hong_01": {
+        "label": "Soft pink",
+        "tooltip_short": "Soft pastel pink tone that keeps skin natural and gentle.",
+        "tooltip_long": "Soft pastel pink tone that keeps skin natural and gentle. Best for: Graduation yearbook, Wedding, Newborn. Default amount 80%, skin protect 70%.",
+        "guide_anchor": "09-preset-va-ngu-canh#goi-preset"
+      },
+      "vn_kem_01": {
+        "label": "Cream tone",
+        "tooltip_short": "Soft warm cream tone with gentle contrast for portraits and weddings.",
+        "tooltip_long": "Soft warm cream tone with gentle contrast for portraits and weddings. Best for: Pre-wedding / studio, Graduation yearbook, Wedding, Newborn. Default amount 80%, skin protect 70%.",
+        "guide_anchor": "09-preset-va-ngu-canh#goi-preset"
+      },
+      "vn_nau_tay_01": {
+        "label": "Vintage brown",
+        "tooltip_short": "Warm vintage brown with film grain for traditional and retro scenes.",
+        "tooltip_long": "Warm vintage brown with film grain for traditional and retro scenes. Best for: Ao dai / traditional costume, Graduation yearbook. Default amount 80%, skin protect 60%.",
+        "guide_anchor": "09-preset-va-ngu-canh#goi-preset"
+      },
+      "vn_nhat_01": {
+        "label": "Clear Japanese",
+        "tooltip_short": "Airy bright tone with soft highlights for travel and graduation.",
+        "tooltip_long": "Airy bright tone with soft highlights for travel and graduation. Best for: Travel, Graduation yearbook, Street. Default amount 80%, skin protect 60%.",
+        "guide_anchor": "09-preset-va-ngu-canh#goi-preset"
+      },
+      "vn_src_01": {
+        "label": "Nostalgic orange",
+        "tooltip_short": "Warm nostalgic orange tone with lifted vibrance for travel.",
+        "tooltip_long": "Warm nostalgic orange tone with lifted vibrance for travel. Best for: Travel. Default amount 80%, skin protect 60%.",
+        "guide_anchor": "09-preset-va-ngu-canh#goi-preset"
+      },
+      "vn_src_02": {
+        "label": "Bright clear",
+        "tooltip_short": "Bright clean look with lifted shadows and restrained saturation.",
+        "tooltip_long": "Bright clean look with lifted shadows and restrained saturation. Best for: Beauty / cosmetic ad, Fashion editorial. Default amount 80%, skin protect 70%.",
+        "guide_anchor": "09-preset-va-ngu-canh#goi-preset"
+      },
+      "vn_src_03": {
+        "label": "Warm vintage",
+        "tooltip_short": "Warm vintage tone with gentle grain for timeless portraits.",
+        "tooltip_long": "Warm vintage tone with gentle grain for timeless portraits. Best for: Elderly portrait, Travel. Default amount 80%, skin protect 60%.",
+        "guide_anchor": "09-preset-va-ngu-canh#goi-preset"
+      },
+      "vn_src_04": {
+        "label": "Gentle pastel",
+        "tooltip_short": "Cool gentle pastel tone with soft contrast for daylight scenes.",
+        "tooltip_long": "Cool gentle pastel tone with soft contrast for daylight scenes. Best for: Graduation yearbook, Travel. Default amount 80%, skin protect 60%.",
+        "guide_anchor": "09-preset-va-ngu-canh#goi-preset"
+      },
+      "vn_src_05": {
+        "label": "Cool sea",
+        "tooltip_short": "Cool coastal blue tone enhancing sky and water brightness.",
+        "tooltip_long": "Cool coastal blue tone enhancing sky and water brightness. Best for: Travel. Default amount 80%, skin protect 60%.",
+        "guide_anchor": "09-preset-va-ngu-canh#goi-preset"
+      },
+      "vn_src_06": {
+        "label": "Sun-kissed",
+        "tooltip_short": "Warm sun-kissed tone with crisp contrast without shifting skin tone.",
+        "tooltip_long": "Warm sun-kissed tone with crisp contrast without shifting skin tone. Best for: Men's portrait, Travel. Default amount 80%, skin protect 60%.",
+        "guide_anchor": "09-preset-va-ngu-canh#goi-preset"
+      },
+      "vn_src_07": {
+        "label": "Milk tea",
+        "tooltip_short": "Soft warm beige tone for food, cafe, and lifestyle fashion.",
+        "tooltip_long": "Soft warm beige tone for food, cafe, and lifestyle fashion. Best for: Food, Fashion editorial. Default amount 80%, skin protect 60%.",
+        "guide_anchor": "09-preset-va-ngu-canh#goi-preset"
+      },
+      "vn_src_08": {
+        "label": "Retro film",
+        "tooltip_short": "Warm retro film look with open shadows and moderate grain.",
+        "tooltip_long": "Warm retro film look with open shadows and moderate grain. Best for: Street, Travel. Default amount 80%, skin protect 60%.",
+        "guide_anchor": "09-preset-va-ngu-canh#goi-preset"
+      },
+      "vn_src_09": {
+        "label": "Monochrome",
+        "tooltip_short": "Clean high-contrast monochrome look without added grain.",
+        "tooltip_long": "Clean high-contrast monochrome look without added grain. Best for: Street, Elderly portrait, Corporate / ID, Men's portrait. Default amount 80%, skin protect 80%.",
+        "guide_anchor": "09-preset-va-ngu-canh#goi-preset"
+      },
+      "vn_src_10": {
+        "label": "Lilac",
+        "tooltip_short": "Cool pastel lilac tone for editorial fashion and traditional dress.",
+        "tooltip_long": "Cool pastel lilac tone for editorial fashion and traditional dress. Best for: Fashion editorial, Ao dai / traditional costume. Default amount 80%, skin protect 60%.",
+        "guide_anchor": "09-preset-va-ngu-canh#goi-preset"
+      },
+      "vn_src_11": {
+        "label": "Bright indoor pink",
+        "tooltip_short": "Soft bright indoor tone with tamed highlights for graduation.",
+        "tooltip_long": "Soft bright indoor tone with tamed highlights for graduation. Best for: Graduation yearbook. Default amount 80%, skin protect 70%.",
+        "guide_anchor": "09-preset-va-ngu-canh#goi-preset"
+      },
+      "vn_tet_aodai_01": {
+        "label": "Tet ao dai",
+        "tooltip_short": "Festive warm tone preserving red and gold silk while protecting skin.",
+        "tooltip_long": "Festive warm tone preserving red and gold silk while protecting skin. Best for: Ao dai / traditional costume. Default amount 80%, skin protect 70%.",
+        "guide_anchor": "09-preset-va-ngu-canh#goi-preset"
+      },
+      "vn_trong_lanh_01": {
+        "label": "Cool clear",
+        "tooltip_short": "Cool clear bright tone with opt-in cool luminous skin recipe.",
+        "tooltip_long": "Cool clear bright tone with opt-in cool luminous skin recipe. Best for: Beauty / cosmetic ad, Pre-wedding / studio. Default amount 80%, skin protect 80%. Includes an opt-in skin tone recipe (off by default).",
+        "guide_anchor": "09-preset-va-ngu-canh#goi-preset"
+      },
+      "vn_xanh_reu_01": {
+        "label": "Moss mint",
+        "tooltip_short": "Muted moss and mint green tone tailored for outdoor travel.",
+        "tooltip_long": "Muted moss and mint green tone tailored for outdoor travel. Best for: Travel. Default amount 80%, skin protect 70%.",
+        "guide_anchor": "09-preset-va-ngu-canh#goi-preset"
       }
     }
   },
@@ -2789,6 +3153,29 @@
     }
   },
   "common": {
+    "installer": {
+      "lang": {
+        "title": "Choose installer language"
+      },
+      "assoc": {
+        "prompt": "Add \"Open with LiteRAW\" for RAW files?",
+        "progid_name": "LiteRAW RAW Image",
+        "context_menu": "Open with LiteRAW"
+      },
+      "uninstall": {
+        "remove_data_prompt": "Delete caches, AI models, logs, crash reports, and WebView data from their default location?\nYour photos, sidecars, settings, and presets will be kept."
+      },
+      "webview2": {
+        "failed": "Could not install WebView2 Runtime. Download the LiteRAW Studio installer whose name ends in -offline-setup.exe and try again.",
+        "missing_runtime": "LiteRAW Studio requires Microsoft Edge WebView2 Runtime. Install WebView2 Runtime and reopen the app."
+      },
+      "running_app": "LiteRAW Studio is running. Close the app and try again.",
+      "downgrade_warning": "The installed version is newer than the version in this installer. Do you want to install the older version?",
+      "portable": {
+        "readme": "Extract all files to a writable folder, then run literaw-studio.exe. The portable edition stores app data in the data folder next to the executable.",
+        "not_writable": "Could not save data in the portable folder. Extract the files to a writable folder and reopen the app."
+      }
+    },
     "skin": {
       "info_ai_unavailable": "This saved AI layer is using Frequency separation as a fallback.",
       "info_face_too_small": "Skipped a face that is too small.",
@@ -2941,9 +3328,26 @@
         "guide": "User guide",
         "shortcuts": "Keyboard shortcuts",
         "tour": "Replay quick tour",
+        "open_source_licenses": "Open-source licenses",
         "about": "About",
         "check_update": "Check for updates"
       }
+    },
+    "licenses": {
+      "title": "Open-source licenses",
+      "group_library": "Libraries",
+      "group_dll": "Native libraries (DLL)",
+      "group_data": "Data",
+      "group_font": "Fonts",
+      "group_model": "AI models",
+      "version": "Version",
+      "license": "License",
+      "copyright": "Copyright",
+      "source": "Source",
+      "view_text": "View full license text",
+      "libraw_note": "LibRaw is dynamically linked under LGPL-2.1-only. You may replace libraw.dll with your own ABI-compatible build (see instructions in the licenses/LibRaw folder).",
+      "empty": "No components listed.",
+      "unavailable": "Unable to load local license data."
     },
     "button": {
       "ok": "OK",
@@ -3023,7 +3427,20 @@
       "preset_strong": "Presets above 130% can visibly change skin colour.",
       "gpu_unavailable": "No suitable GPU found. Running on CPU, which is slower.",
       "low_memory": "Memory is low. Close photos or lower preview quality.",
-      "uncalibrated": "Your monitor may be uncalibrated; colours may differ in print."
+      "uncalibrated": "Your monitor may be uncalibrated; colours may differ in print.",
+      "guard_g01": "Skin looks a little plastic — keep some texture.",
+      "guard_g02": "Skin has lost its natural texture.",
+      "guard_g03": "Eyes enlarged by {x}% — they may look unnatural.",
+      "guard_g04": "{part} has been reshaped too much.",
+      "guard_g05": "The face is noticeably brighter than the neck or hands.",
+      "guard_g06": "Skin tone is off the skin line — check white balance.",
+      "guard_g07": "Corporate photos should stay true to life.",
+      "guard_g08": "Background lines are bending.",
+      "guard_g09": "Check image disclosure rules where this image is used.",
+      "guard_g10": "Every face is different — consider reducing batch edits.",
+      "guard_g11": "High film grain may not suit a profile photo.",
+      "guard_g12": "Eyes or teeth look brighter than natural.",
+      "guard_g13": "Recognisable facial features have changed considerably."
     },
     "error": {
       "unknown": "Something went wrong. Try again or send a bug report.",
@@ -3956,6 +4373,23 @@
         "product": "Product",
         "night": "Night",
         "traditional": "Traditional"
+      },
+      "tag": {
+        "warm": "Warm",
+        "pastel": "Pastel",
+        "airy": "Airy",
+        "grain": "Film grain",
+        "skin_tone": "Skin tone",
+        "green": "Green",
+        "pink": "Soft pink",
+        "natural": "Natural",
+        "blue": "Blue",
+        "bw": "Monochrome",
+        "intentional_cast": "Intentional cast",
+        "muted": "Muted",
+        "lut": "Color grade",
+        "cool": "Cool",
+        "vivid": "Vivid"
       }
     },
     "history": {
@@ -3966,7 +4400,12 @@
       "mask_edit": "Edit mask",
       "mask_delete": "Delete mask",
       "retouch_apply": "Apply retouch",
-      "skin_retouch": "Skin retouch"
+      "skin_retouch": "Skin retouch",
+      "guard_natural": "Return to natural",
+      "guard_restore_texture": "Restore texture",
+      "guard_reduce_to_limit": "Reduce to limit",
+      "guard_protect_lines": "Protect lines",
+      "guard_apply_full": "Apply full amount"
     },
     "mask": {
       "stroke_budget_warn": "Brush stroke data is near the limit (1.5/2 MiB). Use Merge strokes to free space.",
@@ -4153,6 +4592,36 @@
     "retouch": {
       "heal_target": "Target {x}%, {y}%",
       "heal_source": "Sample source {x}%, {y}%"
+    },
+    "guard": {
+      "severity": {
+        "info": "Info",
+        "yellow": "Boundary",
+        "red": "Overdone"
+      },
+      "meter": {
+        "skin": "Skin",
+        "shape": "Shape",
+        "color": "Colour",
+        "features": "Eyes and teeth",
+        "natural": "Natural",
+        "borderline": "Near limit",
+        "overdone": "Overdone",
+        "unavailable": "No measurement"
+      },
+      "limit": {
+        "notice": "Some parameters were limited.",
+        "reason_level_cap": "Limited by retouch level.",
+        "reason_context_cap": "Limited by context.",
+        "reason_liquify_cap": "Limited by reshaping limit."
+      },
+      "info_context_invalid": "The context is invalid; safe limits were used.",
+      "part": {
+        "jaw": "Jaw",
+        "nose": "Nose",
+        "mouth": "Mouth",
+        "face": "Face"
+      }
     }
   }
 }

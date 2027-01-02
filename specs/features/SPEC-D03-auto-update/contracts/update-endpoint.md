@@ -1,4 +1,4 @@
-# Hợp đồng endpoint cập nhật (SPEC-D03; DEC-127, DEC-128)
+# Hợp đồng endpoint cập nhật (SPEC-D03; DEC-127, DEC-128, DEC-141)
 
 ## 1. Yêu cầu từ client
 ```
@@ -9,12 +9,12 @@ Accept: application/json
 ```
 | Phần | Quy tắc |
 |---|---|
-| `<domain>` | Theo DEC-141 (SPEC-D05); dev/test dùng placeholder `literaw.example` hoặc `127.0.0.1:<port>` (`config/test.toml`) |
+| `<domain>` | Theo DEC-141 (SPEC-D05, đọc từ `config/<env>.toml`); dev/placeholder dùng `literaw.example`; `LITERAW_ENV=test` dùng loopback `http://127.0.0.1:<port>` (`config/test.toml`, bị chặn trên tag phát hành) |
 | `{channel}` | `stable` \| `beta` — app chèn lúc chạy theo `updates.channel` |
 | `{current_version}` | SemVer của binary đang chạy |
-| `X-Install-Bucket` | `u16_le(blake3("literaw-bucket-v1" ‖ install_uuid)[0..2]) mod 100`; `install_uuid` không bao giờ rời máy |
+| `X-Install-Bucket` | `u16_le(blake3("literaw-bucket-v1" ‖ install_uuid)[0..2]) mod 100`; `install_uuid` chỉ lưu cục bộ trong `AppPaths::data_local/updates/state.json`, không gửi đi và không phơi qua `settings_get` |
 | Header khác | **Không**: không cookie, không `Accept-Language`, không license/machine id |
-| Timeout | kết nối 10 s, đọc manifest 30 s |
+| Timeout | kết nối 10 s, đọc manifest 30 s; không tự theo HTTP redirect sang host khác |
 
 ## 2. Phản hồi Worker
 | Mã | Khi nào | Body | Cache |
@@ -33,14 +33,15 @@ Header `Vary: X-Install-Bucket` để cache CDN không trộn bucket.
 5. Không ghi log theo yêu cầu; chỉ cộng bộ đếm `(channel, version_offered|none, status)`.
 
 ## 4. Tải installer
-- `url` chỉ thuộc `https://dl.<domain>/v<version>/…` (client kiểm host); object bất biến, `Cache-Control: public, max-age=31536000, immutable` (REQ-D05-05); hỗ trợ `Range`.
+- `url` chỉ thuộc `https://dl.<domain>/v<version>/…` (hoặc `http://127.0.0.1:<port>/...` khi `LITERAW_ENV=test`; client kiểm origin và tắt redirect); object bất biến, `Cache-Control: public, max-age=31536000, immutable` (REQ-D05-05); hỗ trợ `Range`.
 
 ## 5. Phía client — kiểm tra sau khi nhận
-| Kiểm tra | Lỗi |
+| Kiểm tra | Trạng thái (`UpdateFailure`) / Mã IPC (SPEC-F04) |
 |---|---|
-| JSON hợp lệ schema client | `E_UPDATE_MANIFEST` |
-| `version` > hiện tại; không skip/rolled_back_from; major ≤ `max_major` (nếu licensed) | im lặng / `needs_license_upgrade` |
-| key id của `signature` ∈ {current, next} | `E_UPDATE_SIGNATURE{unknown_key}` |
-| minisign trên byte tải | `E_UPDATE_SIGNATURE{minisign}` |
-| Authenticode `Valid` + subject allowlist | `E_UPDATE_SIGNATURE{authenticode}` |
-| Kích thước ≤ `size` và ≤ 2 × installer hiện hành | `E_UPDATE_MANIFEST{size}` |
+| JSON hợp lệ schema client | `Manifest{Schema}` → `E_UPDATE_SIGNATURE{reason:"manifest_schema"}` |
+| URL thuộc `dl.<domain>` (hoặc loopback test) | `Manifest{ForeignUrl}` → `E_UPDATE_SIGNATURE{reason:"manifest_foreign_url"}` |
+| `version` > hiện tại; không skip/`rolled_back_from`; major ≤ `max_major` (nếu licensed) | im lặng (`up_to_date`) / `needs_license_upgrade` |
+| key id của `signature` ∈ {current, next} | `Signature{UnknownKey}` → `E_UPDATE_SIGNATURE{reason:"unknown_key"}` |
+| minisign trên byte tải | `Signature{Minisign}` → `E_UPDATE_SIGNATURE{reason:"minisign"}` |
+| Authenticode `Valid` + subject allowlist | `Signature{Authenticode}` → `E_UPDATE_SIGNATURE{reason:"authenticode"}` |
+| Kích thước ≤ `size` và ≤ 2 × installer hiện hành | `Manifest{Size}` → `E_UPDATE_SIGNATURE{reason:"manifest_size"}` |

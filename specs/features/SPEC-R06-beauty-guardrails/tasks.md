@@ -69,10 +69,10 @@ Routing SDD §7.2: logic luật/limit/phân giải = Sonnet medium–high; IPC/U
 - **Routing:** model=sonnet · effort=high · agent=implementer-rust
 - **Test trước:** TC-INT-GRD-004 (retouch_recipe của L01, sync đã xác nhận, trần level 1 ở graduation, manual không đổi)
 - **DoD:**
-  - [ ] Code + test xanh
-  - [ ] fmt, clippy -D warnings
-  - [ ] RTM + verification.md cập nhật
-- **Trạng thái:** Todo
+  - [x] Code + test xanh
+  - [x] fmt, clippy -D warnings
+  - [x] RTM + verification.md cập nhật
+- **Trạng thái:** Done (PR #730)
 
 ## T-R06-06 — Hành động có xem trước và một bước History
 - **Refs:** REQ-R06-17, REQ-R06-19, contracts/ipc-guardrails.md
@@ -85,7 +85,7 @@ Routing SDD §7.2: logic luật/limit/phân giải = Sonnet medium–high; IPC/U
   - [ ] Code + test xanh
   - [ ] fmt, clippy -D warnings
   - [ ] RTM + verification.md cập nhật
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #752)
 
 ## T-R06-07 — IPC + sự kiện
 - **Refs:** REQ-R06-12, REQ-R06-16, REQ-R06-20, REQ-R06-23, REQ-R06-27, contracts/ipc-guardrails.md
@@ -121,10 +121,10 @@ Routing SDD §7.2: logic luật/limit/phân giải = Sonnet medium–high; IPC/U
 - **Routing:** model=haiku · effort=low · agent=i18n-translator
 - **Test trước:** TC-UNIT-GRD-007 (`pnpm i18n:check`: 4 trường tooltip và message riêng cho mỗi luật, placeholder khớp, độ dài)
 - **DoD:**
-  - [ ] i18n:check xanh
-  - [ ] Content duyệt văn bản vi/en
-  - [ ] RTM + verification.md cập nhật
-- **Trạng thái:** Todo
+  - [x] i18n:check xanh
+  - [x] Content vi/en đã rà soát
+  - [x] RTM + verification.md cập nhật
+- **Trạng thái:** Done (PR #742)
 
 ## T-R06-10 — Hiệu chỉnh: bias Monk + BAP mặc định ngữ cảnh
 - **Refs:** REQ-R06-25, REQ-R06-28
