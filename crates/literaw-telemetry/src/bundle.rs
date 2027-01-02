@@ -379,10 +379,7 @@ fn scrub(r: &Redactor, key: &str, value: &mut Value) {
 }
 
 fn scrub_str(r: &Redactor, key: &str, s: &str) -> String {
-    // Driver/app versions look like IPv4 addresses (redaction-rules §3 whitelists them by key).
-    if (key.contains("version") || key.contains("driver") || key == "build")
-        && s.bytes().all(|b| b.is_ascii_digit() || b == b'.')
-    {
+    if is_version_value(key, s) {
         return s.to_owned();
     }
     let b = s.as_bytes();
@@ -402,8 +399,14 @@ fn scrub_str(r: &Redactor, key: &str, s: &str) -> String {
     }
 }
 
+/// Driver/app versions look like IPv4 addresses (redaction-rules §3 whitelists them by key).
+pub(crate) fn is_version_value(key: &str, s: &str) -> bool {
+    (key.contains("version") || key.contains("driver") || key == "build")
+        && s.bytes().all(|b| b.is_ascii_digit() || b == b'.')
+}
+
 /// Final PII scan (redaction-rules §3).
-fn has_pii(s: &str) -> bool {
+pub(crate) fn has_pii(s: &str) -> bool {
     static PATHS: OnceLock<Option<Regex>> = OnceLock::new();
     static OTHER: OnceLock<Option<Regex>> = OnceLock::new();
     let paths =
