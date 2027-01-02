@@ -16,6 +16,7 @@ base64 = "0.23"
 ed25519-dalek = "=3.0.0"
 serde = { workspace = true }
 serde_json = { workspace = true }
+sha2 = "0.11"
 thiserror = { workspace = true }
 
 [dev-dependencies]
@@ -23,7 +24,6 @@ jsonschema = { version = "0.67", default-features = false }
 # Turns on `test-keys` for this crate's own tests only.
 literaw-license = { path = ".", features = ["test-keys"] }
 proptest = "1"
-sha2 = "0.11"
 
 [lints]
 workspace = true
