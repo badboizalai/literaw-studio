@@ -13,6 +13,7 @@ use literaw_app::export::estimate::EstimateSamples;
 use literaw_app::export::job::ExportRunner;
 use literaw_app::ipc::ai::{AiConfig, AiState};
 use literaw_app::ipc::jobs::JobRegistry;
+use literaw_app::ipc::retouch_faces::retouch_analysis_store;
 use literaw_app::ipc::storage::{MovableDir, StorageState};
 use literaw_app::ipc::version::SessionRegistry;
 use literaw_app::library::Library;
@@ -75,7 +76,9 @@ fn mount_library(
     app.manage(PresetThumbs::new(cache_dir.join("preset-thumbs"), None));
     app.manage(library);
     app.manage(JobRegistry::new(app.handle().clone()));
-    app.manage(BatchState::default());
+    app.manage(BatchState::with_retouch_analysis(retouch_analysis_store(
+        app.handle(),
+    )));
     Ok(())
 }
 

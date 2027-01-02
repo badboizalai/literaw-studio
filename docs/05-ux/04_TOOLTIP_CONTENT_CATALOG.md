@@ -764,6 +764,13 @@
 | `batch.group.crop_aspect` | Tỉ lệ cắt ảnh | Chép tỉ lệ khung để các ảnh có cùng tỉ lệ khi xuất. | Chép tỉ lệ khung để các ảnh có cùng tỉ lệ khi xuất. | Crop aspect ratio | Copy the aspect ratio for consistent framing on export. | Copy the aspect ratio for consistent framing on export. | `10-xu-ly-hang-loat-va-xuat-anh#hang-loat` |  |  |
 | `batch.group.crop` | Cắt và hình học | Chép khung cắt, xoay và phối cảnh. | Bao gồm tỷ lệ khung. Bỏ chọn để giữ bố cục riêng của mỗi ảnh. Ảnh khác hướng sẽ bỏ qua nhóm này. | Crop and geometry | Copy crop, rotation and perspective. | Includes the aspect ratio. Clear to keep each photo’s composition. Targets with a different orientation skip this group. | `10-xu-ly-hang-loat-va-xuat-anh#hang-loat` |  |  |
 | `batch.group.masks` | Mặt nạ | Chép mặt nạ tương thích. | Bỏ qua mặt nạ cọ và mặt nạ gắn với khuôn mặt. Mặt nạ AI được tính lại trên ảnh đích. | Masks | Copy compatible masks. | Brush masks and face-linked masks are skipped. AI masks are recalculated on each target. | `10-xu-ly-hang-loat-va-xuat-anh#hang-loat` |  |  |
+| `batch.group.retouch` | Làm đẹp da | Chép làm mịn da, khuyết điểm, tông da, mắt và răng (không gồm màu môi). | Lấy các lớp làm đẹp da gắn mặt chính trên ảnh chủ, nhân hệ số cường độ và giới hạn theo ngữ cảnh ảnh đích. Không chép màu môi, lớp vẽ tay hay tọa độ xóa mụn của ảnh chủ. | Retouch | Copy skin smoothing, blemish, skin tone, eyes and teeth (excludes lip color). | Copies face-linked retouch layers from the primary face, scales them by Amount, and limits them by each destination photo’s context. Lip color, manual layers, and source blemish coordinates are never copied. | `10-xu-ly-hang-loat-va-xuat-anh#hang-loat` |  |  |
+
+## batch.retouch
+
+| Key | VI nhãn | VI ngắn | VI dài | EN label | EN short | EN long | Anchor | Media | Ghi chú |
+|---|---|---|---|---|---|---|---|---|---|
+| `batch.retouch.amount_scale` | Mức áp dụng làm đẹp da | Nhân cường độ làm đẹp da 0–150% trước khi giới hạn ngữ cảnh. | Điều chỉnh hệ số tổng cho nhóm làm đẹp da khi dán hoặc đồng bộ hàng loạt. Giá trị sau khi nhân vẫn đi qua giới hạn thẩm mỹ của ngữ cảnh ảnh đích. | Retouch amount | Scale retouch layer strengths from 0–150% before context limiting. | Applies one multiplier to copied retouch strengths for the whole batch. Scaled values still pass through each destination photo’s context guardrails. | `10-xu-ly-hang-loat-va-xuat-anh#hang-loat` |  |  |
 
 ## batch.sync
 
