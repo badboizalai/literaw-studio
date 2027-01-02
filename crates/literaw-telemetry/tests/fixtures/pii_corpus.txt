@@ -1,0 +1,37 @@
+# Synthetic SPEC-D06 corpus. Each row has a group and a tab-separated value.
+path	C:\Users\Hạnh\Pictures\Cưới 2026\Chị Lan.ARW
+path	C:\Users\Hạnh\Pictures\Cưới 2026\Chị Lan.ARW
+path	D:\Khach\Studio Mai\IMG_0001.RAF
+path	\\nas01\khach\x.NEF
+path	/home/minh/anh/a.CR3
+path	\\?\C:\folder-with-a-long-vietnamese-name-Cưới\folder-with-a-long-vietnamese-name-Cưới\folder-with-a-long-vietnamese-name-Cưới\folder-with-a-long-vietnamese-name-Cưới\folder-with-a-long-vietnamese-name-Cưới\folder-with-a-long-vietnamese-name-Cưới\folder-with-a-long-vietnamese-name-Cưới\folder-with-a-long-vietnamese-name-Cưới\long-path.ARW
+path	/Users/hanh/Cưới/photo.CR3
+path	/mnt/d/album/studio.NEF
+text	lan.nguyen@example.com
+text	hanh+photo@example.net
+text	192.168.1.5
+text	fe80::1
+text	10.77.10.16
+text	2001:db8:1234:5678:9abc:def0:12:3456
+home	C:\Users\Hạnh
+user	Hạnh
+host	STUDIO-MAI-PC
+stem	IMG_0001
+stem	Chị Lan
+stem	Chị Lan
+stem	StudioPortrait
+lid	01JF8Z3K6Q2W9X4M7N5P0R1T2V
+machine_hash	TS62DY2G5XLZKZB6W35ONI54UC
+token	LRL1.eyJlZGl0aW9uIjoicGVyc29uYWwiLCJmZWF0dXJlcyI6WyJjb3JlIiwiYWlfcmV0b3VjaCJdLCJpc3N1ZWQiOiIyMDI2LTEyLTAxIiwia2lkIjoia3QiLCJsaWQiOiIwMUpGOFozSzZRMlc5WDRNN041UDBSMVQyViIsIm1heF9tYWpvciI6MSwic2VhdHMiOjIsInYiOjF9.EMoj74R99sVTAYaOKDkeuGWy0BVivAJqT17hMUHXphrGfqKsUs2iMwyCULPQOKXVGhgl9P3pWOhYPzne9nwyDA
+token	LRT1.eyJha2lkIjoiYXQiLCJpYXQiOiIyMDI2LTEyLTAyVDA4OjAwOjAwWiIsImxpZCI6IjAxSkY4WjNLNlEyVzlYNE03TjVQMFIxVDJWIiwibWgiOiJUUzYyRFkyRzVYTFpLWkI2VzM1T05JNTRVQyIsInYiOjF9.EeIPwCF2G_ijwAlnOswcITf16u5Kp4A3JV0n6deN4XIBB02_k8ED2tq7Ua2HMk4uHZtyduPufBYw9JCkcSEUAQ
+hash	<h:3f1a9c02>
+hash	<h:a0c4e9f1>
+identity	MAC 02:00:5e:10:00:01
+identity	MAC 02-00-5E-10-00-02
+identity	MachineGuid: 4c4c4544-0042-3510-8051-b4c04f4e4b32
+field/owner	Nguyễn Thị Hạnh
+field/camera_serial	1234567
+field/lens_serial	Lens SN 98765
+field/gps	10.7769,106.7009
+field/preset_name	Da Lan cưới 12/2026
+field/slider_value	exposure=+0.73
