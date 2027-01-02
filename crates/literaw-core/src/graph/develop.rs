@@ -5300,31 +5300,7 @@ impl DevelopTileSource {
             }
         }
         let rgba = self.extract_roi_rgba(roi).map_err(exec_to_pyr)?;
-        let src = device.create_texture(&wgpu::TextureDescriptor {
-            label: Some("develop pre-n17 raw tile"),
-            size: wgpu::Extent3d {
-                width: roi.w,
-                height: roi.h,
-                depth_or_array_layers: 1,
-            },
-            mip_level_count: 1,
-            sample_count: 1,
-            dimension: wgpu::TextureDimension::D2,
-            format: wgpu::TextureFormat::Rgba32Float,
-            usage: wgpu::TextureUsages::TEXTURE_BINDING | wgpu::TextureUsages::COPY_DST,
-            view_formats: &[],
-            texture_binding_view_dimension: None,
-        });
-        queue.write_texture(
-            src.as_image_copy(),
-            bytemuck::cast_slice(&rgba),
-            wgpu::TexelCopyBufferLayout {
-                offset: 0,
-                bytes_per_row: Some(roi.w * 16),
-                rows_per_image: None,
-            },
-            src.size(),
-        );
+        let src = upload_export_tile(device, queue, roi, &rgba, "develop pre-n17 raw tile");
         let Some((working, grids)) = self.gpu_working.as_ref() else {
             return Ok(None);
         };
@@ -5590,33 +5566,49 @@ impl TileSource for DevelopTileSource {
         for px in rgb.chunks_exact(3) {
             rgba.push([px[0], px[1], px[2], 1.0_f32]);
         }
-        let tex = device.create_texture(&wgpu::TextureDescriptor {
-            label: Some("develop pre-n17 tile"),
-            size: wgpu::Extent3d {
-                width: roi.w,
-                height: roi.h,
-                depth_or_array_layers: 1,
-            },
-            mip_level_count: 1,
-            sample_count: 1,
-            dimension: wgpu::TextureDimension::D2,
-            format: wgpu::TextureFormat::Rgba32Float,
-            usage: wgpu::TextureUsages::TEXTURE_BINDING | wgpu::TextureUsages::COPY_DST,
-            view_formats: &[],
-            texture_binding_view_dimension: None,
-        });
-        queue.write_texture(
-            tex.as_image_copy(),
-            bytemuck::cast_slice(&rgba),
-            wgpu::TexelCopyBufferLayout {
-                offset: 0,
-                bytes_per_row: Some(roi.w * 16),
-                rows_per_image: None,
-            },
-            tex.size(),
-        );
-        Ok(tex)
+        Ok(upload_export_tile(
+            device,
+            queue,
+            roi,
+            &rgba,
+            "develop pre-n17 tile",
+        ))
     }
+}
+
+fn upload_export_tile(
+    device: &wgpu::Device,
+    queue: &wgpu::Queue,
+    roi: Roi,
+    rgba: &[[f32; 4]],
+    label: &str,
+) -> wgpu::Texture {
+    let tex = device.create_texture(&wgpu::TextureDescriptor {
+        label: Some(label),
+        size: wgpu::Extent3d {
+            width: roi.w,
+            height: roi.h,
+            depth_or_array_layers: 1,
+        },
+        mip_level_count: 1,
+        sample_count: 1,
+        dimension: wgpu::TextureDimension::D2,
+        format: wgpu::TextureFormat::Rgba32Float,
+        usage: wgpu::TextureUsages::TEXTURE_BINDING | wgpu::TextureUsages::COPY_DST,
+        view_formats: &[],
+        texture_binding_view_dimension: None,
+    });
+    queue.write_texture(
+        tex.as_image_copy(),
+        bytemuck::cast_slice(rgba),
+        wgpu::TexelCopyBufferLayout {
+            offset: 0,
+            bytes_per_row: Some(roi.w * 16),
+            rows_per_image: None,
+        },
+        tex.size(),
+    );
+    tex
 }
 
 fn exec_to_pyr(err: ExecError) -> PyrError {
