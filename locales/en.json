@@ -2875,6 +2875,26 @@
         "tooltip_long": "Classifies portrait, landscape, food, etc. When to use: Mixed-genre libraries. Typical values: On by default. Watch out: Can guess wrong; pick manually.",
         "guide_anchor": "09-preset-va-ngu-canh#preset"
       }
+    },
+    "apply": {
+      "button": {
+        "label": "Apply context",
+        "tooltip_short": "Adjust tones for the context; selecting alone keeps the photo as is.",
+        "tooltip_long": "Adds the tone adjustments of the selected context to the photo in one undo step. When to use: After picking the right context. Typical value: Leave both options off. Note: Selecting a context leaves the photo unchanged; only this button edits.",
+        "guide_anchor": "09-preset-va-ngu-canh#ngu-canh"
+      },
+      "with_preset": {
+        "label": "Include preset",
+        "tooltip_short": "Also apply the first recommended preset of the context.",
+        "tooltip_long": "After the tones, applies the first recommended preset at its default amount. When to use: You want a suggested colour look at once. Typical value: Off. Note: Disabled while no suitable preset is installed.",
+        "guide_anchor": "09-preset-va-ngu-canh#ngu-canh"
+      },
+      "with_retouch": {
+        "label": "Include retouch",
+        "tooltip_short": "Add the default retouch of the context.",
+        "tooltip_long": "Adds the default retouch layers of the context. When to use: Portraits that need light skin work. Typical value: Off. Note: Needs a face; level 0 contexts keep the current layers.",
+        "guide_anchor": "09-preset-va-ngu-canh#ngu-canh"
+      }
     }
   },
   "library": {
@@ -3543,6 +3563,15 @@
         "aodai_2": "Inaccurate silk colors",
         "night_neon_1": "Color noise",
         "night_neon_2": "Unintended purple tint on skin"
+      },
+      "none": "None",
+      "avoid_heading": "Avoid",
+      "level_line": "Retouch level: {level}",
+      "level": {
+        "none": "None",
+        "light": "Light",
+        "medium": "Medium",
+        "strong": "Strong"
       }
     },
     "batch": {
@@ -4732,7 +4761,14 @@
         "lut": "Color grade",
         "cool": "Cool",
         "vivid": "Vivid"
-      }
+      },
+      "badge": {
+        "experimental": "Experimental",
+        "context_fit": "Suitable",
+        "context_avoid": "Not suitable"
+      },
+      "context_avoid_message": "This preset may not suit {context}: {reason}",
+      "context_avoid_reason": "the preset is designed for another context"
     },
     "history": {
       "paste_settings": "Paste settings",
