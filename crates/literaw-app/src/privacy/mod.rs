@@ -2,11 +2,13 @@
 
 pub mod commands;
 pub mod consent;
+pub mod crash;
 
 use crate::ipc::error::{ErrorCode, IpcError};
 use crate::ipc::events::{SettingsChanged, emit_checked};
 use crate::ipc::guard::{IpcResult, ipc_guard_with_request};
 use crate::ipc::settings::map_store_error;
+use crate::net::crash::CrashSender;
 use commands::{ConsentOrigin, ConsentSaved, ConsentStatus};
 use consent::{ConsentStore, PrivacyError};
 use literaw_core::settings::{PrivacySettings, SettingsStore};
@@ -47,8 +49,10 @@ pub fn parse_sentry_dsn(raw: &str) -> Option<Url> {
 /// Shared host state for privacy consent and destination availability (SPEC-D06).
 pub struct PrivacyState {
     settings: Arc<SettingsStore>,
-    consent: ConsentStore,
+    consent: Arc<ConsentStore>,
     dsn: Option<Url>,
+    sender: Option<CrashSender>,
+    sending: Mutex<()>,
     write_lock: Mutex<()>,
 }
 
@@ -71,7 +75,11 @@ impl PrivacyState {
         let consent = ConsentStore::open(Arc::clone(&settings), log, parsed.is_some());
         Self {
             settings,
-            consent,
+            consent: Arc::new(consent),
+            sender: parsed
+                .as_ref()
+                .and_then(|url| CrashSender::new(url.as_str())),
+            sending: Mutex::new(()),
             dsn: parsed,
             write_lock: Mutex::new(()),
         }

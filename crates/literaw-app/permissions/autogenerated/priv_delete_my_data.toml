@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-priv-delete-my-data"
+description = "Enables the priv_delete_my_data command without any pre-configured scope."
+commands.allow = ["priv_delete_my_data"]
+
+[[permission]]
+identifier = "deny-priv-delete-my-data"
+description = "Denies the priv_delete_my_data command without any pre-configured scope."
+commands.deny = ["priv_delete_my_data"]

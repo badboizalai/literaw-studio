@@ -1157,8 +1157,33 @@
       "returns": true
     },
     {
+      "args": [
+        "id"
+      ],
+      "name": "priv_crash_preview",
+      "returns": true
+    },
+    {
+      "args": [
+        "id",
+        "includeMinidump"
+      ],
+      "name": "priv_crash_send",
+      "returns": true
+    },
+    {
+      "args": [],
+      "name": "priv_delete_my_data",
+      "returns": true
+    },
+    {
       "args": [],
       "name": "priv_get_consent",
+      "returns": true
+    },
+    {
+      "args": [],
+      "name": "priv_preview_outbox",
       "returns": true
     },
     {

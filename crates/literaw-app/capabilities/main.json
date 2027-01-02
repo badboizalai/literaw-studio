@@ -181,6 +181,10 @@
     "allow-app-diagnostics-preview",
     "allow-app-diagnostics-create",
     "allow-priv-get-consent",
-    "allow-priv-set-consent"
+    "allow-priv-set-consent",
+    "allow-priv-crash-preview",
+    "allow-priv-crash-send",
+    "allow-priv-preview-outbox",
+    "allow-priv-delete-my-data"
   ]
 }
