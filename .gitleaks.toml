@@ -15,3 +15,13 @@ id = "literaw-age-private-key"
 description = "age private key"
 regex = '''AGE-SECRET-KEY-1[A-Z0-9]{58}'''
 keywords = ["age-secret-key-1"]
+
+# False positives of the generic rule only: SPDX licence names ("HIDAPI") and keyboard codes ("KeyY").
+[[allowlists]]
+targetRules = ["generic-api-key"]
+paths = [
+  '''^tools/notices/schema/spdx\.schema\.json$''',
+  '''^ui/tests/shell/shortcuts\.test\.ts$''',
+  '''^ui/src/lib/shell/registry/shortcuts\.default\.json$''',
+  '''^specs/features/SPEC-U01-app-shell-modes/contracts/shortcuts\.default\.json$''',
+]
