@@ -3,6 +3,8 @@
 
 #[path = "../../literaw-raw/tests/common/mod.rs"]
 mod fixture;
+#[path = "open_image_ipc/local_photo.rs"]
+mod local_photo;
 #[path = "open_image_ipc/speed.rs"]
 mod speed;
 
@@ -196,7 +198,7 @@ impl Fixture {
         vignette: bool,
         bytes: &[u8],
         cpu_bytes: u64,
-        ai_policy: Option<literaw_ai::registry::Policy>,
+        ai: Option<(literaw_ai::registry::Policy, std::path::PathBuf)>,
     ) -> Self {
         let dir = tempfile::tempdir().unwrap();
         let lens_dirs = if vignette {
@@ -262,7 +264,7 @@ impl Fixture {
             .events(literaw_app::ipc::events())
             .mount_events(&app)
             .unwrap();
-        if let Some(policy) = ai_policy {
+        if let Some((policy, ort)) = ai {
             let ai = literaw_app::ipc::ai::AiState::new(
                 literaw_app::ipc::ai::AiConfig {
                     data_dir: dir.path().to_path_buf(),
@@ -278,7 +280,7 @@ impl Fixture {
                 app.handle(),
                 &ai,
                 dir.path(),
-                dir.path().join("onnxruntime.dll"),
+                ort,
             )
             .unwrap();
         }
@@ -2709,7 +2711,10 @@ fn production_scene_mask_generates_renders_and_regenerates() {
         false,
         &dng,
         64 << 20,
-        Some(literaw_ai::registry::Policy::production()),
+        Some((
+            literaw_ai::registry::Policy::production(),
+            "onnxruntime.dll".into(),
+        )),
     );
     let params = json!({"denoise": {"chroma": 0}, "sharpen": {"amount": 0}});
     fx.write_sidecar(&json!({"params": params}));
@@ -3099,7 +3104,8 @@ mod retouch_startup {
             };
             pixel.copy_from_slice(&sample.to_le_bytes());
         }
-        Fixture::with_services(DevelopHost::default(), false, &dng, 64 << 20, Some(policy))
+        let ai = Some((policy, "onnxruntime.dll".into()));
+        Fixture::with_services(DevelopHost::default(), false, &dng, 64 << 20, ai)
     }
 
     fn seed_face_cache(fx: &Fixture) {
