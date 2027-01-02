@@ -1,10 +1,12 @@
 <script lang="ts">
+  import { SvelteSet } from "svelte/reactivity";
   import { help } from "../../help/help.action";
   import { has, t, tTool } from "../../i18n";
   import type { ToolKey } from "../../i18n/keys.gen";
   import { commands } from "../../ipc/bindings";
   import { LiteRawError, normalizeError, unwrap } from "../../ipc/client";
   import type { DevelopParamStore } from "../params/paramStore.svelte";
+  import AiMaskButtons, { type AiMaskCreated } from "./AiMaskButtons.svelte";
 
   interface MaskRow {
     id: string;
@@ -25,12 +27,25 @@
   type Operator = (typeof operators)[number];
   type PanelAction = Operator | "rename" | "remove" | "duplicate" | "reorder";
 
-  let { sessionId, store, toolKeys, selectedId = $bindable(null) }: {
-    sessionId: string;
-    store: Pick<DevelopParamStore, "get">;
-    toolKeys: Record<PanelAction, ToolKey>;
+  const defaultToolKeys: Record<PanelAction, ToolKey> = {
+    add: "edit.mask.add_subtract",
+    subtract: "edit.mask.add_subtract",
+    intersect: "edit.mask.intersect",
+    rename: "edit.mask.rename",
+    remove: "edit.mask.delete",
+    duplicate: "edit.mask.duplicate",
+    reorder: "edit.mask.add_subtract",
+  };
+
+  let { sessionId, store, toolKeys = defaultToolKeys, selectedId = $bindable(null) }: {
+    sessionId?: string;
+    store: Pick<DevelopParamStore, "get"> & { sessionId?: string };
+    toolKeys?: Record<PanelAction, ToolKey>;
     selectedId?: string | null;
   } = $props();
+
+  const activeSessionId = $derived(sessionId ?? store.sessionId ?? "");
+  const suggestionIds = new SvelteSet<string>();
 
   const masks = $derived.by(() => {
     const value = store.get("/masks");
@@ -66,10 +81,15 @@
     name = masks.find((mask) => mask.id === id)?.name ?? "";
   }
 
+  function handleAiCreated(created: AiMaskCreated) {
+    if (created.suggestion) suggestionIds.add(created.maskId);
+    select(created.maskId);
+  }
+
   async function move(id: string, step: number) {
     const next = masks.findIndex((mask) => mask.id === id) + step;
     if (next >= 0 && next < masks.length) {
-      await unwrap(commands.maskReorder(sessionId, id, next));
+      await unwrap(commands.maskReorder(activeSessionId, id, next));
     }
   }
 
@@ -111,15 +131,17 @@
       use:help={{ key }}
       onclick={() => perform(async () => {
         if (selected && operator) {
-          await unwrap(commands.maskComponentAdd(sessionId, selected.id, { ...defaults[tool], op: operator }));
+          await unwrap(commands.maskComponentAdd(activeSessionId, selected.id, { ...defaults[tool], op: operator }));
         } else {
-          const { maskId } = await unwrap(commands.maskCreate(sessionId, defaults[tool]));
+          const { maskId } = await unwrap(commands.maskCreate(activeSessionId, defaults[tool]));
           select(maskId);
         }
       })}
     >{tTool(key, "label")}</button>
   {/each}
 </fieldset>
+
+<AiMaskButtons sessionId={activeSessionId} disabled={busy} oncreated={handleAiCreated} />
 
 <ul>
   {#each masks as mask (mask.id)}
@@ -133,6 +155,9 @@
       >
         {label(mask)}
       </button>
+      {#if suggestionIds.has(mask.id)}
+        <span data-suggestion-badge>{t("common.mask.ai_suggestion")}</span>
+      {/if}
     </li>
   {/each}
 </ul>
@@ -141,7 +166,7 @@
   <form onsubmit={(event) => {
     event.preventDefault();
     if (name.trim()) void perform(async () => {
-      await unwrap(commands.maskRename(sessionId, selected.id, name.trim()));
+      await unwrap(commands.maskRename(activeSessionId, selected.id, name.trim()));
     });
   }}>
     <label>
@@ -169,7 +194,7 @@
     data-help-key="edit.mask.invert"
     use:help={{ key: "edit.mask.invert" }}
     onclick={() => perform(async () => {
-      await unwrap(commands.maskUpdate(sessionId, selected.id, { invert: !selected.invert }));
+      await unwrap(commands.maskUpdate(activeSessionId, selected.id, { invert: !selected.invert }));
     })}
   >{tTool("edit.mask.invert", "label")}</button>
   <button
@@ -178,7 +203,7 @@
     data-help-key={toolKeys.duplicate}
     use:help={{ key: toolKeys.duplicate }}
     onclick={() => perform(async () => {
-      const { maskId } = await unwrap(commands.maskDuplicate(sessionId, selected.id));
+      const { maskId } = await unwrap(commands.maskDuplicate(activeSessionId, selected.id));
       select(maskId);
     })}
   >{tTool(toolKeys.duplicate, "label")}</button>
@@ -200,7 +225,7 @@
     use:help={{ key: toolKeys.remove }}
     onclick={() => perform(async () => {
       const id = selected.id;
-      await unwrap(commands.maskDelete(sessionId, id));
+      await unwrap(commands.maskDelete(activeSessionId, id));
       if (selectedId === id) selectedId = null;
     })}
   >{tTool(toolKeys.remove, "label")}</button>

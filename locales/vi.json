@@ -911,21 +911,27 @@
       },
       "subject": {
         "label": "Chọn chủ thể (AI)",
-        "tooltip_short": "Một nút chọn người/vật chính.",
-        "tooltip_long": "AI nhận diện chủ thể chính và tạo mask. Khi nào dùng: Tách chủ thể khỏi nền để chỉnh riêng. Giá trị thường dùng: Tinh chỉnh mép bằng Thêm/Trừ. Lưu ý: Ảnh nhiều người hoặc tóc rối có thể lỗi mép.",
-        "guide_anchor": "05-mask-chinh-cuc-bo#cac-loai-mask"
+        "tooltip_short": "Chọn người chính bằng AI; gợi ý cổ điển khi ảnh không có người.",
+        "tooltip_long": "Ưu tiên nhận diện người chính bằng AI trên máy; khi ảnh không có người, tạo mask gợi ý cục bộ theo độ nét và tương phản. Khi nào dùng: Tách chủ thể khỏi nền để chỉnh riêng. Giá trị thường dùng: Tinh chỉnh mép bằng Thêm/Trừ. Lưu ý: Kết quả không có người chỉ là gợi ý thủ công, không tự áp.",
+        "guide_anchor": "05-mask-chinh-cuc-bo#mask-ai"
       },
       "sky": {
-        "label": "Chọn bầu trời (AI)",
-        "tooltip_short": "Một nút chọn toàn bộ bầu trời.",
-        "tooltip_long": "AI tách bầu trời thành mask. Khi nào dùng: Làm trời sâu, giảm cháy, đổi màu trời. Giá trị thường dùng: Phơi sáng −0.3 đến −0.8; Bão hòa +10. Lưu ý: Kiểm tra viền cây và tóc.",
-        "guide_anchor": "05-mask-chinh-cuc-bo#cac-loai-mask"
+        "label": "Chọn bầu trời",
+        "tooltip_short": "Tách bầu trời cục bộ bằng phân tích màu và biên.",
+        "tooltip_long": "Phân tích biên trời, màu Oklab và kết cấu ngay trên máy để tạo mask bầu trời (thuật toán cổ điển cục bộ, không cần tải model). Khi nào dùng: Làm trời sâu hơn, giảm cháy sáng, đổi tông trời. Giá trị thường dùng: Phơi sáng −0.3 đến −0.8; Bão hòa +10. Lưu ý: Cảnh đêm, sương mù hoặc tán cây dày có thể cần tinh bằng Thêm/Trừ.",
+        "guide_anchor": "05-mask-chinh-cuc-bo#mask-ai"
       },
       "background": {
         "label": "Chọn nền (AI)",
-        "tooltip_short": "Chọn mọi thứ trừ chủ thể.",
-        "tooltip_long": "Đảo mask chủ thể để chọn nền. Khi nào dùng: Tối/mờ nền làm nổi chủ thể. Giá trị thường dùng: Phơi sáng −0.3 đến −0.7. Lưu ý: Chỉnh mạnh làm viền chủ thể bị quầng.",
-        "guide_anchor": "05-mask-chinh-cuc-bo#cac-loai-mask"
+        "tooltip_short": "Đảo mask chủ thể; chỉ gợi ý khi ảnh không có người.",
+        "tooltip_long": "Đảo mask chủ thể để chọn nền; kế thừa giới hạn gợi ý thủ công khi ảnh không có người. Khi nào dùng: Tối hoặc dịu nền làm nổi chủ thể. Giá trị thường dùng: Phơi sáng −0.3 đến −0.7. Lưu ý: Chỉnh mạnh có thể tạo quầng quanh viền chủ thể.",
+        "guide_anchor": "05-mask-chinh-cuc-bo#mask-ai"
+      },
+      "person_all": {
+        "label": "Chọn mọi người (AI)",
+        "tooltip_short": "Chọn tất cả người trong ảnh vào cùng một mask.",
+        "tooltip_long": "AI tách toàn bộ người trong ảnh thành một mask chung (cần mô hình tách người đã duyệt). Khi nào dùng: Chỉnh sáng hoặc cân bằng màu đồng thời cho ảnh nhóm, cưới, kỷ yếu. Giá trị thường dùng: Phơi sáng +0.2 đến +0.5; tinh chỉnh mép bằng Thêm/Trừ. Lưu ý: Người ở xa hoặc quay lưng có thể cần vẽ bổ sung bằng cọ.",
+        "guide_anchor": "05-mask-chinh-cuc-bo#mask-ai"
       },
       "person_skin": {
         "label": "Mask da (AI)",
@@ -4464,7 +4470,12 @@
     "mask": {
       "stroke_budget_warn": "Dữ liệu nét cọ đã gần giới hạn (1,5/2 MiB). Hãy dùng Gộp nét để giải phóng.",
       "ai_pending": "Đang tạo mask AI…",
-      "ai_unavailable": "Mask AI hiện không khả dụng trên thiết bị này."
+      "ai_unavailable": "Mask AI hiện không khả dụng trên thiết bị này.",
+      "ai_low_confidence": "Độ tin cậy thấp — hãy kiểm tra và tinh chỉnh lại bằng Thêm/Trừ.",
+      "ai_suggestion": "Gợi ý",
+      "ai_regenerated": "Mask AI đã được tính lại theo phiên bản thuật toán mới; các nét chỉnh tay được giữ nguyên.",
+      "sky_none": "Không phát hiện bầu trời trong ảnh. Hãy dùng Mask đường thẳng hoặc Cọ để chọn thủ công.",
+      "subject_none": "Không tìm thấy chủ thể rõ ràng trong ảnh. Hãy dùng Cọ hoặc Mask hình tròn để chọn thủ công."
     },
     "library_filter": {
       "any": "Tất cả",
