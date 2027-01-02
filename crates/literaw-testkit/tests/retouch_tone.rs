@@ -255,20 +255,20 @@ fn redness_removes_red_excess_through_the_node() {
     let ok = OklabWork::new().unwrap();
     for group in 0..4 {
         // W_f = 512: narrower faces draw the vessels too wide (CHG-0088).
-        let s = Scene::new(group, 512, DEFAULT_SEED);
-        let t = &s.t;
-        let out = s.render(&[redness(100)]);
+        let scene = Scene::new(group, 512, DEFAULT_SEED);
+        let fixture = &scene.t;
+        let out = scene.render(&[redness(100)]);
         let (mut excess, mut cut, mut max_dl) = (0.0, 0.0, 0.0_f64);
-        for (i, (&after, &before)) in out.iter().zip(&s.input).enumerate() {
-            if t.face[i] == 0.0 {
+        for (i, (&after, &before)) in out.iter().zip(&scene.input).enumerate() {
+            if fixture.face[i] == 0.0 {
                 assert_eq!(after.map(f32::to_bits), before.map(f32::to_bits));
                 continue;
             }
             // Flush pixels are held back by keep_flush, so they are not measured.
-            if t.red_a[i] > 0.0 && t.flush[i] == 0.0 {
-                let [l, a, b] = t.lab[i];
+            if fixture.red_a[i] > 0.0 && fixture.flush[i] == 0.0 {
+                let [l, a, b] = fixture.lab[i];
                 let clean = ok
-                    .to_work([l, a - t.red_a[i], b].map(f64::from))
+                    .to_work([l, a - fixture.red_a[i], b].map(f64::from))
                     .map(|c| c as f32);
                 let (before, after) = (mt.mt1(before), mt.mt1(after));
                 excess += before[1] - mt.mt1(clean)[1];
@@ -277,8 +277,9 @@ fn redness_removes_red_excess_through_the_node() {
             }
         }
         let share = cut / excess;
-        let dh =
-            (hue_deg(face_mean(t, &labs(&out))) - hue_deg(face_mean(t, &labs(&s.input)))).abs();
+        let dh = (hue_deg(face_mean(fixture, &labs(&out)))
+            - hue_deg(face_mean(fixture, &labs(&scene.input))))
+        .abs();
         println!("group {group}: redness cut {share:.3}, max dL* {max_dl:.3}, dh {dh:.3}");
         assert!((0.5..=0.9).contains(&share), "group {group}: {share}");
         assert!(max_dl <= 0.5, "group {group}: dL* {max_dl}");
@@ -290,16 +291,16 @@ fn redness_removes_red_excess_through_the_node() {
 #[test]
 fn presets_stay_within_the_caps() {
     for group in 0..4 {
-        let s = Scene::group(group);
-        let t = &s.t;
-        let before = labs(&s.input);
+        let scene = Scene::group(group);
+        let fixture = &scene.t;
+        let before = labs(&scene.input);
         for (id, preset) in PRESETS {
             for max_delta_l in [8.0_f32, 4.0] {
                 let layer = tone(preset, 100);
-                let out = s.render_edits(&[(&layer, 100, true)], max_delta_l);
+                let out = scene.render_edits(&[(&layer, 100, true)], max_delta_l);
                 let after = labs(&out);
                 let (mut dl, mut c0, mut c1, mut n) = (0.0, 0.0, 0.0, 0.0);
-                for i in (0..t.lab.len()).filter(|&i| t.face[i] >= 1.0) {
+                for i in (0..fixture.lab.len()).filter(|&i| fixture.face[i] >= 1.0) {
                     let [before, after] = [before[i], after[i]];
                     let (x, y) = (before[1].hypot(before[2]), after[1].hypot(after[2]));
                     let dh = (hue_deg(after) - hue_deg(before) + 180.0).rem_euclid(360.0) - 180.0;
@@ -560,6 +561,17 @@ impl<S: tracing::Subscriber> Layer<S> for LogRecord {
         attrs.record(&mut buf);
         self.0.lock().unwrap().push(buf.0);
     }
+
+    fn on_record(
+        &self,
+        _id: &tracing::span::Id,
+        values: &tracing::span::Record<'_>,
+        _ctx: Context<'_, S>,
+    ) {
+        let mut buf = FieldFmt(String::new());
+        values.record(&mut buf);
+        self.0.lock().unwrap().push(buf.0);
+    }
 }
 
 /// Global, so events from worker threads are captured too.
@@ -603,6 +615,7 @@ fn privacy_no_skin_numbers_in_trace_logs() {
     let entries = logs.lock().unwrap().clone();
     assert!(entries.iter().any(|e| e.contains("canary")), "no capture");
     for entry in &entries {
+        let lower = entry.to_ascii_lowercase();
         for needle in [
             "a_r",
             "sigma_a",
@@ -618,10 +631,7 @@ fn privacy_no_skin_numbers_in_trace_logs() {
             "/home/",
             ":\\",
         ] {
-            assert!(
-                !entry.to_ascii_lowercase().contains(needle),
-                "{needle:?} leaked: {entry}"
-            );
+            assert!(!lower.contains(needle), "{needle:?} leaked: {entry}");
         }
     }
 }

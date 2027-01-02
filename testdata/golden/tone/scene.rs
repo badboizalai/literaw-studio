@@ -193,14 +193,14 @@ impl Scene {
         }
     }
 
-    pub fn read(&self, r: RenderRegion) -> Vec<[f32; 3]> {
-        let [w, h] = [self.t.width, self.t.height];
-        let mut out = Vec::with_capacity((r.w * r.h) as usize);
-        for y in r.y..r.y + r.h {
-            for x in r.x..r.x + r.w {
-                let (x, y) = (x << r.level, y << r.level);
-                out.push(if x < w && y < h {
-                    self.input[(y * w + x) as usize]
+    pub fn read(&self, region: RenderRegion) -> Vec<[f32; 3]> {
+        let [width, height] = [self.t.width, self.t.height];
+        let mut out = Vec::with_capacity((region.w * region.h) as usize);
+        for y in region.y..region.y + region.h {
+            for x in region.x..region.x + region.w {
+                let (x, y) = (x << region.level, y << region.level);
+                out.push(if x < width && y < height {
+                    self.input[(y * width + x) as usize]
                 } else {
                     self.input[0]
                 });
