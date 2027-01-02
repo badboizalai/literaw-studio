@@ -184,6 +184,10 @@ fn main() {
         "app_diagnostics_create",
         "priv_get_consent",
         "priv_set_consent",
+        "priv_crash_preview",
+        "priv_crash_send",
+        "priv_preview_outbox",
+        "priv_delete_my_data",
     ]);
     if let Err(e) = tauri_build::try_build(Attributes::new().app_manifest(manifest)) {
         eprintln!("tauri build failed: {e:#}");

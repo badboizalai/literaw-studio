@@ -333,7 +333,7 @@ pub fn create_bundle(input: &BundleInput, dest_dir: &str) -> Result<String, IpcE
         .unwrap_or_default())
 }
 
-async fn blocking<T: Send + 'static>(
+pub(crate) async fn blocking<T: Send + 'static>(
     f: impl FnOnce() -> Result<T, IpcError> + Send + 'static,
 ) -> Result<T, IpcError> {
     tauri::async_runtime::spawn_blocking(f)

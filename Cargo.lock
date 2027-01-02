@@ -3481,6 +3481,7 @@ dependencies = [
  "criterion",
  "dcp-gen",
  "fast_image_resize",
+ "flate2",
  "futures-util",
  "jsonschema",
  "kamadak-exif",
