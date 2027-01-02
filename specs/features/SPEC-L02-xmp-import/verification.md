@@ -29,7 +29,7 @@ date:
 | Lô 100 tệp | ≤ 3 s | | | |
 | Coverage XMP-SET | mean ≥ 90 %, min ≥ 75 % | | | |
 | ΔE00 vs tham chiếu | mean ≤ 3 (NFR-036, DEC-094) | | | |
-| Fuzz | 1 h sạch, RSS ≤ 64 MB | 47 s cục bộ (213 368 lượt, 0 crash; ASan RSS 145 MB với `quarantine_size_mb=32`); 1 h chờ nightly | WSL Ubuntu 24.04 | Chờ nightly |
+| Fuzz | 1 h sạch, RSS ≤ 64 MB | Trước khi cập nhật từ main: 213 368 lượt trong 47 s, 0 crash/OOM, ASan RSS 145 MB. Sau cập nhật: 57 446 lượt trong 21 s, 0 crash/OOM, ASan RSS 147 MB. Cả hai đo với `quarantine_size_mb=32`. | WSL Ubuntu 24.04 | RSS vượt 64 MB; chờ lượt 1 h trong job nightly |
 
 ## 3. Golden
 - `testdata/golden/xmp/` (có điều kiện Legal duyệt BLK-005) — người duyệt Imaging: ___ · Legal: ___
