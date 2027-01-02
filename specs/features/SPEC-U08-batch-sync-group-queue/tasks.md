@@ -176,7 +176,7 @@ status: Active
 - **Test trước:** TC-E2E-005, TC-E2E-BAT-007, TC-PERF-BAT-004, TC-PERF-BAT-005, TC-E2E-016, TC-E2E-018, TC-E2E-021
 - **DoD:**
   - [ ] Ma trận AC đủ bằng chứng hoặc lý do hoãn; số đo vào verification
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #794)
 
 ## T-U08-16 — `match_plan` khớp phơi sáng/WB (proxy CPU → L*/trung tính → temp, tint, ΔEV; skip)
 - **Refs:** REQ-U08-28, REQ-U08-29, REQ-U08-30, REQ-U08-31, AC-U08-21, AC-U08-22
@@ -209,4 +209,4 @@ status: Active
 - **Test trước:** TC-INT-BAT-005, TC-E2E-BAT-001
 - **DoD:**
   - [ ] DoD chung
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #792)

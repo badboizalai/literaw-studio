@@ -33,7 +33,7 @@
         <ul>
           {#each report.skipped as item, index (index)}
             <li>
-              {nameOf(item.imageId) ?? ""} {item.group && item.group !== "liquify" ? t(`${groupTool(item.group)}.label`) : ""}
+              {nameOf(item.imageId) ?? ""} {item.group ? t(`${groupTool(item.group)}.label`) : ""}
               {t(`common.batch.reason.${item.reason}`)}
             </li>
           {/each}
