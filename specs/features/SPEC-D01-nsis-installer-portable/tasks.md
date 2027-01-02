@@ -57,7 +57,7 @@ status: Active
 - **Routing:** model=sonnet · effort=low · agent=implementer-rust
 - **Test trước:** TC-INT-PKG-001 (version drift, config merge, smoke compile hai biến thể)
 - **DoD:** DoD chung + các test ở mục "Test trước" xanh.
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #773)
 
 ## T-D01-06 — `check-bundle.ps1` + `check-size.ps1` vào workflow
 - **Refs:** REQ-D01-05, REQ-D01-19, AC-D01-04, AC-D01-14, DEC-125

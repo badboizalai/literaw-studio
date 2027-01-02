@@ -3,6 +3,12 @@ use tauri_build::{AppManifest, Attributes};
 /// Must equal the `collect_commands!` list in `src/ipc/mod.rs` (checked by tools/capability-audit).
 #[allow(clippy::too_many_lines)] // one line per command
 fn main() {
+    #[cfg(windows)]
+    if let Err(error) = set_ci_resource_version() {
+        eprintln!("Windows version resource: {error}");
+        std::process::exit(1);
+    }
+
     let manifest = AppManifest::new().commands(&[
         "app_ping",
         "app_get_info",
@@ -175,4 +181,28 @@ fn main() {
         eprintln!("tauri build failed: {e:#}");
         std::process::exit(1);
     }
+}
+
+#[cfg(windows)]
+fn set_ci_resource_version() -> Result<(), Box<dyn std::error::Error>> {
+    println!("cargo:rerun-if-env-changed=GITHUB_RUN_NUMBER");
+    if std::env::var_os("GITHUB_RUN_NUMBER").is_none() {
+        return Ok(());
+    }
+
+    println!("cargo:rerun-if-changed=../../scripts/sync-version.mjs");
+    println!("cargo:rerun-if-changed=../../Cargo.toml");
+    let output = std::process::Command::new("node")
+        .args(["../../scripts/sync-version.mjs", "--resource-config"])
+        .output()?;
+    if !output.status.success() {
+        return Err(String::from_utf8_lossy(&output.stderr).trim().into());
+    }
+
+    // tauri-build uses the numeric SemVer build metadata as the fourth PE version field.
+    // This override stays inside the build script so the bundler retains the release SemVer.
+    let config = String::from_utf8(output.stdout)?;
+    // SAFETY: Windows supports concurrent environment reads and writes.
+    unsafe { std::env::set_var("TAURI_CONFIG", config.trim()) };
+    Ok(())
 }

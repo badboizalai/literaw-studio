@@ -911,21 +911,27 @@
       },
       "subject": {
         "label": "Select subject (AI)",
-        "tooltip_short": "One click selects the main person or object.",
-        "tooltip_long": "AI detects the main subject and builds a mask. When to use: Separate subject from background for individual edits. Typical values: Refine edges with Add/Subtract. Watch out: Crowds or messy hair can give edge errors.",
-        "guide_anchor": "05-mask-chinh-cuc-bo#cac-loai-mask"
+        "tooltip_short": "Selects the main person with AI; classic suggestion if no person.",
+        "tooltip_long": "Prioritises detecting the main person locally with AI; when no person is present, creates a local focus-and-contrast suggestion mask. When to use: Separate subject from background for individual edits. Typical values: Refine edges with Add/Subtract. Watch out: Non-person results are manual suggestions only.",
+        "guide_anchor": "05-mask-chinh-cuc-bo#mask-ai"
       },
       "sky": {
-        "label": "Select sky (AI)",
-        "tooltip_short": "One click selects the entire sky.",
-        "tooltip_long": "AI segments sky into a mask. When to use: Deepen sky, tame clipping, change sky colour. Typical values: Exposure −0.3 to −0.8; Saturation +10. Watch out: Check edges around trees and hair.",
-        "guide_anchor": "05-mask-chinh-cuc-bo#cac-loai-mask"
+        "label": "Select sky",
+        "tooltip_short": "Selects the sky locally using colour and edge analysis.",
+        "tooltip_long": "Uses a local classic colour, texture, and edge-aware algorithm to build a sky mask on your device without needing an AI model. When to use: Deepen sky, tame clipping, or shift sky colour. Typical values: Exposure −0.3 to −0.8; Saturation +10. Watch out: Night, fog, or dense foliage may need Add/Subtract cleanup.",
+        "guide_anchor": "05-mask-chinh-cuc-bo#mask-ai"
       },
       "background": {
         "label": "Select background (AI)",
-        "tooltip_short": "Selects everything except the subject.",
-        "tooltip_long": "Inverts the subject mask to pick the background. When to use: Darken/blur background to make the subject pop. Typical values: Exposure −0.3 to −0.7. Watch out: Strong edits cause halos around the subject.",
-        "guide_anchor": "05-mask-chinh-cuc-bo#cac-loai-mask"
+        "tooltip_short": "Inverts the subject mask; suggestion only when no person.",
+        "tooltip_long": "Inverts the subject mask to select the background; inherits the manual suggestion limit when no person is detected. When to use: Darken or soften the background to make the subject stand out. Typical values: Exposure −0.3 to −0.7. Watch out: Strong edits can create halos along the subject edge.",
+        "guide_anchor": "05-mask-chinh-cuc-bo#mask-ai"
+      },
+      "person_all": {
+        "label": "Select all people (AI)",
+        "tooltip_short": "Selects everyone in the photo into one mask.",
+        "tooltip_long": "AI segments every person in the photo into a single combined mask (requires the approved person segmenter). When to use: Balance exposure or tone across group, wedding, or graduation photos. Typical values: Exposure +0.2 to +0.5; refine edges with Add/Subtract. Watch out: Distant or turned-away people may need brush touch-ups.",
+        "guide_anchor": "05-mask-chinh-cuc-bo#mask-ai"
       },
       "person_skin": {
         "label": "Skin mask (AI)",
@@ -2090,6 +2096,14 @@
     }
   },
   "effects": {
+    "panel": {
+      "main": {
+        "label": "Effects",
+        "tooltip_short": "Adjust film grain, vignette, glow and halation.",
+        "tooltip_long": "Adjust film grain, post-crop vignette, glow and halation. Set Amount to 0 to disable an effect.",
+        "guide_anchor": "08-hieu-ung-anh-sang-film#hieu-ung"
+      }
+    },
     "grain": {
       "amount": {
         "label": "Film grain – Amount",
@@ -3255,6 +3269,12 @@
     }
   },
   "common": {
+    "effects": {
+      "glow_mode": {
+        "bloom": "Bloom",
+        "orton": "Orton"
+      }
+    },
     "features": {
       "auto_layer": "Automatic layer {index}",
       "manual_layer": "Manual layer {index}",
@@ -4523,7 +4543,6 @@
       "ai_capability_reduced": "Reduced mode: hair and clothes separation is not available in this version. Skin masks use facial skin colour.",
       "ai_capability_basic": "Basic mode: face skin and facial parts only; body skin, hair and clothes are unavailable.",
       "ai_capability_none": "Unavailable: no parsing model is available and no face was detected.",
-      "ai_low_confidence": "Low confidence — not applied automatically; inspect or refine with a brush.",
       "person_parts_title": "Person parts (AI)",
       "group_skin_body": "Skin & body",
       "group_eyes": "Eyes",
@@ -4531,7 +4550,12 @@
       "ai_generate": "Create selected mask",
       "ai_class_unavailable": "Unavailable in the current mode.",
       "ai_capability_guide": "About capability modes",
-      "ai_low_confidence_guide": "How to refine masks"
+      "ai_low_confidence_guide": "How to refine masks",
+      "ai_low_confidence": "Low confidence — inspect the mask and refine with Add/Subtract.",
+      "ai_suggestion": "Suggestion",
+      "ai_regenerated": "AI mask was regenerated with the updated algorithm version; manual edits were preserved.",
+      "sky_none": "No sky detected in this photo. Use a Linear gradient or Brush mask to select manually.",
+      "subject_none": "No clear subject found in this photo. Use a Brush or Radial mask to select manually."
     },
     "library_filter": {
       "any": "All",

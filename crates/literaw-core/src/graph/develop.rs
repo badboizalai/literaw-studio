@@ -16,7 +16,10 @@ use literaw_color::drt::{DRT_V1, inverse as drt_inverse};
 use literaw_color::icc::TargetKind;
 use literaw_color::lut::CubeFile;
 use literaw_color::oklab::OklabWork;
-use literaw_gpu::develop::{DevelopFrame, PresenceStage, ToneStage, Uniform};
+use literaw_gpu::develop::{
+    DevelopError, DevelopFrame, DevelopGpu, DevelopWorking, ExportGrids, PresenceStage, ToneStage,
+    Uniform,
+};
 use literaw_gpu::megapass::{GRADING_PARAMS_SIZE, HSL_PARAMS_SIZE};
 use literaw_gpu::nodes::demosaic::wgpu;
 use literaw_gpu::nodes::effects::{EffectsL3Source, EffectsLightStage};
@@ -253,6 +256,32 @@ pub fn demosaic_l0(
     Ok(LinearImage { w, h, data })
 }
 
+/// Attempts an L0 GPU seed with the same algorithm and highlight stage as [`demosaic_l0`].
+/// An unavailable GPU result leaves the caller free to run the CPU seed.
+///
+/// # Errors
+/// Returns an error for invalid RAW data or cancellation.
+pub fn demosaic_l0_gpu(
+    node: &DemosaicNode,
+    params: &DevelopParams,
+    quality: Quality,
+    level: u8,
+    cancel: &CancellationToken,
+    gpu: &DevelopGpu,
+) -> Result<Option<LinearImage>, ExecError> {
+    let (w, h) = (node.source().width, node.source().height);
+    let input = NodeInput {
+        inputs: &[],
+        roi: Roi { x: 0, y: 0, w, h },
+        level,
+        quality,
+        cancel,
+    };
+    Ok(node
+        .render_l0_gpu(params, &input, gpu)?
+        .map(|data| LinearImage { w, h, data }))
+}
+
 /// Names the result of [`demosaic_l0`] and what is prepared from it (pyramid, noise estimate).
 /// It holds the resolved algorithm, so requests that resolve to the same one share the seed.
 #[must_use]
@@ -266,6 +295,9 @@ pub fn demosaic_seed_key(
     let source = node.source();
     let mut hash = blake3::Hasher::new();
     hash.update(b"n04-seed-v2");
+    if ctx.adapter == AdapterClass::Gpu {
+        hash.update(b"gpu");
+    }
     hash.update(ctx.source_fast_hash.as_bytes());
     hash.update(ctx.decoder_version.as_bytes());
     hash.update(bytemuck::bytes_of(&[source.width, source.height]));
@@ -748,8 +780,8 @@ impl DevelopExecutor {
     ///
     /// Returns `Ok(None)` whenever an active node lacks a WGSL path in the preview chain or must
     /// fall back to the CPU executor (for example `WorkingRgb` sources, dehaze, LUTs,
-    /// ICC output targets, local masks, retouch layers, effects, heal ops, or non-default
-    /// profiles/Auto WB whose warn-once lives on CPU).
+    /// ICC output targets, local masks, retouch layers, light effects without a pyramid, heal ops,
+    /// or unresolved profiles/Auto WB).
     ///
     /// # Errors
     /// Returns [`ExecError`] if camera colour matrices fail to resolve.
@@ -758,6 +790,79 @@ impl DevelopExecutor {
         req: &PreviewRequest<'_>,
     ) -> Result<Option<DevelopFrame>, ExecError> {
         self.gpu_frame_after_n04n_at_l0(req, self.inferred_l0(req.map.src_size, req.level))
+    }
+
+    /// Resolves the N05…N13 GPU stages shared by preview and tiled export.
+    fn gpu_working(
+        &self,
+        p: &DevelopParams,
+        level: u8,
+        quality: Quality,
+    ) -> Result<Option<DevelopWorking>, ExecError> {
+        let Some((color_src, _)) = self.color_for(p) else {
+            return Ok(None);
+        };
+        let wants_lut =
+            (p.look.film_sim.is_some() || p.look.lut_id.is_some()) && p.look.amount != 0;
+        let profile = match self.lookup_profile(p)? {
+            ProfileLookup::Resolved(profile) => profile,
+            ProfileLookup::Missing => return Ok(None),
+        };
+        let wants_denoise = p.denoise.luma > 0 || p.denoise.chroma > 0;
+        if wants_denoise && self.denoise.is_none() {
+            self.warn_once(
+                WARN_N04N_NO_MODEL,
+                "N04N",
+                "denoise skipped because NoiseModel was not supplied",
+            );
+        }
+        if !p.heal.ops.is_empty()
+            || (p.wb.mode == WbMode::Auto && self.auto_color.is_none())
+            || p.presence.dehaze != 0
+            || wants_lut
+            || !matches!(self.active_masks(p, level, quality), Ok(None))
+            || !p.retouch.layers.is_empty()
+        {
+            return Ok(None);
+        }
+
+        let resolved = color_src
+            .resolve_profile(p, profile.as_ref())
+            .map_err(|e| ExecError::Other(e.to_string()))?;
+        let tone = gpu_tone_stage(p);
+        let curve_resolved = CurveResolved::from_params(&p.curve, &CURVE_CONSTS);
+        let curve = (!curve_resolved.is_identity()).then(|| curve_resolved.bake());
+        let presence = gpu_presence_stage(p, self.config.long_edge_l0, level);
+        let sharpen = match gpu_sharpen_uniform(p, level) {
+            GpuSharpen::None => None,
+            GpuSharpen::Stage(u) => Some(u),
+            GpuSharpen::FallbackCpu => return Ok(None),
+        };
+        let hsl = gpu_hsl_bytes(p);
+        let grading = gpu_grading_bytes(p);
+        let color_stack_skin = if p.look.skin_protect_scope == SkinProtectScope::ColorStack
+            && p.look.skin_protect > 0
+        {
+            (f32::from(p.look.skin_protect) / 100.0).clamp(0.0, 1.0)
+        } else {
+            0.0
+        };
+        if color_stack_skin > 0.0 && self.look_skin_analysis().is_some() {
+            return Ok(None);
+        }
+
+        Ok(Some(DevelopWorking {
+            color: bytemuck::cast(resolved.params),
+            dcp: resolved.tables,
+            tone,
+            curve,
+            presence,
+            sharpen,
+            hsl,
+            grading,
+            color_stack_skin,
+            effects: None,
+        }))
     }
 
     /// Builds a GPU frame using the exact L0 source dimensions from the pyramid.
@@ -785,7 +890,6 @@ impl DevelopExecutor {
         self.gpu_frame_inner(req, pyramid.dims(0), Some(pyramid))
     }
 
-    #[allow(clippy::too_many_lines)]
     fn gpu_frame_inner(
         &self,
         req: &PreviewRequest<'_>,
@@ -793,35 +897,14 @@ impl DevelopExecutor {
         pyramid: Option<&PreviewPyramid>,
     ) -> Result<Option<DevelopFrame>, ExecError> {
         let p = req.params;
-        let Some((color_src, _)) = self.color_for(p) else {
-            return Ok(None);
-        };
-        let wants_lut =
-            (p.look.film_sim.is_some() || p.look.lut_id.is_some()) && p.look.amount != 0;
-        let profile = match self.lookup_profile(p)? {
-            ProfileLookup::Resolved(profile) => profile,
-            ProfileLookup::Missing => return Ok(None),
-        };
-        let wants_denoise = p.denoise.luma > 0 || p.denoise.chroma > 0;
         let light_wanted = has_light_effects(&p.effects);
         let light_pyramid = pyramid.filter(|_| self.fx_light && light_wanted);
-        if wants_denoise && self.denoise.is_none() {
-            self.warn_once(
-                WARN_N04N_NO_MODEL,
-                "N04N",
-                "denoise skipped because NoiseModel was not supplied",
-            );
-        }
-        if !p.heal.ops.is_empty()
-            || (p.wb.mode == WbMode::Auto && self.auto_color.is_none())
-            || p.presence.dehaze != 0
-            || wants_lut
-            || !matches!(self.active_masks(p, req.level, req.quality), Ok(None))
-            || !p.retouch.layers.is_empty()
-            || (light_wanted && light_pyramid.is_none())
-        {
+        if light_wanted && light_pyramid.is_none() {
             return Ok(None);
         }
+        let Some(working) = self.gpu_working(p, req.level, req.quality)? else {
+            return Ok(None);
+        };
         let transform = req.output.as_ref().unwrap_or(&self.default_srgb_u8);
         let out_gpu = transform.params([0; 2]);
         if out_gpu.out_bits != 8 || out_gpu.transfer == 4 || out_gpu.lut_size != 0 {
@@ -835,38 +918,11 @@ impl DevelopExecutor {
             return Ok(None);
         };
 
-        let resolved = color_src
-            .resolve_profile(p, profile.as_ref())
-            .map_err(|e| ExecError::Other(e.to_string()))?;
-        let tone = gpu_tone_stage(p);
-        let curve_resolved = CurveResolved::from_params(&p.curve, &CURVE_CONSTS);
-        let curve = (!curve_resolved.is_identity()).then(|| curve_resolved.bake());
-        let presence = gpu_presence_stage(p, self.config.long_edge_l0, req.level);
-        let sharpen = match gpu_sharpen_uniform(p, req.level) {
-            GpuSharpen::None => None,
-            GpuSharpen::Stage(u) => Some(u),
-            GpuSharpen::FallbackCpu => return Ok(None),
-        };
-        let hsl = gpu_hsl_bytes(p);
-        let grading = gpu_grading_bytes(p);
-        let color_stack_skin = if p.look.skin_protect_scope == SkinProtectScope::ColorStack
-            && p.look.skin_protect > 0
-        {
-            (f32::from(p.look.skin_protect) / 100.0).clamp(0.0, 1.0)
-        } else {
-            0.0
-        };
-        if color_stack_skin > 0.0 && self.look_skin_analysis().is_some() {
-            return Ok(None);
-        }
-
         let effects = if has_pixel_effects(&p.effects) || light_wanted {
             let view = self.effects_view(p, req.map, req.level, l0);
-            let light = if let Some(pyramid) = light_pyramid {
-                Some(self.prepare_gpu_light(pyramid, req, view.view_size)?)
-            } else {
-                None
-            };
+            let light = light_pyramid
+                .map(|pyramid| self.prepare_gpu_light(pyramid, req, view.view_size))
+                .transpose()?;
             let Some(stage) =
                 view.gpu_stage(&p.effects, &req.ctx.source_fast_hash, req.level, light)
             else {
@@ -876,17 +932,16 @@ impl DevelopExecutor {
         } else {
             None
         };
-
         Ok(Some(DevelopFrame {
-            color: bytemuck::cast(resolved.params),
-            dcp: resolved.tables,
-            tone,
-            curve,
-            presence,
-            sharpen,
-            hsl,
-            grading,
-            color_stack_skin,
+            color: working.color,
+            dcp: working.dcp,
+            tone: working.tone,
+            curve: working.curve,
+            presence: working.presence,
+            sharpen: working.sharpen,
+            hsl: working.hsl,
+            grading: working.grading,
+            color_stack_skin: working.color_stack_skin,
             effects,
             warp: bytemuck::cast(warp_gpu),
             out_size: [req.map.out_size.0, req.map.out_size.1],
@@ -1535,6 +1590,8 @@ impl DevelopExecutor {
             effects_light: None,
             local_prep: None,
             skin_guide: None,
+            gpu: None,
+            gpu_working: None,
         }
     }
 
@@ -4380,9 +4437,26 @@ pub struct DevelopTileSource {
     effects_light: Option<Arc<GlobalData<LinearImage>>>,
     local_prep: Option<LocalPrep<'static>>,
     skin_guide: Option<(NeutralGuide<'static>, [u8; 32])>,
+    /// Shared GPU develop chain for N05…N13 export tiles; falls back to CPU on `None` or failure.
+    gpu: Option<Arc<Mutex<DevelopGpu>>>,
+    gpu_working: Option<(DevelopWorking, ExportGrids)>,
 }
 
 impl DevelopTileSource {
+    /// Enables GPU execution for pre-N17 colour/tone/presence/sharpen stages through the shared
+    /// [`DevelopGpu`], keeping the CPU path as fallback.
+    #[must_use]
+    pub fn with_gpu(mut self, gpu: Arc<Mutex<DevelopGpu>>) -> Self {
+        self.set_gpu(Some(gpu));
+        self
+    }
+
+    /// Replaces or clears the GPU device (for example after device-lost recovery).
+    pub fn set_gpu(&mut self, gpu: Option<Arc<Mutex<DevelopGpu>>>) {
+        self.gpu = gpu;
+        self.gpu_working = None;
+    }
+
     /// Supplies the export geometry for masks and effects. Pass the final N17 map, including
     /// the output resize, so N16 can resolve its grain footprint and light-pass `D_V` before
     /// rendering tiles.
@@ -4453,6 +4527,7 @@ impl DevelopTileSource {
 
     /// Applies N04N once to the full linear source, eliminating repeated full-frame and haloed
     /// per-tile wavelet passes. Call after the pre-N04N analyses.
+    #[allow(clippy::too_many_lines)]
     fn ensure_full_denoise(&mut self) -> Result<(), ExecError> {
         if self.n04n_applied || !self.runs_full_frame_denoise() {
             return Ok(());
@@ -4500,30 +4575,64 @@ impl DevelopTileSource {
         let _entered = span.enter();
         let start = Instant::now();
         let (w, h) = (linear.w, linear.h);
-        let mut rgb: Vec<[f32; 3]> = linear.data.iter().map(|&[r, g, b, _]| [r, g, b]).collect();
-        run_denoise(
-            self.params.denoise.mode,
-            None,
-            &resolved,
-            self.params.denoise.ai_strength,
-            &mut rgb,
-            w,
-            h,
-        );
-        if let Some(img) = Arc::get_mut(linear) {
-            for (dst, [r, g, b]) in img.data.iter_mut().zip(rgb) {
-                dst[0] = r;
-                dst[1] = g;
-                dst[2] = b;
+        let mut ran_gpu = false;
+        if let Some(gpu_handle) = self.gpu.clone() {
+            let scales = 6_u32.saturating_sub(u32::from(self.level)).max(1);
+            let halo = ((1_u32 << scales.max(2)) - 1) * 2;
+            let cancel = &self.cancel;
+            let gpu_res = {
+                let img = Arc::make_mut(linear);
+                let gpu = gpu_handle.lock().unwrap_or_else(PoisonError::into_inner);
+                gpu.denoise_tiled(
+                    &mut img.data,
+                    (w, h),
+                    u32::from(self.level),
+                    halo,
+                    |s, d| resolved.gpu_params(s, d),
+                    || cancel.is_cancelled(),
+                )
+            };
+            if cancel.is_cancelled() {
+                return Err(ExecError::Cancelled);
             }
-        } else {
-            let data = linear
-                .data
-                .iter()
-                .zip(rgb)
-                .map(|(&[_, _, _, a], [r, g, b])| [r, g, b, a])
-                .collect();
-            *linear = Arc::new(LinearImage { w, h, data });
+            match gpu_res {
+                Ok(()) => ran_gpu = true,
+                Err(error) => {
+                    tracing::warn!(%error, "N04N GPU denoise failed, falling back to CPU");
+                    if !matches!(error, DevelopError::Limit(_)) {
+                        self.gpu = None;
+                        self.gpu_working = None;
+                    }
+                }
+            }
+        }
+        if !ran_gpu {
+            let mut rgb: Vec<[f32; 3]> =
+                linear.data.iter().map(|&[r, g, b, _]| [r, g, b]).collect();
+            run_denoise(
+                self.params.denoise.mode,
+                None,
+                &resolved,
+                self.params.denoise.ai_strength,
+                &mut rgb,
+                w,
+                h,
+            );
+            if let Some(img) = Arc::get_mut(linear) {
+                for (dst, [r, g, b]) in img.data.iter_mut().zip(rgb) {
+                    dst[0] = r;
+                    dst[1] = g;
+                    dst[2] = b;
+                }
+            } else {
+                let data = linear
+                    .data
+                    .iter()
+                    .zip(rgb)
+                    .map(|(&[_, _, _, a], [r, g, b])| [r, g, b, a])
+                    .collect();
+                *linear = Arc::new(LinearImage { w, h, data });
+            }
         }
         span.record("ms", start.elapsed().as_secs_f64() * 1e3);
         self.n04n_applied = true;
@@ -5138,6 +5247,126 @@ impl DevelopTileSource {
         self.feature_patches = Some(patches);
         Ok(())
     }
+
+    fn extract_roi_rgba(&mut self, roi: Roi) -> Result<Vec<[f32; 4]>, ExecError> {
+        match &self.source {
+            ExportSource::Linear(img) => {
+                if roi.x.saturating_add(roi.w) > img.w || roi.y.saturating_add(roi.h) > img.h {
+                    return Err(ExecError::Other("ROI out of bounds".into()));
+                }
+                let w = roi.w as usize;
+                let h = roi.h as usize;
+                let mut out = Vec::new();
+                out.try_reserve_exact(w.saturating_mul(h))
+                    .map_err(|_| ExecError::Oom)?;
+                let stride = img.w as usize;
+                let x0 = roi.x as usize;
+                for dy in 0..h {
+                    let row = (roi.y as usize + dy) * stride + x0;
+                    out.extend_from_slice(&img.data[row..row + w]);
+                }
+                Ok(out)
+            }
+            ExportSource::Raw(_) => {
+                let flat = self.extract_roi(roi)?;
+                Ok(flat.as_chunks::<4>().0.to_vec())
+            }
+        }
+    }
+
+    fn try_encode_gpu(
+        &mut self,
+        device: &wgpu::Device,
+        queue: &wgpu::Queue,
+        enc: &mut wgpu::CommandEncoder,
+        roi: Roi,
+        full: (u32, u32),
+    ) -> Result<Option<wgpu::Texture>, PyrError> {
+        let Some(gpu_handle) = self.gpu.clone() else {
+            return Ok(None);
+        };
+        if self.gpu_working.is_none() {
+            // Export uses the shared CPU L3 preparation for glow and halation.
+            if has_light_effects(&self.params.effects) {
+                self.gpu = None;
+                return Ok(None);
+            }
+            let Some(mut working) = self
+                .executor
+                .gpu_working(&self.params, self.level, Quality::Export)
+                .map_err(exec_to_pyr)?
+            else {
+                self.gpu = None;
+                return Ok(None);
+            };
+            if has_pixel_effects(&self.params.effects) {
+                working.effects = self.effects_view.as_ref().and_then(|view| {
+                    view.gpu_stage(
+                        &self.params.effects,
+                        &self.ctx.source_fast_hash,
+                        self.level,
+                        None,
+                    )
+                });
+                if working.effects.is_none() {
+                    self.gpu = None;
+                    return Ok(None);
+                }
+            }
+            self.ensure_full_raw_if_opposed().map_err(exec_to_pyr)?;
+            self.ensure_full_denoise().map_err(exec_to_pyr)?;
+            if self.cancel.is_cancelled() {
+                return Err(PyrError::Cancelled);
+            }
+            let grids = {
+                let span = debug_span!("export.gpu_grids");
+                let _entered = span.enter();
+                let mut gpu = gpu_handle.lock().unwrap_or_else(PoisonError::into_inner);
+                gpu.prepare_export_grids([full.0, full.1], &working, |origin, size| {
+                    if self.cancel.is_cancelled() {
+                        return Err(DevelopError::Failed("cancelled".into()));
+                    }
+                    self.extract_roi_rgba(Roi {
+                        x: origin[0],
+                        y: origin[1],
+                        w: size[0],
+                        h: size[1],
+                    })
+                    .map_err(|e| DevelopError::Failed(e.to_string()))
+                })
+            };
+            if self.cancel.is_cancelled() {
+                return Err(PyrError::Cancelled);
+            }
+            match grids {
+                Ok(grids) => self.gpu_working = Some((working, grids)),
+                Err(err) => {
+                    tracing::warn!(%err, "GPU export grids failed, falling back to CPU");
+                    self.gpu = None;
+                    return Ok(None);
+                }
+            }
+        }
+        let rgba = self.extract_roi_rgba(roi).map_err(exec_to_pyr)?;
+        let src = upload_export_tile(device, queue, roi, &rgba, "develop pre-n17 raw tile");
+        let Some((working, grids)) = self.gpu_working.as_ref() else {
+            return Ok(None);
+        };
+        let encoded = {
+            let mut gpu = gpu_handle.lock().unwrap_or_else(PoisonError::into_inner);
+            gpu.encode_export_tile(enc, &src, working, [roi.x, roi.y], grids)
+        };
+        match encoded {
+            Ok(tex) => Ok(Some(tex)),
+            Err(err) => {
+                tracing::warn!(%err, "GPU export tile failed, falling back to CPU");
+                self.gpu = None;
+                self.gpu_working = None;
+                Ok(None)
+            }
+        }
+    }
+
     fn run_export_pre_n17(
         &self,
         args: &PreN17Args<'_>,
@@ -5304,7 +5533,7 @@ impl TileSource for DevelopTileSource {
         &mut self,
         device: &wgpu::Device,
         queue: &wgpu::Queue,
-        _enc: &mut wgpu::CommandEncoder,
+        enc: &mut wgpu::CommandEncoder,
         tile: &ExportTile,
     ) -> Result<wgpu::Texture, PyrError> {
         if self.cancel.is_cancelled() {
@@ -5312,6 +5541,11 @@ impl TileSource for DevelopTileSource {
         }
         let roi = tile.source_roi;
         let full = self.source.dims();
+        if self.gpu.is_some()
+            && let Some(tex) = self.try_encode_gpu(device, queue, enc, roi, full)?
+        {
+            return Ok(tex);
+        }
         let is_sub_roi = roi.x != 0 || roi.y != 0 || roi.w != full.0 || roi.h != full.1;
         let tone = ToneResolved::from_params(&self.params.tone, &TONE_CONSTS_V1);
         let has_skin = DevelopExecutor::has_skin_layers(&self.params);
@@ -5380,33 +5614,49 @@ impl TileSource for DevelopTileSource {
         for px in rgb.chunks_exact(3) {
             rgba.push([px[0], px[1], px[2], 1.0_f32]);
         }
-        let tex = device.create_texture(&wgpu::TextureDescriptor {
-            label: Some("develop pre-n17 tile"),
-            size: wgpu::Extent3d {
-                width: roi.w,
-                height: roi.h,
-                depth_or_array_layers: 1,
-            },
-            mip_level_count: 1,
-            sample_count: 1,
-            dimension: wgpu::TextureDimension::D2,
-            format: wgpu::TextureFormat::Rgba32Float,
-            usage: wgpu::TextureUsages::TEXTURE_BINDING | wgpu::TextureUsages::COPY_DST,
-            view_formats: &[],
-            texture_binding_view_dimension: None,
-        });
-        queue.write_texture(
-            tex.as_image_copy(),
-            bytemuck::cast_slice(&rgba),
-            wgpu::TexelCopyBufferLayout {
-                offset: 0,
-                bytes_per_row: Some(roi.w * 16),
-                rows_per_image: None,
-            },
-            tex.size(),
-        );
-        Ok(tex)
+        Ok(upload_export_tile(
+            device,
+            queue,
+            roi,
+            &rgba,
+            "develop pre-n17 tile",
+        ))
     }
+}
+
+fn upload_export_tile(
+    device: &wgpu::Device,
+    queue: &wgpu::Queue,
+    roi: Roi,
+    rgba: &[[f32; 4]],
+    label: &str,
+) -> wgpu::Texture {
+    let tex = device.create_texture(&wgpu::TextureDescriptor {
+        label: Some(label),
+        size: wgpu::Extent3d {
+            width: roi.w,
+            height: roi.h,
+            depth_or_array_layers: 1,
+        },
+        mip_level_count: 1,
+        sample_count: 1,
+        dimension: wgpu::TextureDimension::D2,
+        format: wgpu::TextureFormat::Rgba32Float,
+        usage: wgpu::TextureUsages::TEXTURE_BINDING | wgpu::TextureUsages::COPY_DST,
+        view_formats: &[],
+        texture_binding_view_dimension: None,
+    });
+    queue.write_texture(
+        tex.as_image_copy(),
+        bytemuck::cast_slice(rgba),
+        wgpu::TexelCopyBufferLayout {
+            offset: 0,
+            bytes_per_row: Some(roi.w * 16),
+            rows_per_image: None,
+        },
+        tex.size(),
+    );
+    tex
 }
 
 fn exec_to_pyr(err: ExecError) -> PyrError {

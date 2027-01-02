@@ -93,6 +93,7 @@ impl SessionRegistry {
 
     pub fn open(&self, mut session: EditSession) {
         session.auto_sync = Arc::clone(&self.auto_sync);
+        session.gate = Arc::clone(&self.gate);
         self.lock()
             .insert(session.id().to_owned(), Arc::new(session));
     }
