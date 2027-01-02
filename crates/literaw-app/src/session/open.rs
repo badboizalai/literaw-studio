@@ -1283,7 +1283,16 @@ impl Renderer {
             }
         };
         let choice = self.held.previews.gpu_choice();
-        let shared = self.held.previews.gpu.get(&choice)?;
+        let Some(shared) = self.held.previews.gpu.get(&choice) else {
+            if self.held.previews.gpu.take_open_failure() {
+                (self.held.previews.emit)(DevEvent::Degraded(DevDegraded {
+                    session_id: self.held.id.clone(),
+                    reason: DegradeReason::CpuFallback,
+                    path: None,
+                }));
+            }
+            return None;
+        };
         let denoised = match executor.gpu_camera_input(level_img, req) {
             Ok(data) => data,
             Err(err) => {

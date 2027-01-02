@@ -11,6 +11,7 @@ use literaw_app::commands::diagnostics::notify_crash_pending;
 use literaw_app::export::develop::mount_export;
 use literaw_app::export::estimate::EstimateSamples;
 use literaw_app::export::job::ExportRunner;
+use literaw_app::gpu_switch::GpuSwitchState;
 use literaw_app::ipc::ai::{AiConfig, AiState};
 use literaw_app::ipc::jobs::JobRegistry;
 use literaw_app::ipc::storage::{MovableDir, StorageState};
@@ -142,6 +143,12 @@ fn open_ai(
     )?))
 }
 
+/// `app_get_info` waits for the result; starting before the webview keeps the UI bootstrap fast.
+fn start_gpu_detection(app: &tauri::App, settings: Settings) {
+    let gpu = Arc::clone(&app.state::<Arc<GpuSwitchState>>());
+    tauri::async_runtime::spawn_blocking(move || gpu.detect(&settings));
+}
+
 /// Windows are `create: false` so the WebView2 user data follows the portable root.
 fn create_windows(app: &tauri::App, paths: &AppPaths) -> tauri::Result<()> {
     for window in &app.config().app.windows {
@@ -207,7 +214,7 @@ fn main() {
         )
         .plugin(tauri_plugin_dialog::init())
         .manage(PendingPaths::default())
-        .manage(Arc::<literaw_app::gpu_switch::GpuSwitchState>::default())
+        .manage(Arc::<GpuSwitchState>::default())
         .manage(Arc::<literaw_app::ipc::mask_overlay::MaskOverlays>::default())
         .manage(settings_store)
         .manage(Arc::new(StorageState::for_paths(paths)))
@@ -220,6 +227,7 @@ fn main() {
 
             let storage = app.state::<Arc<StorageState>>();
             let current = app.state::<Arc<SettingsStore>>().get();
+            start_gpu_detection(app, current.clone());
             let cache_dir = storage.resolve_dir(MovableDir::Cache, &current);
             let presets_dir = storage.resolve_dir(MovableDir::Presets, &current);
             let models_dir = storage.resolve_dir(MovableDir::Models, &current);
