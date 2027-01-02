@@ -15,7 +15,7 @@ Giới hạn F04: request/response ≤ 64 KB, event ≤ 16 KB. Vì vậy tối �
 | `batch_auto_sync_set` | `{enabled, primary?, targets[]?, groups[]?}` | `AutoSyncState` | `E_INVALID_ARG` | lan nền `kind:'batch.autosync'` (không hiện trong hàng đợi) |
 | `batch_auto_sync_get` | – | `AutoSyncState` | – | |
 
-Nhóm `retouch`/`liquify` chưa hiện thực (trước T-U08-08/-18) ⇒ `E_INVALID_ARG{path:"groups"}`; UI không hiện hai nhóm đó. `liquify` khi `liquifyConfirmed = false` ⇒ cùng lỗi.
+`retouchScale` nhận 0.0–1.5, mặc định 1.0; ngoài khoảng ⇒ `E_INVALID_ARG{path:"retouchScale"}`. Kết quả lô dùng `no_face` khi không có mặt hợp lệ, `face_analysis_unavailable` khi không chạy được phân tích mặt, và `blemish_unsupported` khi không thể tạo điểm vá đích (CHG-0109). Các nhóm khác vẫn áp. `liquify` chưa hiện thực (trước T-U08-18) hoặc `liquifyConfirmed = false` ⇒ `E_INVALID_ARG{path:"groups"}`.
 
 ## 2. Nhóm theo người — hoãn v1.x (CHG-0065)
 Các command dưới đây **không đăng ký** ở v1; U02 không gọi `face_data_delete` khi cờ `batch-face-group` tắt (AC-U02-25).

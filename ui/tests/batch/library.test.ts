@@ -82,8 +82,8 @@ it("shows only implemented groups and labels controls in both locales", async ()
     const panel = view.getByRole("dialog");
     const dialog = within(panel);
     const groups = dialog.getAllByRole("checkbox") as HTMLInputElement[];
-    expect(groups.map((group) => group.checked)).toEqual([true, true, true, true, true, true, true, false, false, false]);
-    expect(dialog.queryByRole("checkbox", { name: /retouch|liquify|làm đẹp|tạo dáng|heal/i })).toBeNull();
+    expect(groups.map((group) => group.checked)).toEqual([true, true, true, true, true, true, true, false, false, false, false]);
+    expect(dialog.queryByRole("checkbox", { name: /liquify|tạo dáng|heal/i })).toBeNull();
     expect(groups.every((group) => group.dataset.helpKey && !group.labels?.[0]?.textContent?.includes("⟦"))).toBe(true);
     const { violations } = await axe.run(panel, { rules: { "color-contrast": { enabled: false } } });
     expect(violations.filter(({ impact }) => impact === "serious" || impact === "critical")).toEqual([]);

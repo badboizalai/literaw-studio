@@ -89,6 +89,8 @@ pub enum SkipReason {
     OrientationMismatch,
     TooManyMasks, // chỉ nhóm `crop` / `masks`
     NoFace,
+    FaceAnalysisUnavailable, // chỉ nhóm retouch
+    BlemishUnsupported,     // các lớp retouch khác vẫn áp
     AmbiguousFace, // chỉ nhóm `retouch` / `liquify`
     Clipped,
     Extreme,
