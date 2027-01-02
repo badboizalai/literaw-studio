@@ -1,4 +1,5 @@
 //! SPEC-D03 T-D03-03: request, bucket, key selection and update decision.
+#![allow(clippy::unwrap_used)]
 
 use base64::{Engine, engine::general_purpose::STANDARD};
 use literaw_app::update::check::{Context, build_request, decide_response};
