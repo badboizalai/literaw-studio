@@ -155,8 +155,8 @@ impl Sentry {
     }
 }
 
-fn failed(reason: FailReason) -> Result<CrashSend, ErrorCode> {
-    Ok(CrashSend::Failed { reason })
+fn failed(reason: FailReason) -> CrashSend {
+    CrashSend::Failed { reason }
 }
 
 // TC-INT-TEL-003
@@ -293,7 +293,7 @@ fn pii_and_oversize_are_refused_without_a_request() {
         })
         .unwrap();
     f.panic_report("could not read portraitsession");
-    assert_eq!(f.send(PANIC, false), failed(FailReason::PiiBlocked));
+    assert_eq!(f.send(PANIC, false), Ok(failed(FailReason::PiiBlocked)));
     let err = crash::preview(&f.ledger, &f.index, PANIC).unwrap_err();
     assert_eq!(err.code, ErrorCode::InvalidArg);
     let err = serde_json::to_value(err).unwrap();
@@ -301,7 +301,7 @@ fn pii_and_oversize_are_refused_without_a_request() {
     assert!(!err.to_string().to_lowercase().contains("portraitsession"));
 
     f.native_report(&incompressible(5 * 1024 * 1024));
-    assert_eq!(f.send(NATIVE, true), failed(FailReason::TooLarge));
+    assert_eq!(f.send(NATIVE, true), Ok(failed(FailReason::TooLarge)));
 
     assert!(sentry.requests().is_empty());
     assert_eq!(f.pending(), 2);
@@ -322,7 +322,7 @@ fn failures_keep_the_report_and_retry_at_most_three_times() {
         let sentry = Sentry::new(response);
         let f = Fixture::new(&sentry.server.uri(), true);
         f.panic_report("boom");
-        assert_eq!(f.send(PANIC, false), failed(FailReason::Network));
+        assert_eq!(f.send(PANIC, false), Ok(failed(FailReason::Network)));
         assert_eq!(sentry.requests().len(), attempts);
         assert_eq!(f.pending(), 1);
     }

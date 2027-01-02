@@ -13,7 +13,7 @@ use std::time::{Duration, Instant};
 
 const CONNECT_TIMEOUT: Duration = Duration::from_secs(10);
 /// One whole attempt: 5 MB at about 0.35 Mbit/s.
-const ATTEMPT_TIMEOUT: Duration = Duration::from_secs(120);
+const ATTEMPT_TIMEOUT: Duration = Duration::from_mins(2);
 /// Waits before the first, second and third attempt.
 const DELAYS: [Duration; 3] = [
     Duration::ZERO,
