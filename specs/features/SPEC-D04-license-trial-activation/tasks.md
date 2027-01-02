@@ -131,7 +131,7 @@ status: Draft
 - **Routing:** model=haiku · effort=low · agent=implementer-rust
 - **Test trước:** TC-INT-LIC-010 (fixture có khóa giả → fail)
 - **DoD:** DoD chung (đầu tệp).
-- **Trạng thái:** Done (PR #TBD) — TC-INT-LIC-010 chưa chạy cục bộ, chờ job CI `secrets`
+- **Trạng thái:** Done (PR #805) — TC-INT-LIC-010 chưa chạy cục bộ, chờ job CI `secrets`
 
 ## T-D04-13 — E2E + verification + RTM
 - **Việc người:** QA/Release Engineer thực hiện checklist tamper và kiểm ứng viên phát hành.
