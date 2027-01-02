@@ -3937,7 +3937,28 @@
         "ai": "AI",
         "storage": "Cache & folders",
         "shortcuts": "Shortcuts",
+        "privacy": "Privacy",
         "about": "About"
+      },
+      "privacy": {
+        "crash_reports": {
+          "label": "Send crash reports",
+          "tooltip_short": "Allow sending crash reports to Sentry when you click Send.",
+          "tooltip_long": "What it does: enables or disables crash report sending and identifier-free session signals. When to use: when you want to help LiteRAW fix crashes faster. Typical value: Off (default). Watch out: crash reports are never sent automatically without you clicking Send; you can turn this off at any time.",
+          "guide_anchor": "12-cau-hoi-thuong-gap#quyen-rieng-tu"
+        },
+        "view_data": {
+          "label": "Data transparency",
+          "tooltip_short": "Inspect the exact pending crash payloads and sent report history.",
+          "tooltip_long": "What it does: shows the full JSON of pending crash reports, a sample session signal, and the list of sent event IDs. When to use: when you want to verify exactly what will be sent. Watch out: works even while crash reporting is turned off.",
+          "guide_anchor": "12-cau-hoi-thuong-gap#du-lieu-gui-di"
+        },
+        "delete_data": {
+          "label": "Delete my data",
+          "tooltip_short": "Delete all locally stored crash reports on this PC.",
+          "tooltip_long": "What it does: removes all local crash report files (JSON and minidumps) without changing your consent choice, and lists sent event IDs so you can request server-side deletion. When to use: when you want to clear local crash data. Watch out: makes no network requests.",
+          "guide_anchor": "12-cau-hoi-thuong-gap#xoa-du-lieu"
+        }
       },
       "search": {
         "label": "Search settings",
@@ -4782,6 +4803,35 @@
       "info_no_landmarks": "No face landmarks available.",
       "info_unbound": "A face shape layer matches no face, so it is not applied.",
       "manual_size_warn": "Manual brush data is nearly full."
+    },
+    "privacy": {
+      "dialog_title": "Privacy & crash reports",
+      "dialog_body": "Your photos never leave your computer. You can choose to enable crash reporting to help us fix issues faster; every option is off by default and can be changed at any time in Settings.",
+      "send_list": "Sent (only when you enable this and click Send): crash report — app version, OS, CPU, RAM tier, GPU name and driver version, language, error code, redacted stack trace, 50 redacted log lines; minidump file only if you tick it separately. Sent automatically when enabled: whether the previous session exited normally or crashed, with app version and no identifier.",
+      "never_send_list": "Never sent: photos, thumbnails, face data, file names, file paths, GPS/EXIF location, serial numbers, your name or email, licence keys, edit slider values, or custom preset names.",
+      "later": "Later",
+      "save": "Save choices",
+      "policy_link": "View privacy policy",
+      "legal_basis": "Legal basis: your voluntary consent under Vietnam Personal Data Protection Law 91/2025/QH15 and Decree 356/2025/ND-CP. You may withdraw consent and request deletion at any time.",
+      "transfer_notice": "Crash reports (if you choose to send them) are processed via Sentry and may be transferred to and stored on servers outside Vietnam.",
+      "retention": "Crash reports are retained on the server for 90 days; the local sent-report log on your PC is also kept for 90 days.",
+      "telemetry_unavailable": "Usage analytics are not available in this version.",
+      "crash_unavailable": "Crash reporting is not available in this version.",
+      "air_gapped_note": "Disabled while offline mode (Air-gapped) is active.",
+      "transparency_title": "Data transparency",
+      "pending_empty": "No crash reports are waiting to be sent.",
+      "session_sample": "Sample aggregate session signal (no identifier):",
+      "sent_list": "Sent reports",
+      "sent_empty": "No crash reports have been sent.",
+      "delete_confirm": "Delete all crash reports stored on this PC? Your consent choices will remain unchanged.",
+      "delete_done": "Local crash reports have been deleted.",
+      "contact": "To request deletion of sent reports from the server or ask about privacy, contact: {contact}.",
+      "minidump_warning": "A minidump contains part of the app's memory; LiteRAW removes known names and paths, but cannot guarantee everything is removed.",
+      "enable_crash_link": "Enable crash reporting…",
+      "sent": "Crash report sent.",
+      "failed_too_large": "Could not send: report exceeds 5 MB after compression. Create a diagnostics bundle instead.",
+      "failed_pii": "Sending blocked because sensitive information was detected in the report. Create a diagnostics bundle instead.",
+      "failed_network": "Could not send due to a network error after retries. The report is kept locally; you can try again or create a diagnostics bundle."
     }
   }
 }

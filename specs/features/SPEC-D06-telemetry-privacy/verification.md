@@ -20,7 +20,7 @@ date:
 | AC-D06-09 | REQ-D06-16 | TC-INT-TEL-005 | Chưa chạy | |
 | AC-D06-10 | REQ-D06-17 | TC-INT-TEL-006, TC-E2E-TEL-002 | Chưa chạy | |
 | AC-D06-11 | REQ-D06-18 | TC-INT-TEL-007 | Chưa chạy | |
-| AC-D06-12 | REQ-D06-20 | TC-UNIT-TEL-007 | Chưa chạy | |
+| AC-D06-12 | REQ-D06-20 | TC-UNIT-TEL-007 | Đạt phần khóa i18n vi/en, trích dẫn Luật 91/2025/QH15 + NĐ 356/2025 và mục sổ hướng dẫn; chờ Legal ký mục §5 và cung cấp thông tin liên hệ thay `{contact}` | `cargo test -p literaw-telemetry --test privacy_locale` (2 đạt); `pnpm i18n:check` (0 lỗi); `pnpm guide:lint` (0 lỗi). |
 
 **TC mới đề xuất bổ sung `docs/08-qa`:** TC-UNIT-TEL-001…007, TC-INT-TEL-001…008, TC-E2E-TEL-001…002, TC-PERF-TEL-001 (khớp tiền tố RTM `TC-INT-TEL-*`, `TC-E2E-TEL-*`). TC-INT-UPD-010 (08-qa) được thay bằng TC-INT-TEL-001/004.
 
@@ -36,7 +36,7 @@ date:
 - Không áp dụng. **Privacy review thủ công:** bắt 3 payload thật (crash không minidump, crash có minidump, 1 tín hiệu phiên) trên staging; Tech Lead + Legal xác nhận không PII — đính kèm (đã che) vào bằng chứng. Cần DSN staging (SPEC-D05).
 
 ## 4. i18n / Tooltip / Guide / A11y
-- [ ] vi/en `common.privacy.*`  - [ ] tooltip 3 tool-leaf `common.settings.privacy.*`  - [ ] guide `12-cau-hoi-thuong-gap#quyen-rieng-tu`, `#du-lieu-gui-di`, `#xoa-du-lieu`  - [ ] không dark pattern (UX review)  - [ ] axe 0 lỗi nghiêm trọng
+- [x] vi/en `common.privacy.*`  - [x] tooltip 3 tool-leaf `common.settings.privacy.*`  - [x] guide `12-cau-hoi-thuong-gap#quyen-rieng-tu`, `#du-lieu-gui-di`, `#xoa-du-lieu`  - [ ] không dark pattern (UX review)  - [ ] axe 0 lỗi nghiêm trọng
 
 ## 5. Hiến chương / Pháp lý (cổng đặt `LITERAW_SENTRY_DSN` cho beta/prod)
 - [ ] Điều 1.2–1.4, 5, 10, 11, 12.1 đạt; CLAUDE.md quy tắc 7 đạt (mặc định tắt, không dữ liệu ảnh).
@@ -48,7 +48,7 @@ Chưa đủ 4 mục thì build phát hành không có DSN và công tắc báo l
 
 ## 6. Vấn đề tồn đọng & ngoại lệ
 - Q-D06-01…06 đã đóng (CHG-0110); phần pháp lý của Q-21 còn mở.
-- Chưa có thông tin liên hệ của bên kiểm soát dữ liệu (`11-legal/02` §12).
+- Chưa có thông tin liên hệ của bên kiểm soát dữ liệu (`11-legal/02` §12); `common.privacy.contact` đang dùng placeholder `{contact}` (T-D06-08).
 - **Hoãn sau v1 (CHG-0110):** REQ-D06-07, REQ-D06-10, REQ-D06-11, AC-D06-04, AC-D06-06, T-D06-02, T-D06-05; phần thống kê của FR-194.
 
 ## 7. Ký duyệt

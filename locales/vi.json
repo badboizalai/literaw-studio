@@ -3937,7 +3937,28 @@
         "ai": "AI",
         "storage": "Bộ nhớ đệm & thư mục",
         "shortcuts": "Phím tắt",
+        "privacy": "Quyền riêng tư",
         "about": "Giới thiệu"
+      },
+      "privacy": {
+        "crash_reports": {
+          "label": "Gửi báo cáo lỗi",
+          "tooltip_short": "Cho phép gửi báo cáo lỗi lên Sentry khi bạn bấm Gửi.",
+          "tooltip_long": "Tác dụng: bật hoặc tắt tính năng gửi báo cáo lỗi và tín hiệu phiên không có mã định danh. Khi nào dùng: khi bạn muốn giúp LiteRAW phát hiện lỗi nhanh hơn. Giá trị thường dùng: Tắt (mặc định). Lưu ý: không bao giờ tự gửi báo cáo lỗi khi bạn chưa bấm Gửi; có thể tắt bất cứ lúc nào.",
+          "guide_anchor": "12-cau-hoi-thuong-gap#quyen-rieng-tu"
+        },
+        "view_data": {
+          "label": "Minh bạch dữ liệu",
+          "tooltip_short": "Xem đúng nội dung báo cáo chờ gửi và danh sách đã gửi.",
+          "tooltip_long": "Tác dụng: mở màn hình hiển thị toàn văn JSON của các báo cáo lỗi chờ gửi, mẫu tín hiệu phiên và danh sách mã sự kiện đã gửi. Khi nào dùng: khi bạn muốn kiểm tra chính xác dữ liệu trước khi gửi. Lưu ý: xem được ngay cả khi chưa bật gửi báo cáo lỗi.",
+          "guide_anchor": "12-cau-hoi-thuong-gap#du-lieu-gui-di"
+        },
+        "delete_data": {
+          "label": "Xóa dữ liệu của tôi",
+          "tooltip_short": "Xóa mọi báo cáo lỗi đang lưu trên máy.",
+          "tooltip_long": "Tác dụng: xóa toàn bộ tệp báo cáo lỗi cục bộ (JSON và minidump) mà không thay đổi lựa chọn đồng ý của bạn, đồng thời hiện danh sách mã sự kiện đã gửi để yêu cầu xóa phía máy chủ. Khi nào dùng: khi bạn muốn dọn sạch dữ liệu báo lỗi trên máy. Lưu ý: thao tác không gửi kết nối ra mạng.",
+          "guide_anchor": "12-cau-hoi-thuong-gap#xoa-du-lieu"
+        }
       },
       "search": {
         "label": "Tìm cài đặt",
@@ -4782,6 +4803,35 @@
       "info_no_landmarks": "Không có điểm mốc khuôn mặt.",
       "info_unbound": "Lớp chỉnh dáng không khớp khuôn mặt nào nên chưa áp.",
       "manual_size_warn": "Dữ liệu cọ tay gần đầy."
+    },
+    "privacy": {
+      "dialog_title": "Quyền riêng tư & báo cáo lỗi",
+      "dialog_body": "Ảnh của bạn không bao giờ rời máy. Bạn có thể chọn bật gửi báo cáo lỗi để giúp chúng tôi sửa sự cố nhanh hơn; mọi tùy chọn đều tắt mặc định và bạn có thể đổi bất cứ lúc nào trong Cài đặt.",
+      "send_list": "Gửi (chỉ khi bạn bật và bấm Gửi): báo lỗi — phiên bản app, hệ điều hành, CPU, mức RAM, tên GPU và phiên bản driver, ngôn ngữ, mã lỗi, dấu vết ngăn xếp đã che, 50 dòng nhật ký đã che; tệp minidump nếu bạn tick riêng. Tự gửi khi bạn bật: phiên trước đóng bình thường hay bị lỗi, kèm phiên bản app, không có mã định danh.",
+      "never_send_list": "Không bao giờ gửi: ảnh, thumbnail, dữ liệu khuôn mặt, tên tệp, đường dẫn, vị trí GPS/EXIF, số serial, tên/email, mã license, giá trị chỉnh sửa, tên preset của bạn.",
+      "later": "Để sau",
+      "save": "Lưu lựa chọn",
+      "policy_link": "Xem chính sách quyền riêng tư",
+      "legal_basis": "Cơ sở pháp lý: đồng ý tự nguyện của bạn theo Luật Bảo vệ dữ liệu cá nhân 91/2025/QH15 và Nghị định 356/2025/NĐ-CP. Bạn có quyền rút đồng ý và yêu cầu xóa dữ liệu bất cứ lúc nào.",
+      "transfer_notice": "Báo cáo lỗi (nếu bạn chọn gửi) được xử lý qua dịch vụ Sentry và có thể được chuyển, lưu trữ ở máy chủ ngoài lãnh thổ Việt Nam.",
+      "retention": "Thời hạn lưu giữ báo cáo lỗi trên máy chủ là 90 ngày; nhật ký gửi cục bộ trên máy cũng chỉ giữ 90 ngày.",
+      "telemetry_unavailable": "Thống kê sử dụng chưa áp dụng ở phiên bản này.",
+      "crash_unavailable": "Gửi báo cáo lỗi chưa áp dụng ở phiên bản này.",
+      "air_gapped_note": "Đang tắt do chế độ ngoại tuyến (Air-gapped).",
+      "transparency_title": "Minh bạch dữ liệu",
+      "pending_empty": "Không có báo cáo lỗi nào đang chờ gửi.",
+      "session_sample": "Mẫu tín hiệu phiên tổng hợp (không có mã định danh):",
+      "sent_list": "Báo cáo đã gửi",
+      "sent_empty": "Chưa có báo cáo lỗi nào được gửi.",
+      "delete_confirm": "Xóa toàn bộ báo cáo lỗi đang lưu trên máy? Lựa chọn đồng ý của bạn sẽ không thay đổi.",
+      "delete_done": "Đã xóa các báo cáo lỗi cục bộ.",
+      "contact": "Để yêu cầu xóa dữ liệu đã gửi trên máy chủ hoặc hỏi về quyền riêng tư, vui lòng liên hệ: {contact}.",
+      "minidump_warning": "Tệp minidump chứa một phần bộ nhớ của app; LiteRAW đã xóa tên và đường dẫn đã biết nhưng không bảo đảm xóa hết.",
+      "enable_crash_link": "Bật gửi báo cáo lỗi…",
+      "sent": "Đã gửi báo cáo lỗi.",
+      "failed_too_large": "Không gửi được: báo cáo vượt quá 5 MB sau khi nén. Hãy tạo gói chẩn đoán thay thế.",
+      "failed_pii": "Đã chặn gửi vì phát hiện thông tin nhạy cảm trong báo cáo. Hãy tạo gói chẩn đoán thay thế.",
+      "failed_network": "Không gửi được do lỗi mạng sau nhiều lần thử. Báo cáo vẫn được giữ trên máy; bạn có thể thử lại hoặc tạo gói chẩn đoán."
     }
   }
 }
