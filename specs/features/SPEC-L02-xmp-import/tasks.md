@@ -64,7 +64,7 @@ Ngoài spec: T-L01-01 → 02; T-L01-03, T-L03-01 → 04; T-L01-06, T-F04-06 → 
 - **DoD:**
   - [ ] Test xanh; ≤ 20 ms p95/tệp ≤ 64 KiB
   - [ ] fmt, clippy; không `unwrap()`
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #764)
 
 ## T-L02-05 — IPC nhập tệp/lô (Job), id `x_`, trùng ⇒ hỏi, `provenance`
 - **Refs:** REQ-L02-19, REQ-L02-20, REQ-L02-21, AC-L02-10
