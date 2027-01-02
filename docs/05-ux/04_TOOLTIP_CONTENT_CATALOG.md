@@ -622,6 +622,7 @@
 | Key | VI nhãn | VI ngắn | VI dài | EN label | EN short | EN long | Anchor | Media | Ghi chú |
 |---|---|---|---|---|---|---|---|---|---|
 | `preset.import.xmp` | Nhập preset .xmp | Dùng lại preset Lightroom/ACR của bạn. | Đọc file .xmp và chuyển thanh chỉnh tương ứng. Khi nào dùng: Bạn đã có bộ preset mua hoặc tự làm. Giá trị thường dùng: Nhập cả thư mục. Lưu ý: Một số mục đặc biệt của Adobe có thể không tương thích. | Import .xmp presets | Reuse your Lightroom/ACR presets. | Reads .xmp files and maps matching adjustments. When to use: You already own purchased or custom presets. Typical values: Import a whole folder. Watch out: Some Adobe-specific settings may not map. | `09-preset-va-ngu-canh#preset` |  |  |
+| `preset.import.badge_xmp` | Nhập từ .xmp | Preset được chuyển đổi từ tệp .xmp của Lightroom/ACR. | Preset này được nhập từ tệp .xmp (Lightroom/Camera Raw). Một số mục có thể được ánh xạ xấp xỉ hoặc bỏ qua nếu không tương thích. | Imported from .xmp | Preset converted from a Lightroom/ACR .xmp file. | This preset was imported from an .xmp file (Lightroom/Camera Raw). Some settings may be approximated or skipped if unsupported. | `09-preset-va-ngu-canh#nhap-xmp-lut` |  |  |
 
 ## preset.builtin
 

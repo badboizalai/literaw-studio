@@ -2520,6 +2520,12 @@
         "tooltip_short": "Reuse your Lightroom/ACR presets.",
         "tooltip_long": "Reads .xmp files and maps matching adjustments. When to use: You already own purchased or custom presets. Typical values: Import a whole folder. Watch out: Some Adobe-specific settings may not map.",
         "guide_anchor": "09-preset-va-ngu-canh#preset"
+      },
+      "badge_xmp": {
+        "label": "Imported from .xmp",
+        "tooltip_short": "Preset converted from a Lightroom/ACR .xmp file.",
+        "tooltip_long": "This preset was imported from an .xmp file (Lightroom/Camera Raw). Some settings may be approximated or skipped if unsupported.",
+        "guide_anchor": "09-preset-va-ngu-canh#nhap-xmp-lut"
       }
     },
     "builtin": {
@@ -5031,6 +5037,72 @@
       "failed_too_large": "Could not send: report exceeds 5 MB after compression. Create a diagnostics bundle instead.",
       "failed_pii": "Sending blocked because sensitive information was detected in the report. Create a diagnostics bundle instead.",
       "failed_network": "Could not send due to a network error after retries. The report is kept locally; you can try again or create a diagnostics bundle."
+    },
+    "xmp_import": {
+      "report": {
+        "title": "XMP preset import report",
+        "summary": "Mapped {mapped}, approximated {approximated}, unsupported {unsupported} ({coverage}% coverage).",
+        "mapped": "Mapped",
+        "approximated": "Approximated",
+        "unsupported": "Unsupported",
+        "other": "Other",
+        "unknown": "Unknown",
+        "clamped": "Clamped",
+        "invalid": "Invalid",
+        "info": "Info",
+        "copy": "Copy report",
+        "copied": "Report copied",
+        "folder": "Import .xmp folder",
+        "empty": "No items in this category.",
+        "batch_summary": "Imported {ok}, duplicates {duplicates}, failed {failed} (avg coverage {coverage}%).",
+        "duplicate_title": "Preset already exists",
+        "duplicate_body": "A preset with this name already exists. Replace it or keep both?",
+        "replace": "Replace",
+        "keep_both": "Keep both"
+      },
+      "field": {
+        "basic": "Basic",
+        "wb": "White balance",
+        "curve": "Tone curve",
+        "hsl": "HSL",
+        "grading": "Colour grading",
+        "detail": "Detail",
+        "effects": "Effects",
+        "lens": "Optics",
+        "profile": "Colour profile",
+        "calibration": "Camera calibration",
+        "mask": "Masks",
+        "geometry": "Geometry",
+        "other": "Other"
+      },
+      "note": {
+        "approx_tone": "Tone slider scale is approximated for LiteRAW.",
+        "approx_hsl_center": "HSL hue centres may differ slightly from Lightroom.",
+        "grayscale_desat": "Converted to black and white via -100 saturation.",
+        "legacy_process": "Legacy ProcessVersion is not automatically mapped.",
+        "profile_table": "Adobe camera profile lookup tables cannot be imported.",
+        "look_table": "Proprietary Look tables cannot be imported.",
+        "mask_later": "Local masks are planned after v1.",
+        "vignette_style_fixed": "LiteRAW v1 uses exposure-based vignetting.",
+        "named_curve": "Named tone curve has no explicit control points.",
+        "split_toning_overridden": "ColorGrade takes precedence over SplitToning.",
+        "calibration_unsupported": "Camera calibration channels are not supported.",
+        "manual_optics_unsupported": "Manual lens distortion adjustments are not supported.",
+        "retouch_image_specific": "Image-specific retouch ops are not imported in presets.",
+        "crop_never": "Crop and geometry are never applied by presets.",
+        "nr_extra_unsupported": "Extra noise reduction parameters are not supported."
+      },
+      "error": {
+        "lrtemplate": "Legacy .lrtemplate files are not supported; convert to .xmp in Lightroom.",
+        "dcp": "Camera profile .dcp files are not .xmp presets.",
+        "no_settings": "The .xmp file contains no supported develop settings.",
+        "too_large": "The .xmp file exceeds the maximum allowed size.",
+        "unsafe_xml": "XML rejected due to unsafe entities or structure.",
+        "too_deep": "XML exceeds the maximum nesting depth.",
+        "too_many_nodes": "XML contains too many nodes.",
+        "encoding": "Invalid character encoding in .xmp file.",
+        "malformed": "Malformed XML in .xmp file."
+      }
     }
   }
 }

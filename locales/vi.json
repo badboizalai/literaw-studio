@@ -2520,6 +2520,12 @@
         "tooltip_short": "Dùng lại preset Lightroom/ACR của bạn.",
         "tooltip_long": "Đọc file .xmp và chuyển thanh chỉnh tương ứng. Khi nào dùng: Bạn đã có bộ preset mua hoặc tự làm. Giá trị thường dùng: Nhập cả thư mục. Lưu ý: Một số mục đặc biệt của Adobe có thể không tương thích.",
         "guide_anchor": "09-preset-va-ngu-canh#preset"
+      },
+      "badge_xmp": {
+        "label": "Nhập từ .xmp",
+        "tooltip_short": "Preset được chuyển đổi từ tệp .xmp của Lightroom/ACR.",
+        "tooltip_long": "Preset này được nhập từ tệp .xmp (Lightroom/Camera Raw). Một số mục có thể được ánh xạ xấp xỉ hoặc bỏ qua nếu không tương thích.",
+        "guide_anchor": "09-preset-va-ngu-canh#nhap-xmp-lut"
       }
     },
     "builtin": {
@@ -5031,6 +5037,72 @@
       "failed_too_large": "Không gửi được: báo cáo vượt quá 5 MB sau khi nén. Hãy tạo gói chẩn đoán thay thế.",
       "failed_pii": "Đã chặn gửi vì phát hiện thông tin nhạy cảm trong báo cáo. Hãy tạo gói chẩn đoán thay thế.",
       "failed_network": "Không gửi được do lỗi mạng sau nhiều lần thử. Báo cáo vẫn được giữ trên máy; bạn có thể thử lại hoặc tạo gói chẩn đoán."
+    },
+    "xmp_import": {
+      "report": {
+        "title": "Báo cáo nhập preset .xmp",
+        "summary": "Đã nhập {mapped} mục, xấp xỉ {approximated}, không hỗ trợ {unsupported} (độ phủ {coverage}%).",
+        "mapped": "Đã nhập",
+        "approximated": "Xấp xỉ",
+        "unsupported": "Không hỗ trợ",
+        "other": "Khác",
+        "unknown": "Chưa rõ",
+        "clamped": "Đã kẹp",
+        "invalid": "Không hợp lệ",
+        "info": "Thông tin",
+        "copy": "Sao chép báo cáo",
+        "copied": "Đã sao chép báo cáo",
+        "folder": "Nhập thư mục .xmp",
+        "empty": "Không có mục nào trong nhóm này.",
+        "batch_summary": "Đã nhập {ok} tệp, trùng {duplicates}, lỗi {failed} (độ phủ TB {coverage}%).",
+        "duplicate_title": "Preset đã tồn tại",
+        "duplicate_body": "Preset cùng tên đã có trong thư viện. Bạn muốn thay thế hay giữ cả hai?",
+        "replace": "Thay thế",
+        "keep_both": "Giữ cả hai"
+      },
+      "field": {
+        "basic": "Cơ bản",
+        "wb": "Cân bằng trắng",
+        "curve": "Đường cong",
+        "hsl": "HSL",
+        "grading": "Phân màu",
+        "detail": "Chi tiết",
+        "effects": "Hiệu ứng",
+        "lens": "Ống kính",
+        "profile": "Hồ sơ màu",
+        "calibration": "Hiệu chỉnh máy ảnh",
+        "mask": "Mặt nạ",
+        "geometry": "Hình học",
+        "other": "Khác"
+      },
+      "note": {
+        "approx_tone": "Thang tông sáng/tối được chuyển xấp xỉ sang LiteRAW.",
+        "approx_hsl_center": "Tâm vùng màu HSL có thể lệch nhẹ so với Lightroom.",
+        "grayscale_desat": "Chuyển đen trắng bằng cách giảm độ bão hòa về -100.",
+        "legacy_process": "ProcessVersion cũ không được hỗ trợ tự động.",
+        "profile_table": "Hồ sơ màu có bảng tra riêng của Adobe không nhập được.",
+        "look_table": "Look chứa bảng màu độc quyền không nhập được.",
+        "mask_later": "Mặt nạ cục bộ sẽ được hỗ trợ sau v1.",
+        "vignette_style_fixed": "LiteRAW v1 dùng kiểu tối góc phơi sáng cố định.",
+        "named_curve": "Đường cong theo tên không có điểm cụ thể.",
+        "split_toning_overridden": "ColorGrade được ưu tiên thay cho SplitToning.",
+        "calibration_unsupported": "Hiệu chỉnh kênh máy ảnh chưa được hỗ trợ.",
+        "manual_optics_unsupported": "Chỉnh méo ống kính thủ công chưa được hỗ trợ.",
+        "retouch_image_specific": "Mục retouch gắn với từng ảnh riêng lẻ không nhập theo preset.",
+        "crop_never": "Cắt khung và xoay ảnh không bao giờ áp qua preset.",
+        "nr_extra_unsupported": "Tham số khử nhiễu mở rộng chưa được hỗ trợ."
+      },
+      "error": {
+        "lrtemplate": "Tệp .lrtemplate cũ chưa được hỗ trợ; hãy chuyển sang .xmp trong Lightroom.",
+        "dcp": "Tệp hồ sơ máy ảnh .dcp không phải là preset .xmp.",
+        "no_settings": "Tệp .xmp không chứa thiết lập chỉnh ảnh hỗ trợ.",
+        "too_large": "Tệp .xmp vượt quá giới hạn kích thước cho phép.",
+        "unsafe_xml": "Tệp XML bị từ chối vì chứa thực thể hoặc cấu trúc không an toàn.",
+        "too_deep": "Tệp XML vượt quá độ sâu lồng nhau cho phép.",
+        "too_many_nodes": "Tệp XML có quá nhiều nút.",
+        "encoding": "Bảng mã tệp .xmp không hợp lệ.",
+        "malformed": "Tệp .xmp bị lỗi cú pháp XML."
+      }
     }
   }
 }
