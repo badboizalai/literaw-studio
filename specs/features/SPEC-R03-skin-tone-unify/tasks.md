@@ -96,8 +96,8 @@ Routing SDD §7.2: toán màu/WGSL = Sonnet high (Opus nếu fail 2 lần); IPC/
 - **Routing:** model=sonnet · effort=high · agent=implementer-rust
 - **Test trước:** TC-INT-SKIN-071 (số đo đúng phiên bản), TC-INT-SKIN-072 (thứ tự/cache/parity/tile), TC-INT-SKIN-073 (mask, khả năng, nhiều mặt và legacy)
 - **DoD:**
-  - [ ] tile vs full ≤ 0,1; preview vs export p95 ≤ 1,0
-- **Trạng thái:** Todo
+  - [x] tile vs full ≤ 0,1; preview vs export p95 ≤ 1,0
+- **Trạng thái:** Done (PR #757)
 
 ## T-R03-09 — IPC: `ret_apply_auto{skinTone}`, `ret_layer_upsert`, ngữ cảnh
 - **Refs:** REQ-R03-13, REQ-R03-14, AC-R03-08, Q6

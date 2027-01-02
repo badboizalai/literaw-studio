@@ -5,3 +5,4 @@ pub mod dark_circle;
 pub mod liquify;
 pub mod manual;
 pub mod skin;
+pub mod tone;
