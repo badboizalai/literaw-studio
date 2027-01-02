@@ -128,7 +128,7 @@ flowchart LR
 - **Routing:** model=sonnet · effort=medium · agent=implementer-ui
 - **Test trước:** TC-E2E-FX-002, TC-UNIT-FX-012 — lá i18n đúng loại, reset, phím, label, đổi ngôn ngữ và anchor guide trên phiên ảnh thật.
 - **DoD:** i18n và axe đạt, NVDA đọc được trên Windows, guide vi/en khớp và panel có đường đi từ canvas.
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #768)
 
 ## T-L03-12 — Duyệt thẩm mỹ và verification
 - **Refs:** spec §9 Q1, Q3, Q7, AC-L03-02…AC-L03-06, AC-L03-10, AC-L03-11
