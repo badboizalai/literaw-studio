@@ -49,7 +49,6 @@ fn report(log: &str, driver: &str) -> Value {
 
 // TC-UNIT-TEL-005
 #[test]
-#[ignore = "T-D06-04"]
 fn guard_blocks_30_injected_reports_without_logging_pii() {
     let guard = guard();
     let cases: Vec<_> = corpus()
@@ -90,7 +89,6 @@ fn guard_blocks_30_injected_reports_without_logging_pii() {
 
 // TC-UNIT-TEL-005
 #[test]
-#[ignore = "T-D06-04"]
 fn guard_accepts_30_clean_reports_with_numeric_versions() {
     let guard = guard();
     let logs = [
@@ -117,6 +115,25 @@ fn guard_accepts_30_clean_reports_with_numeric_versions() {
     }
 }
 
+// TC-UNIT-TEL-005
+#[test]
+fn guard_blocks_ipv6_with_leading_compression() {
+    let guard = guard();
+    for log in ["peer [::1]:443", "peer=::abcd:1234", "peer ::"] {
+        assert!(
+            matches!(
+                guard.check(&report(log, "32.0.15.6636")),
+                GuardVerdict::Blocked { .. }
+            ),
+            "guard allowed {log}"
+        );
+    }
+    assert!(matches!(
+        guard.check(&report("literaw_core::decode", "32.0.15.6636")),
+        GuardVerdict::Clean
+    ));
+}
+
 fn redacted_groups() -> impl Strategy<Value = (&'static str, &'static str)> {
     prop::sample::select(
         corpus()
@@ -130,7 +147,6 @@ proptest! {
 
     // TC-UNIT-TEL-005
     #[test]
-    #[ignore = "T-D06-04"]
     fn f06_redacted_reports_are_clean(
         (tag, secret) in redacted_groups(),
         (runtime_tag, runtime_secret) in prop::sample::select(
@@ -184,7 +200,6 @@ fn utf16le(text: &str) -> Vec<u8> {
 
 // TC-UNIT-TEL-005
 #[test]
-#[ignore = "T-D06-04"]
 fn minidump_scrubs_every_encoding_in_place() {
     let secret = sample("host");
     let lowercase = secret.to_ascii_lowercase();
@@ -217,6 +232,54 @@ fn minidump_scrubs_every_encoding_in_place() {
         assert!(!copy.windows(pattern.len()).any(|bytes| bytes == pattern));
     }
     assert_eq!(&copy[..4], b"MDMP");
+}
+
+// TC-UNIT-TEL-005
+#[test]
+fn runtime_values_are_case_insensitive_overlap_safe_and_at_least_3_chars() {
+    let guard = PiiGuard::new(RuntimeSensitive {
+        username: Some("abcd".into()),
+        computer_name: Some("cdef".into()),
+        home: Some("AB".into()),
+        // Upper-case non-ASCII whose UTF-16LE low byte is an ASCII capital.
+        recent_file_stems: vec!["\u{141}an".into()],
+        ..Default::default()
+    });
+    assert!(matches!(
+        guard.check(&json!({"log": ["x ABCD y"]})),
+        GuardVerdict::Blocked {
+            category: "username"
+        }
+    ));
+    // Keys are not scanned, and "AB" is too short to count.
+    assert!(matches!(
+        guard.check(&json!({"abcd": "ab"})),
+        GuardVerdict::Clean
+    ));
+
+    let mut dump = b"ab-abcdef-ab".to_vec();
+    guard.scrub_minidump(&mut dump);
+    assert_eq!(dump, b"ab-******-ab");
+    let mut dump = utf16le("\u{141}AN");
+    guard.scrub_minidump(&mut dump);
+    assert_eq!(dump, b"******");
+}
+
+// TC-UNIT-TEL-005
+#[test]
+fn minidump_only_folds_ascii_characters_in_utf16() {
+    let guard = PiiGuard::new(RuntimeSensitive {
+        username: Some("Łan".into()),
+        ..Default::default()
+    });
+    // š and Ł differ by the ASCII case bit in the low byte of their UTF-16 code unit.
+    let lookalike = utf16le("šan");
+    let mut dump = lookalike.clone();
+    dump.push(0xa5); // The real value starts at an odd offset.
+    dump.extend(utf16le("ŁAN"));
+    guard.scrub_minidump(&mut dump);
+    assert_eq!(&dump[..lookalike.len()], lookalike);
+    assert_eq!(&dump[lookalike.len()..], b"\xa5******");
 }
 
 // TC-UNIT-TEL-005
