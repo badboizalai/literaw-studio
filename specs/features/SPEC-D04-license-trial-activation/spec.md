@@ -1,8 +1,8 @@
 ---
 id: SPEC-D04
 title: License offline ed25519, dùng thử 14 ngày, API kích hoạt (Cloudflare Worker)
-status: Draft
-version: 0.1
+status: Approved
+version: 0.2
 owner: Tech Lead (A) · QA/Release Engineer (R — khóa, Worker) · Frontend (R — UI) · Legal (C — EULA, dữ liệu cá nhân) · PO (C — chính sách hết hạn dùng thử)
 refs:
   fr: [FR-183, FR-184, FR-185, FR-186, FR-187]
@@ -52,7 +52,7 @@ LiteRAW bán **mua đứt theo major** (ADR-010) cho thị trường có tỉ l�
 | REQ-D04-11 | Ubiquitous | `machine_hash` SHALL = base32(HMAC-SHA256(key = "literaw-act-v1" ‖ lid, msg = MachineGuid))[..26]; SHALL không dùng CPU id, MAC, serial ổ đĩa; giá trị khác nhau giữa các `lid` khác nhau trên cùng máy. | DEC-138, NFR-048 |
 | REQ-D04-12 | Unwanted | IF Worker trả `seats_full` THEN hệ thống SHALL hiển thị danh sách hành động (hủy kích hoạt máy cũ từ máy đó, liên hệ hỗ trợ) với `E_LICENSE_INVALID{reason:'seats_full'}` và license vẫn giữ trạng thái `licensed` (kích hoạt online là ràng buộc mềm). | FR-186, 03_LIC §3 |
 | REQ-D04-13 | Unwanted | IF mạng tắt, Air-gapped bật, timeout 10 s hoặc Worker lỗi 5xx THEN `lic_activate_online` SHALL trả `E_NETWORK_OFF{reason}` cho phép thử lại, và trạng thái license SHALL không đổi. | FR-184, 07_SEC §2 |
-| REQ-D04-14 | Event | WHEN người dùng chọn "Kích hoạt offline", hệ thống SHALL tạo mã yêu cầu `LRQ1-…` (Crockford base32, nhóm 5 ký tự, ≤ 80 ký tự) mã hóa `{lid, machine_hash, nonce 8 byte, app_major}` kèm CRC; WHEN người dùng dán mã phản hồi `LRA1-…` (hoặc mở tệp `.lact`), hệ thống SHALL xác minh như token online và lưu `activation.tok` — không cần mạng trên máy đích. | FR-185, US-110 |
+| REQ-D04-14 | Event | WHEN người dùng chọn "Kích hoạt offline", hệ thống SHALL tạo mã yêu cầu `LRQ1-…` (Crockford base32, 14 nhóm 5 ký tự, dài cố định 88 ký tự, trần 96) mã hóa `lid` 16 byte, đủ 130 bit `machine_hash`, `nonce` 8 byte, `app_major` 1 byte và CRC-16 theo plan §2.5; WHEN người dùng dán mã phản hồi `LRA1-…` (hoặc mở tệp `.lact`), hệ thống SHALL xác minh như token online và lưu `activation.tok` — không cần mạng trên máy đích. | FR-185, US-110 |
 | REQ-D04-15 | Event | WHEN người dùng chọn "Hủy kích hoạt máy này" với mạng khả dụng, hệ thống SHALL gọi `POST /v1/deactivate`, xóa `activation.tok` khi server xác nhận, và slot SHALL được giải phóng ngay (lần `activate` từ máy khác thành công ngay sau đó). | FR-186 |
 | REQ-D04-16 | Ubiquitous | Activation token SHALL được ký bằng khóa kích hoạt riêng (`akid`), khác khóa phát hành license; token chỉ có hiệu lực khi đi kèm license hợp lệ cùng `lid`; app SHALL kiểm `machine_hash` của token khớp máy hiện tại — không khớp → bỏ qua token (license vẫn `licensed`). | DEC-139, 06_ENV §2 |
 | REQ-D04-17 | Optional | WHERE người dùng cho phép kiểm tra cập nhật và không bật Air-gapped, hệ thống SHALL tải `GET /v1/crl` tối đa 1 lần/30 ngày, xác minh chữ ký CRL bằng khóa phát hành, và chỉ áp `revoked` cho `lid` có trong CRL; lỗi tải CRL SHALL bị bỏ qua im lặng. | 07_SEC §5, DEC-140 |
@@ -80,7 +80,7 @@ LiteRAW bán **mua đứt theo major** (ADR-010) cho thị trường có tỉ l�
   - Kiểm chứng: TC-INT-LIC-004, TC-UNIT-LIC-008
 - **AC-D04-08** (REQ-D04-12, -13) — Given mock trả `409 seats_full`, `503`, timeout 11 s, hoặc Air-gapped, When kích hoạt online, Then lần lượt `E_LICENSE_INVALID{seats_full}`, `E_NETWORK_OFF{server}`, `E_NETWORK_OFF{timeout}`, `E_NETWORK_OFF{air_gapped}` (không mở socket), và `lic_get_status().state` không đổi.
   - Kiểm chứng: TC-INT-LIC-005
-- **AC-D04-09** (REQ-D04-14) — Given máy đích bị chặn mạng, When tạo mã yêu cầu, xử lý bằng `license-issuer offline-respond` trên máy khác, dán mã phản hồi, Then mã yêu cầu ≤ 80 ký tự, sai 1 ký tự bị CRC phát hiện, token lưu thành công, proxy đếm 0 kết nối từ máy đích.
+- **AC-D04-09** (REQ-D04-14) — Given máy đích bị chặn mạng, When tạo mã yêu cầu, xử lý bằng `license-issuer offline-respond` trên máy khác, dán mã phản hồi, Then mã yêu cầu dài đúng 88 ký tự (≤ 96), giữ đủ 130 bit `machine_hash` sau round-trip, sai một ký tự bị phát hiện khi kiểm định dạng hoặc CRC, token lưu thành công, proxy đếm 0 kết nối từ máy đích.
   - Kiểm chứng: TC-INT-LIC-006, TC-UNIT-LIC-009
 - **AC-D04-10** (REQ-D04-15, -19) — Given Worker chạy trong Miniflare/`wrangler dev` với D1 cục bộ, When activate máy A, B (seats=2), activate C, deactivate A, activate C, Then kết quả 200, 200, 409, 200, 200; activate A lặp lại trước khi deactivate trả cùng token (idempotent); license chữ ký giả hoặc `lid` bị thu hồi → 403.
   - Kiểm chứng: TC-INT-LIC-007
@@ -138,7 +138,7 @@ Ghi nhận quyết định theo ủy quyền của chủ dự án, 2027-01-02 (C
 - [x] Q-D04-05 — Cấp khóa thủ công bằng `license-issuer` trong 1.0, kể cả GA. Webhook thanh toán hoãn sau 1.0.
 - [x] Q-D04-07 — Host API `api.<domain>`, domain lấy từ cấu hình lúc build (DEC-141).
 
-**Điều kiện duyệt đặc tả:** REQ-D04-14 và codec LRQ1 của plan §2.5 không thể đồng thời giữ dữ liệu hiện tại, nhóm 5 và giới hạn 80 ký tự. Bố cục hiện tại (16 + 16 + 8 + 1 + 2 byte) cần 69 ký tự base32, 13 dấu phân nhóm và tiền tố `LRQ1-` dài 5 ký tự, tổng 87. Giữ đủ 130 bit của `machine_hash` cần 88 ký tự. **SPEC-D04 giữ Draft**; chờ quyết định về hợp đồng LRQ1 ở CHG-0114.
+- [x] LRQ1 — Giữ đủ 130 bit `machine_hash` và các trường `lid`, `nonce`, `app_major`, CRC-16. Trần tăng lên 96 ký tự. Mã theo plan §2.5 dài cố định 88 ký tự.
 
 ## 10. Cổng trước phát hành
 

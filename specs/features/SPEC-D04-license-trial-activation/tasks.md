@@ -54,7 +54,7 @@ status: Draft
 - **Refs:** REQ-D04-11, REQ-D04-14, REQ-D04-16, REQ-D04-17, AC-D04-07, AC-D04-09, AC-D04-11
 - **Depends:** T-D04-02
 - **Files:** `crates/literaw-license/src/{activation.rs,crl.rs}`, tests
-- **Mô tả:** Codec LRQ1 chờ xử lý giới hạn ở spec §9. HMAC-SHA256 theo DEC-138; Crockford base32 nhóm 5 + CRC-16/CCITT; token verify theo `akid`; CRL verify + lookup.
+- **Mô tả:** LRQ1 theo plan §2.5, đúng 88 ký tự (trần 96), đủ 130 bit `machine_hash`, kiểm nhóm 5, bit đệm và CRC-16/CCITT-FALSE. HMAC-SHA256 theo DEC-138; token verify theo `akid`; CRL verify + lookup.
 - **Routing:** model=sonnet · effort=medium · agent=implementer-rust
 - **Test trước:** TC-UNIT-LIC-008, TC-UNIT-LIC-009, TC-UNIT-LIC-010
 - **DoD:** DoD chung (đầu tệp) + các test ở mục "Test trước" xanh.
@@ -97,7 +97,7 @@ status: Draft
 - **Refs:** REQ-D04-14, AC-D04-09
 - **Depends:** T-D04-08
 - **Files:** `workers/license/src/offline.ts`, `workers/license/test/offline.test.ts`
-- **Mô tả:** Nhận `LRQ1-…` + license; ghi slot; trả `LRA1-…`; yêu cầu header `Authorization` token support (secret Worker).
+- **Mô tả:** Kiểm định dạng LRQ1 đúng 88 ký tự (trần 96) theo OpenAPI và CRC theo plan §2.5 trước khi ghi slot. Nhận kèm license, trả `LRA1-…` và yêu cầu header `Authorization` token support (secret Worker).
 - **Routing:** model=haiku · effort=low · agent=implementer-rust (TS)
 - **Test trước:** TC-INT-LIC-006 (phần server)
 - **DoD:** DoD chung (đầu tệp) + các test ở mục "Test trước" xanh.

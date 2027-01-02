@@ -17,7 +17,7 @@ date:
 | AC-D04-06 | REQ-D04-09 | TC-INT-LIC-003, TC-PERF-LIC-001 | Chưa chạy | |
 | AC-D04-07 | REQ-D04-10, -11, -16 | TC-INT-LIC-004, TC-UNIT-LIC-008 | Chưa chạy | |
 | AC-D04-08 | REQ-D04-12, -13 | TC-INT-LIC-005 | Chưa chạy | |
-| AC-D04-09 | REQ-D04-14 | TC-INT-LIC-006, TC-UNIT-LIC-009 | Chưa chạy | |
+| AC-D04-09 | REQ-D04-14 | TC-INT-LIC-006, TC-UNIT-LIC-009 | Chưa chạy | LRQ1 đúng 88 ký tự (≤ 96), round-trip đủ 130 bit `machine_hash`, từ chối lỗi định dạng hoặc CRC, máy đích có 0 kết nối. |
 | AC-D04-10 | REQ-D04-15, -19 | TC-INT-LIC-007 | Chưa chạy | |
 | AC-D04-11 | REQ-D04-17, -18 | TC-INT-LIC-008, TC-UNIT-LIC-010 | Chưa chạy | |
 | AC-D04-12 | REQ-D04-20 | TC-INT-LIC-009 | Chưa chạy | |
@@ -47,7 +47,7 @@ date:
 - [ ] Điều 1.1–1.4, 2, 3, 8, 10, 12.1, 12.3 đạt; không khóa riêng trong repo/CI/Worker (gitleaks sạch)
 
 ## 6. Vấn đề tồn đọng & ngoại lệ
-- Xem các quyết định tại spec §9 và cổng trước phát hành tại §10. Hợp đồng LRQ1 chờ xử lý ở CHG-0114.
+- Xem các quyết định tại spec §9 và cổng trước phát hành tại §10. Hợp đồng LRQ1 theo CHG-0114, plan §2.5.
 
 ## 7. Ký duyệt
 QA: ___  Tech Lead: ___  PM: ___  Legal: ___

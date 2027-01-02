@@ -50,7 +50,12 @@ paths:
               required: [license, request_code]
               properties:
                 license: { $ref: '#/components/schemas/LicenseText' }
-                request_code: { type: string, pattern: '^LRQ1(-[0-9A-HJKMNP-TV-Z]{1,5}){1,16}$' }
+                request_code:
+                  type: string
+                  description: Mã LRQ1 chính tắc dài đúng 88 ký tự (trần yêu cầu 96). Worker kiểm thêm CRC theo plan §2.5.
+                  minLength: 88
+                  maxLength: 88
+                  pattern: '^LRQ1(-[0-9A-HJKMNP-TV-Z]{5}){13}-[0-9A-HJKMNP-TV-Z]{4}[0G]$'
       responses:
         '200': { description: Mã phản hồi, content: { application/json: { schema: { type: object, required: [response_code], properties: { response_code: { type: string, pattern: '^LRA1(-[0-9A-HJKMNP-TV-Z]{1,5})+$' } } } } } }
         '401': { $ref: '#/components/responses/Error' }

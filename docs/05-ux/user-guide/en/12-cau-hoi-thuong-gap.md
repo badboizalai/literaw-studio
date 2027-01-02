@@ -36,6 +36,12 @@ locale_status: draft
 | Edits are missing | Check that the `.literaw.json` file is still next to the photo |
 If the problem persists, open **Help > Send a bug report** (optional).
 
+## Checking signatures and SmartScreen warnings {#smartscreen}
+
+Every LiteRAW Studio build distributed to users, including closed beta builds, must be digitally signed. Before opening the installer, right-click the file, choose **Properties → Digital Signatures**, and open the signature details to confirm that the signature is valid and matches the published publisher name. If the release channel provides a SHA-256 checksum, compare it with the checksum of your download.
+
+If SmartScreen warns you, the signature is missing or invalid, or the checksum differs, stop installing and contact the support channel that provided the installer.
+
 ## Replacing the LibRaw library {#thay-thu-vien-libraw}
 LiteRAW Studio dynamically links **LibRaw** under the **LGPL-2.1-only** license. You may build your own ABI-compatible version of LibRaw and replace `libraw.dll` in the application installation directory. The corresponding source offer, build configuration, and step-by-step instructions are included in `licenses/LibRaw/` and in **Help > Open-source licenses**.
 

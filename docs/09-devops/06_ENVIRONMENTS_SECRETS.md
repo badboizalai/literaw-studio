@@ -7,7 +7,7 @@
 | Môi trường | Mục đích | Build | Hạ tầng | Updater | Sentry | Ký code |
 |---|---|---|---|---|---|---|
 | dev | Lập trình cục bộ/WSL | `tauri dev`, cross-compile | `envs/dev` hoặc mock cục bộ | tắt | project `-dev`/tắt | không |
-| beta | Closed beta, nightly | tag `v*-beta.N` | `prod` stack, kênh `beta` | kênh beta | `literaw-desktop-prod` | có (cùng cert) |
+| beta | Beta, kể cả beta kín | tag `v*-beta.N` | `prod` stack, kênh `beta` | kênh beta | `literaw-desktop-prod` | có (cùng cert) |
 | staging | Kiểm vận hành | artefact thử nghiệm | `envs/staging` | endpoint staging | `literaw-desktop-staging` | cert thử |
 | prod | Phát hành | tag `v*.*.*` | `prod` | kênh stable | `literaw-desktop-prod` | có |
 Cấu hình chọn bằng biến build `LITERAW_ENV` (dev|beta|prod) + file `config/<env>.toml` nhúng lúc compile; endpoint updater/Sentry/API không cho người dùng sửa trong bản prod.

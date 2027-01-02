@@ -1,8 +1,8 @@
 ---
 id: SPEC-D02
 title: Ký mã Authenticode (Azure Trusted Signing / EV trên HSM) trong CI + job kiểm chữ ký
-status: Draft            # Draft|Review|Approved|Implementing|Verified|Done|Superseded
-version: 0.1
+status: Approved            # Draft|Review|Approved|Implementing|Verified|Done|Superseded
+version: 0.2
 owner: QA/Release Engineer (R) · Tech Lead (A) · PO (chi phí/pháp nhân)
 refs:
   fr: []
@@ -28,7 +28,7 @@ Installer chưa ký bị SmartScreen chặn bằng màn hình "Windows protected
   - Timestamp RFC 3161 SHA-256 bắt buộc, thử lại có backoff qua ≥ 2 TSA.
   - Job `verify-signatures` trên runner sạch: kiểm mọi PE trong installer, bản offline, portable; nhà phát hành khớp allowlist; báo cáo `signing-report.json`; chặn `publish`.
   - Kiểm sức khoẻ ký hằng tuần (đăng nhập + ký thử; hạn chứng chỉ OV/EV).
-  - Artefact kiểm thử có thể chưa ký. Đề xuất beta kín theo REQ-D02-10 đang bị chặn (xem §9–10).
+  - Build `UNSIGNED` chỉ dùng để phát triển cục bộ hoặc lưu làm artefact CI nội bộ.
   - Quy trình kiểm SmartScreen/Defender/AV thủ công mỗi RC.
 - **Ngoài phạm vi (Out of scope):**
   - Minisign/khoá updater, `latest.json`, xác minh chữ ký phía client (SPEC-D03) — D02 chỉ bảo đảm `.sig` được tính **sau** Authenticode và job verify kiểm thứ tự đó.
@@ -49,7 +49,7 @@ Installer chưa ký bị SmartScreen chặn bằng màn hình "Windows protected
 | REQ-D02-07 | Event | WHEN job `build` hoàn tất, job `verify-signatures` (runner `windows-latest` mới, không có secret) SHALL tải artefact và kiểm: `signtool verify /pa /tw` + `Get-AuthenticodeSignature` = `Valid` cho installer, bản offline và **mọi** tệp PE trong payload + portable; subject/thumbprint khớp `signing-policy.json`; digest SHA-256; có timestamp; binary trong portable trùng sha256 với payload installer; rồi ghi `dist/signing-report.json`. | NFR-041, IMP-PKG-003 |
 | REQ-D02-08 | Unwanted | IF bất kỳ kiểm tra nào của `verify-signatures` thất bại THEN job `publish` (upload R2, GitHub Release, cập nhật manifest — SPEC-D03) SHALL không chạy. | IMP-PKG-004 |
 | REQ-D02-09 | Event | WHEN `verify-signatures` chạy, hệ thống SHALL kiểm `*-setup.exe.sig` xác minh được bằng `minisign -V` với pubkey của kênh trên **chính tệp đã ký Authenticode** (bảo đảm `.sig` được tính sau cùng). | 01_CI_CD §4 (thứ tự ký) |
-| REQ-D02-10 | Optional | WHERE `SIGNING_PROVIDER = none`, hệ thống SHALL chặn phát hành. **Ngoại lệ bị chặn (§9–10).** Quyết định được giao dành ngoại lệ `UNSIGNED` cho beta kín (`-beta.N`) với nhãn trong tên tệp và release notes, `SHA256SUMS.txt` và hướng dẫn SmartScreen. Mọi bản công khai, kể cả beta/RC, SHALL có chữ ký. | BLK-004, NFR-041, Hiến chương Điều 12.3 |
+| REQ-D02-10 | Optional | WHERE `SIGNING_PROVIDER=none`, hệ thống SHALL chặn publish trên mọi kênh. Mọi build phân phối cho người ngoài nhóm phát triển, kể cả tester beta kín, SHALL được ký theo Điều 12.3 và NFR-041. Build `UNSIGNED` SHALL chỉ dùng để phát triển cục bộ hoặc lưu làm artefact CI nội bộ, SHALL NOT được đưa vào updater hoặc gửi cho tester. | BLK-004, NFR-041, Hiến chương Điều 12.3 |
 | REQ-D02-11 | Event | WHEN lịch hằng tuần (thứ Hai 02:00 UTC) chạy `signing-health`, hệ thống SHALL đăng nhập OIDC, ký thử một tệp mẫu rồi verify; với provider `keyvault-cert` SHALL cảnh báo (mở issue `area:release`) khi chứng chỉ còn ≤ 45 ngày; lỗi bất kỳ SHALL mở issue. | NFR-041 |
 | REQ-D02-12 | Ubiquitous | `signing-report.json` (theo `contracts/signing-report.schema.json`) SHALL được lưu cùng release ≥ 12 tháng, gồm: tệp, sha256 trước/sau ký, provider, subject + thumbprint, thời điểm timestamp (UTC), TSA, run id, commit SHA. | 06_ENVIRONMENTS_SECRETS §3 (kiểm toán) |
 | REQ-D02-13 | Event | WHEN một RC/beta được tạo, QA SHALL tải installer qua trình duyệt (có Mark-of-the-Web) trên VM Win11 sạch và ghi kết quả SmartScreen, Defender và ≥ 3 AV phổ biến VN (Kaspersky, BKAV, Avast) vào `verification.md`; phát hiện nhầm SHALL được nộp mẫu cho nhà cung cấp trước khi phát hành stable. | RISK-010, 08_QA_CHECKLISTS §3.4 |
@@ -68,7 +68,7 @@ Installer chưa ký bị SmartScreen chặn bằng màn hình "Windows protected
   - Kiểm chứng: TC-INT-SIGN-004
 - **AC-D02-06** (REQ-D02-09) — Given `.sig` được tính trên installer **trước** khi ký Authenticode, When verify, Then `minisign -V` thất bại và job fail với `SIG_ORDER`.
   - Kiểm chứng: TC-INT-SIGN-005
-- **AC-D02-07** (REQ-D02-10) — Given `SIGNING_PROVIDER=none`, When chạy pipeline phát hành stable, RC hoặc beta, Then chặn publish. Ca beta kín `UNSIGNED` chờ giải quyết §9–10.
+- **AC-D02-07** (REQ-D02-10) — Given `SIGNING_PROVIDER=none`, When yêu cầu phát hành trên bất kỳ kênh nào, gồm stable, RC, beta công khai và beta kín, Then chặn publish và không cập nhật manifest updater. Given build `UNSIGNED`, When yêu cầu đưa vào updater hoặc gửi cho tester, Then chặn cả hai đường phân phối và chỉ giữ build cho phát triển cục bộ hoặc CI nội bộ.
   - Kiểm chứng: TC-INT-SIGN-006
 - **AC-D02-08** (REQ-D02-11) — Given workflow `signing-health` với provider giả lập chứng chỉ còn 30 ngày, When chạy, Then mở issue nhãn `area:installer`/`release` với hạn; Given OIDC lỗi, Then mở issue và job đỏ.
   - Kiểm chứng: TC-INT-SIGN-007
@@ -88,8 +88,7 @@ Installer chưa ký bị SmartScreen chặn bằng màn hình "Windows protected
 | Độ chính xác màu | Không áp dụng | — | — |
 
 ## 6. UX, i18n, tooltip, hướng dẫn
-- Không có UI trong app. Chuỗi người dùng duy nhất: mục sổ tay `12-cau-hoi-thuong-gap#smartscreen` (vi/en) — giải thích chữ ký, cách kiểm Properties → Digital Signatures, hướng dẫn "More info → Run anyway" chỉ trong ca kiểm thử nội bộ; hướng dẫn phát hành beta kín `UNSIGNED` chờ §10, và cách đối chiếu SHA256.
-- Release notes (SPEC-D03 `notes`/`notes_en`) của bản `UNSIGNED` SHALL có câu cảnh báo chuẩn (key `common.update.unsigned_warning`, dùng chung khi D03 hiển thị).
+- Mục sổ tay `12-cau-hoi-thuong-gap#smartscreen` (vi/en) giải thích yêu cầu ký cho mọi bản phân phối, kể cả beta kín, và cách kiểm tra nhà phát hành trong Properties → Digital Signatures, đối chiếu SHA256 và xử lý cảnh báo SmartScreen.
 - Không key tooltip mới.
 
 ## 7. Dữ liệu & hợp đồng
@@ -112,16 +111,15 @@ Installer chưa ký bị SmartScreen chặn bằng màn hình "Windows protected
 Ghi nhận quyết định theo ủy quyền của chủ dự án, 2027-01-02 (CHG-0113, DEC-180).
 
 - [x] Q-D02-01 — Chọn qua `SIGNING_PROVIDER`: ưu tiên Azure Trusted Signing, phương án thay thế là chứng chỉ OV/EV trên Azure Key Vault HSM.
-- [x] Q-D02-02 — Quyết định được giao cho phép beta kín `UNSIGNED` theo REQ-D02-10 và yêu cầu ký mọi bản công khai. Phần beta kín xung đột với Hiến chương Điều 12.3 và NFR-041 (installer phải ký). **SPEC-D02 giữ Draft**. REQ-D02-10 bị chặn cho đến khi có ngoại lệ hiến chương có hạn và xử lý NFR-041, hoặc có quyết định thay thế.
+- [x] Q-D02-02 — Rút quyết định cho phép beta kín chưa ký. Áp dụng Hiến chương Điều 12.3 và NFR-041 cho mọi build phân phối ngoài nhóm phát triển, kể cả beta kín. `SIGNING_PROVIDER=none` chặn publish trên mọi kênh (REQ-D02-10).
 - [x] Q-D02-03 — Thiếu chữ ký gốc trên DLL vendor thì fail verify. Giữ REQ-D02-06.
 - [x] Q-D02-04 — Đồng bộ 01_CI_CD §4 với toolchain ghim trong `rust-toolchain.toml` và xác thực Azure OIDC theo REQ-F00-02, REQ-D02-03.
 
 ## 10. Cổng trước phát hành
 
-Sau khi spec được duyệt, có thể viết mã và kiểm bằng fixture. Chưa đóng cổng tương ứng thì chưa phát hành hay triển khai.
+Có thể viết mã và kiểm bằng fixture theo spec đã duyệt. Mọi phân phối ngoài nhóm phát triển, kể cả beta kín, phải qua kiểm chữ ký và đóng các cổng tương ứng. `SIGNING_PROVIDER=none` chặn publish trên mọi kênh. Build `UNSIGNED` chỉ dùng cho phát triển cục bộ và CI nội bộ.
 
 | Cổng mở | Chủ trì | Chặn |
 |---|---|---|
-| BLK-003 — pháp nhân, publisher và tên miền thật | PO | Beta có ký, mọi bản công khai và triển khai endpoint thật |
-| BLK-004 — tài khoản Azure, xác minh danh tính, profile/chứng chỉ HSM và cấu hình OIDC | QA/Release Engineer + PO | Beta có ký, mọi bản công khai và triển khai dịch vụ ký |
-| Q-D02-02 — xử lý xung đột Hiến chương Điều 12.3 / NFR-041 | Chủ dự án + Tech Lead | Beta kín `UNSIGNED` |
+| BLK-003 — pháp nhân, publisher và tên miền thật | PO | Mọi phân phối ngoài nhóm phát triển, kể cả beta kín, và triển khai endpoint thật |
+| BLK-004 — tài khoản Azure, xác minh danh tính, profile/chứng chỉ HSM và cấu hình OIDC | QA/Release Engineer + PO | Mọi phân phối ngoài nhóm phát triển, kể cả beta kín, và triển khai dịch vụ ký |

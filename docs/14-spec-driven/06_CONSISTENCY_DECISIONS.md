@@ -224,6 +224,6 @@ Ghi nhận quyết định theo ủy quyền của chủ dự án, 2027-01-02. C
 
 | ID | Trạng thái | Quyết định |
 |---|---|---|
-| DEC-180 | Chốt một phần; SPEC-D02 Draft (CHG-0113) | Azure Trusted Signing ưu tiên, Key Vault HSM thay thế qua cấu hình. DLL vendor thiếu chữ ký làm verify fail. Ghim toolchain, dùng Azure OIDC. Quyết định beta kín `UNSIGNED` bị chặn bởi Điều 12.3 và NFR-041; công khai phải ký. |
-| DEC-181 | Chốt kỹ thuật; SPEC-D04 Draft (CHG-0114) | Hết trial hoặc `revoked` chỉ thêm watermark, không giới hạn độ phân giải hay khóa dữ liệu. Cấp key thủ công ở 1.0. Canonicalizer tự viết; BOM theo Điều 8 và cargo deny. Trần LRQ1 80 ký tự cản duyệt spec. |
+| DEC-180 | SPEC-D02 Approved (CHG-0113) | Azure Trusted Signing ưu tiên, Key Vault HSM thay thế qua cấu hình. DLL vendor thiếu chữ ký làm verify fail. Ghim toolchain, dùng Azure OIDC. Áp Hiến chương Điều 12.3 và NFR-041: mọi build phân phối ngoài nhóm phát triển, kể cả beta kín, phải ký. `SIGNING_PROVIDER=none` chặn publish mọi kênh. Build `UNSIGNED` chỉ dùng cho phát triển cục bộ hoặc CI nội bộ, không đưa vào updater hay gửi tester. |
+| DEC-181 | SPEC-D04 Approved (CHG-0114) | Hết trial hoặc `revoked` chỉ thêm watermark, không giới hạn độ phân giải hay khóa dữ liệu. Cấp key thủ công ở 1.0. Canonicalizer tự viết; BOM theo Điều 8 và cargo deny. LRQ1 giữ đủ 130 bit `machine_hash`, nonce, major và CRC, nhóm 5; mã dài đúng 88 ký tự, trần 96. |
 | DEC-182 | Chốt kỹ thuật; SPEC-D05 Approved (CHG-0115) | Áp DEC-141…DEC-143, vùng Sentry là biến mặc định EU, cấu hình scrub thủ công kèm checklist khi thiếu cờ. Các cổng pháp lý và tài khoản vẫn mở. |

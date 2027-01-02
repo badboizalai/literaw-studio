@@ -1,8 +1,8 @@
 ---
 id: PLAN-D04
 spec: SPEC-D04
-status: Draft
-version: 0.1
+status: Approved
+version: 0.2
 ---
 # Kế hoạch kỹ thuật — SPEC-D04
 
@@ -92,7 +92,9 @@ sequenceDiagram
   A->>A: verify token cục bộ, lưu activation.tok (nguyên tử)
 ```
 - Worker tạo bản ghi `licenses` lười từ payload đã xác minh — không cần đồng bộ sổ phát hành lên server (DEC-139).
-- Offline: app sinh `LRQ1` = Crockford(base32(lid16 ‖ mh16 ‖ nonce8 ‖ major1) ‖ crc16), nhóm 5; support chạy `license-issuer offline-respond --code LRQ1-…` (cần khóa kích hoạt bản offline `a2`) hoặc gọi `POST /v1/activate-offline` → `LRA1-…` (= token mã hóa base32, ~ 150 ký tự) hoặc tệp `.lact`. Codec LRQ1 bị chặn bởi giới hạn 80 ký tự (spec §9, CHG-0114). Slot offline được ghi vào D1 khi support dùng endpoint; nếu dùng CLI offline thuần, ghi sổ cục bộ.
+- Offline: ghép theo thứ tự `lid` (128 bit ULID), `machine_hash` (130 bit, lấy giá trị 5 bit của từng ký tự RFC 4648), `nonce` (64 bit), `app_major` (8 bit), tất cả theo thứ tự bit cao trước. Tính CRC-16/CCITT-FALSE trên 330 bit dữ liệu nối thêm 6 bit 0 để đủ 42 byte đầu vào CRC. Nối CRC 16 bit theo thứ tự bit cao trước trực tiếp vào 330 bit dữ liệu.
+- Thêm 4 bit 0 vào cuối chuỗi 346 bit để mã hóa Crockford base32 chữ hoa. 350 bit cho 70 ký tự, chia thành 14 nhóm đúng 5 ký tự, thêm 13 dấu gạch nối giữa nhóm và tiền tố `LRQ1-` dài 5 ký tự: **88 ký tự cố định**, trần **96**. Ký tự cuối chỉ có thể là `0` hoặc `G`. Decoder kiểm tiền tố, chiều dài, nhóm, bảng chữ cái chính tắc, bit đệm và CRC.
+- Support chạy `license-issuer offline-respond --code LRQ1-…` (cần khóa kích hoạt bản offline `a2`) hoặc gọi `POST /v1/activate-offline` để tạo `LRA1-…` (= token mã hóa base32, ~ 150 ký tự) hoặc tệp `.lact`. Endpoint ghi slot offline vào D1. CLI offline thuần ghi sổ cục bộ.
 - Hủy kích hoạt: `POST /v1/deactivate {license, machine_hash}` → xóa hàng; app xóa `activation.tok`.
 ### 2.6 CRL
 - `crl.json = {v, kid, issued, lids[]}` + chữ ký khóa phát hành; Worker phục vụ tĩnh từ KV (cập nhật bằng `license-issuer crl` + `wrangler kv put` thủ công, có review 2 người).
@@ -137,5 +139,5 @@ sequenceDiagram
 | Workers runtime thiếu Ed25519 WebCrypto | Thấp | Spike 0,5 ngày ở T-D04-08; dự phòng `@noble/ed25519` |
 | Người dùng mất `MachineGuid` (cài lại Windows) | TB | Token không khớp chỉ bỏ qua; license vẫn chạy; deactivate qua support |
 | Sai đồng hồ hợp lệ (pin CMOS) bị coi là tua lùi | Thấp | Chỉ phản ứng khi lùi > 48 h; không phạt — chỉ không tăng ngày |
-| Codec LRQ1 vượt 80 ký tự | Chặn duyệt | Chờ chốt hợp đồng (spec §9) |
+| Sai định dạng LRQ1 giữa app, CLI và Worker | TB | Dùng chung vector kiểm mã 88 ký tự (trần 96), nhóm, bit đệm và CRC |
 | Lộ khóa kích hoạt | Thấp | Chỉ tạo token cho license thật; xoay `a1→a2` bằng bản cập nhật |

@@ -73,7 +73,7 @@ status: Draft
 - **Refs:** REQ-D02-01, REQ-D02-04, REQ-D02-08, REQ-D02-10, AC-D02-02, AC-D02-07, `contracts/ci/sign-steps.yml`, `contracts/ci/verify-signatures.yml`
 - **Depends:** T-D02-05, SPEC-D01
 - **Files:** `.github/workflows/release.yml`, `crates/literaw-app/tauri.release.conf.json` (`signCommand`), `scripts/stage-runtime.ps1` (gọi ký DLL "ours"), `tools/sign/policy-for-ref.ps1`, `scripts/collect-setup.ps1`, `.github/CODEOWNERS`
-- **Mô tả:** Theo contract; `publish` `needs: verify-signatures`; chặn publish với `SIGNING_PROVIDER=none` trên mọi tag; hậu tố `-unsigned` cho artefact kiểm thử.
+- **Mô tả:** `publish` `needs: verify-signatures`; chặn publish với `SIGNING_PROVIDER=none` trên mọi kênh, kể cả beta kín. Build `UNSIGNED` có hậu tố `-unsigned`, chỉ dùng để phát triển cục bộ hoặc lưu làm artefact CI nội bộ; chặn đường đưa lên updater và gửi tester.
 - **Routing:** model=sonnet · effort=medium · agent=implementer-rust
 - **Test trước:** TC-INT-SIGN-003, TC-INT-SIGN-006
 - **DoD:** DoD chung + các test ở mục "Test trước" xanh.
@@ -90,11 +90,11 @@ status: Draft
 - **DoD:** DoD chung + các test ở mục "Test trước" xanh.
 - **Trạng thái:** Todo
 
-## T-D02-08 — Mục sổ tay SmartScreen + câu cảnh báo bản UNSIGNED
+## T-D02-08 — Mục sổ tay SmartScreen và kiểm chữ ký
 - **Refs:** REQ-D02-10, REQ-D02-13
 - **Depends:** T-D02-00
-- **Files:** `docs-user/vi/12-cau-hoi-thuong-gap.md`, `docs-user/en/12-cau-hoi-thuong-gap.md` (heading `#smartscreen`), `locales/vi.json`, `locales/en.json` (`common.update.unsigned_warning`)
-- **Mô tả:** Giải thích chữ ký và cách kiểm Properties/SHA256. Nội dung dành cho beta kín UNSIGNED chờ cổng §10.
+- **Files:** `docs/05-ux/user-guide/vi/12-cau-hoi-thuong-gap.md`, `docs/05-ux/user-guide/en/12-cau-hoi-thuong-gap.md` (heading `#smartscreen`)
+- **Mô tả:** Mọi bản gửi tester, kể cả beta kín, phải ký. Hướng dẫn kiểm tra nhà phát hành trong Properties → Digital Signatures, đối chiếu SHA256 và xử lý cảnh báo SmartScreen.
 - **Routing:** model=haiku · effort=low · agent=i18n-translator
 - **Test trước:** —
 - **DoD:** DoD chung; người bản ngữ duyệt vi; guide anchor tồn tại (E2E deep-link U06).

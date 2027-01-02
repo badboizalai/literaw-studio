@@ -165,7 +165,7 @@ Thiết kế job installer cho tag bảo vệ `v*`, theo [contract build D01](..
 2. Job phát hành dùng environment `production` có reviewer và `id-token: write` cho `azure/login` qua OIDC (REQ-D02-03). `SIGNING_PROVIDER` chọn Azure Trusted Signing trước, Key Vault HSM với chứng chỉ OV/EV là phương án thay thế. Client ID và tenant ID là biến cấu hình.
 3. Stage và ký DLL `ours` qua `tools/sign/sign.ps1` trước khi đóng gói. Giữ và kiểm chữ ký gốc của DLL vendor; thiếu chữ ký chặn phát hành. Tauri gọi cùng script qua `bundle.windows.signCommand` để ký exe, uninstaller và installer bằng Authenticode có timestamp.
 4. Ký minisign trên installer cuối cùng, sinh `latest.json` và `SHA256SUMS.txt`. Job `verify-signatures` trên runner mới kiểm Authenticode, timestamp, nhà phát hành và minisign trước khi `publish` lên R2/GitHub Release và cập nhật manifest (DEC-131, D03).
-5. Mọi bản công khai phải ký. Khi chưa đóng cổng D02, lựa chọn `none` chỉ tạo artefact kiểm thử; beta kín `UNSIGNED` chờ xử lý xung đột NFR-041 và Hiến chương Điều 12.3 trong CHG-0113.
+5. Mọi build phân phối ngoài nhóm phát triển, kể cả beta kín, phải qua cổng ký D02. `SIGNING_PROVIDER=none` chặn publish trên mọi kênh. Build `UNSIGNED` chỉ dùng cho phát triển cục bộ hoặc CI nội bộ, không đưa vào updater hay gửi tester (CHG-0113, NFR-041, Hiến chương Điều 12.3).
 
 ## 5. Caching
 | Lớp | Công cụ | Ghi chú |

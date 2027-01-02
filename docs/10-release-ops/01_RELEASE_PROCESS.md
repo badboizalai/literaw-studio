@@ -48,6 +48,7 @@ Bản dịch EN: `CHANGELOG.en.md` do Product duyệt; ghi chú trong updater l�
 
 ## 4. Chương trình Beta
 - Closed beta 30–50 photographer VN (Phase 6, 3 tuần), tuyển qua group Facebook/Zalo; ký NDA nhẹ + đồng ý điều khoản beta. **[Cần luật sư xem điều khoản]**
+- Chỉ gửi build đã ký và qua cổng SPEC-D02 §10 cho tester, kể cả beta kín.
 - Phân nhóm: cưới/studio, chân dung, du lịch/đường phố, creator; có máy ảnh Fuji X-Trans, Sony, Canon, Nikon (đủ đa dạng RAW).
 - Kênh phản hồi: group Zalo kín + form (Google Form/Tally) + nút "Báo lỗi" trong app (đính kèm gói chẩn đoán).
 - Chỉ số thoát beta: crash-free ≥ 99,5%; 0 lỗi P0/P1 mở; mở RAW p95 ≤ 1,5s; RAM idle ≤ 400 MB; NPS ≥ 40; ≥ 70% tester hoàn thành ≥ 3 công việc thật.
