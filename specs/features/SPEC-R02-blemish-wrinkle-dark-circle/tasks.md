@@ -173,4 +173,4 @@ flowchart LR
 - **Routing:** model=sonnet · effort=medium · agent=implementer-rust
 - **Test trước:** TC-GOLD-BLM-002, TC-GOLD-SKIN-041 và TC-INT-PIPE-010 qua executor preview + export. Chấm bật/tắt qua biên tile và vùng dưới mắt trên cùng ảnh với R01, kiểm tàn nhang bảo vệ và ảnh thiếu má. Đo vùng chỉnh theo ngưỡng R02, rồi so preview/export dùng snapshot đã lưu.
 - **DoD:** Các test đỏ trước khi nối và xanh sau khi nối. Đạt mục Nghiệm thu chung của CHG-0095, fmt/clippy/test xanh và ghi kết quả thực đo vào verification.
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #785)
