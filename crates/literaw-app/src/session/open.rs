@@ -770,6 +770,12 @@ pub fn open_library_image(
     );
     let chain = Arc::clone(&renderer.chain);
     let path = image.path.clone();
+    let scene = previews.scene_masks.clone();
+    let scene_lens_db = lens_db.clone();
+    let scene_sessions = sessions.clone();
+    let scene_id = id.clone();
+    let scene_hash = fast_hash.clone();
+    let scene_exif = meta.orientation.unwrap_or(1);
     let cache = Arc::clone(&previews.cache);
     let [on_params, on_state, on_history, on_render_state, on_failed] =
         std::array::from_fn(|_| Arc::clone(&previews.emit));
@@ -804,7 +810,30 @@ pub fn open_library_image(
         move |e| on_history(DevEvent::History(e)),
         ImageLoad {
             lens_db,
-            decode: move |cancel: &CancellationToken| decode_raw(&path, cache, &chain, cancel),
+            decode: move |cancel: &CancellationToken| {
+                let result = decode_raw(&path, cache, &chain, cancel);
+                if scene.is_some()
+                    && let Ok(session) = scene_sessions.get(&scene_id)
+                {
+                    session.scene_image.finish(match &result {
+                        Ok(decoded) => chain
+                            .get()
+                            .map(|chain| {
+                                Arc::new(super::scene_masks::SceneImage {
+                                    raw: Arc::clone(&chain.source),
+                                    color: Arc::clone(&chain.color),
+                                    lens_db: scene_lens_db,
+                                    shot: decoded.exif.clone(),
+                                    fast_hash: scene_hash,
+                                    exif: scene_exif,
+                                })
+                            })
+                            .ok_or_else(|| IpcError::new(ErrorCode::Unknown)),
+                        Err(error) => Err(error.clone()),
+                    });
+                }
+                result
+            },
             render: move |pyramid: &PreviewPyramid, job: &FrameJob<'_>| {
                 renderer.render(pyramid, job)
             },
@@ -1041,6 +1070,8 @@ struct Renderer {
     lut_missing: LutMissingGate,
     /// `ai_unavailable` is reported once per session.
     ai_reported: bool,
+    scene_render_key: (Vec<String>, u32),
+    scene_context: Option<([u8; 32], [u8; 32])>,
 }
 
 /// Frees the frames and cache entries of a session once nothing can publish more of them.
@@ -1082,6 +1113,8 @@ impl Renderer {
             retouch_analysis_key: None,
             lut_missing: LutMissingGate::new(),
             ai_reported: false,
+            scene_render_key: Default::default(),
+            scene_context: None,
         }
     }
 
@@ -1111,6 +1144,27 @@ impl Renderer {
             .executor
             .lock()
             .unwrap_or_else(PoisonError::into_inner);
+        if let Some((service, jobs)) = &self.held.previews.scene_masks {
+            let session = self
+                .sessions
+                .get(&self.held.id)
+                .map_err(|_| ExecError::Cancelled)?;
+            // Use the session's committed context. Before/After and preset previews can use
+            // a different snapshot and must not start regeneration themselves.
+            let context = super::scene_masks::SceneSegState::context(&session);
+            if self.scene_context != context {
+                self.scene_context = context;
+                service.regenerate(&session, jobs);
+            }
+            let key = (
+                super::scene_masks::scene_digests(job.params),
+                session.scene_revision.load(Ordering::Acquire),
+            );
+            if self.scene_render_key != key {
+                executor.set_scene_masks(service.render_masks(&key.0));
+                self.scene_render_key = key;
+            }
+        }
         if is_final && self.settled.as_ref().is_none_or(|seed| seed.key != key) {
             // One set of levels per session, and L0 only while they are built.
             self.settled = None;
