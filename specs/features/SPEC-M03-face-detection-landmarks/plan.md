@@ -13,7 +13,7 @@ version: 0.2
 | 3 Hiệu năng | ✔ | Analysis image từ pyramid, cache theo hash ảnh, không tính lại khi kéo slider |
 | 4 Chính xác/tham chiếu CPU | ✔ | Tiền/hậu xử lý Rust thuần là tham chiếu; GPU so CPU (AC-M03-09) |
 | 7.4 Đa dạng da | ✔ | Gate bias Monk (REQ-M03-13); eval có quota tông da |
-| 8 License | ⚠ | GREEN có điều kiện — cần `approval` Legal (Q11; entry `ship:false` tới khi có); full-range chỉ `dev_only`, không ship 1.0 (Q4) |
+| 8 License | ⚠ | YELLOW, `approval` theo ủy quyền của chủ dự án tới 2027-07-02 (Q11, CHG-0117); full-range chỉ `dev_only`, không ship 1.0 (Q4) |
 | 9 Clean-room | ✔ | Pipeline hiện thực từ tài liệu + mã/config MediaPipe **Apache-2.0** (được đọc; ghi attribution trong NOTICE nếu chuyển thể hằng số/bảng chỉ số); không dùng mã GPL |
 | 12 Ổn định | ✔ | Không mặt/model thiếu → lỗi có mã; không panic |
 

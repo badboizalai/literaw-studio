@@ -18,7 +18,7 @@ date:
 ## 1. Ma trận AC
 | AC | REQ | Test (TC) | Kết quả | Bằng chứng |
 |---|---|---|---|---|
-| AC-M03-01 | 01, 16 | TC-INT-FACE-001 | Một phần (T-M03-01): entry lock v2 + NOTICE, ship=false; `speclint models` dev + release xanh (0 lỗi); chưa kiểm `E_MODEL_REQUIRED` cho 2 id này | PR #345 |
+| AC-M03-01 | 01, 16 | TC-INT-FACE-001 | Một phần (T-M03-01): entry lock v2 + NOTICE, ship=true từ 2027-01-02 (CHG-0117); `speclint models` dev + release xanh (0 lỗi); chưa kiểm `E_MODEL_REQUIRED` cho 2 id này | PR #345 |
 | AC-M03-02 | 02, 08 | TC-UNIT-FACE-001, TC-INT-FACE-002 | T-M03-08: đạt ở executor core với nguồn tổng hợp 24 MP và detector giả. Sau 50 thay đổi exposure, HSL và LUT, kết quả từ cache giữ nguyên và có 0 lượt chạy detector. Xoay 90° làm truy vấn kế tiếp tính lại, hộp đạt IoU ≥ 0,95 so với hộp xoay tham chiếu. Khóa A02 trên đĩa khớp khóa P02. Luồng IPC của ứng dụng chưa gọi executor A02 này. | `cargo test -p literaw-core --test analysis --test graph_ai_nodes --test exec_cpu` (gồm TC-INT-PIPE-013) |
 | AC-M03-03 | 03, 06, 14 | TC-GOLD-FACE-002, TC-INT-FACE-003 | Một phần (T-M03-05): TC-INT-FACE-003 đạt với model giả trên cảnh tổng hợp 40 mặt 45MP (đủ 40 mặt, không trùng). Chưa đo recall bằng model thật; chưa có giới hạn 32/16 mặt có landmark | `cargo test -p literaw-ai --test face_multiscale` |
 | AC-M03-04 | 04, 07, 13 | TC-INT-AI-003, TC-GOLD-FACE-001 | … | … |
@@ -81,7 +81,7 @@ Lát cắt bổ sung (báo cáo, không gate): ngược sáng, đèn tungsten, k
 
 ## 7. Vấn đề tồn đọng & ngoại lệ
 - Q1–Q12 đã đóng ở CHG-0032 (xem spec §9). Hạng mục đo còn mở: ngân sách GPU §2 (Q2), bias Monk cực trị (Q9), approval Legal (Q11).
-- T-M03-01 (2026-12-24): phiên chính (owner uỷ quyền) duyệt Apache-2.0 của cả 2 model cho phân phối lại, kèm LICENSE, NOTICE, ghi chú sửa đổi và sha256 nguồn. Dữ liệu huấn luyện **không công bố**. Comment google-ai-edge/mediapipe#6425 **không dùng làm bằng chứng**. Giữ `ship:false` tới khi có số canary/requirements đo thật.
+- T-M03-01 (2026-12-24): phiên chính (owner uỷ quyền) duyệt Apache-2.0 của cả 2 model cho phân phối lại, kèm LICENSE, NOTICE, ghi chú sửa đổi và sha256 nguồn. Dữ liệu huấn luyện **không công bố**. Comment google-ai-edge/mediapipe#6425 **không dùng làm bằng chứng**. Giữ `ship:false` tới khi có số canary/requirements đo thật. → 2027-01-02: đã đo (CPU fp32 p95 0,96 ms và 6,93 ms, RSS 32 MB và 42 MB; parity fp32 6,1e-5 và 2,4e-4), `ship:true` theo CHG-0116/CHG-0117, hết hạn 2027-07-02. Còn mở: thông báo quyền riêng tư (BLK-011), gate Monk.
 - T-M03-05 (2026-12-24), **câu hỏi mở**: mặt lớn hơn vùng chồng (128 px trên `L_A`) có thể bị mọi ô P2 cắt. REQ-M03-03 chỉ bỏ hộp cắt khi có tile khác chứa trọn, nên các mảnh được giữ và weighted NMS trộn vào hộp trọn của P1. Đo với model giả (mặt 200×240 px, ảnh 1600×1000, 6 mảnh): IoU hộp cuối 0,64. Có nên bỏ mảnh khi P1 đã có hộp trọn chứa nó? Cần CHG nếu đổi; nên đo bằng model thật trước T-M03-06.
 - T-M03-05: ảnh 2048×1365 cần 5×4 = 20 ô P2 (plan §2.3 ghi 15) vì 3 hàng bước 384 bỏ sót 85 px đáy; khung 4096×2731 cần 77 ô P3 (plan ghi ≈ 70). Ngân sách §2 tính theo số ô này.
 - T-M03-06 (2026-12-24), **DoD còn mở**: chưa có số NME ≤ 0,5% IOD trên model và ảnh thật. Chạy: `ORT_DYLIB_PATH=<libonnxruntime 1.24.4> LITERAW_FACE_PARITY=<thư mục có face_detector.fp32.onnx, face_landmarks.fp32.onnx, portrait.ppm> cargo test -p literaw-ai --test face_landmarks -- --ignored --nocapture`. Test so với công thức tham chiếu viết lại bằng Rust trên cùng model ONNX, không gọi TFLite; phần ONNX ↔ TFLite dựa vào số của F03 (NME ≤ 7,4e-7 IOD).

@@ -11,8 +11,8 @@ date:
 ## 0. Cấu hình & quyết định
 | Mục | Giá trị |
 |---|---|
-| Model (id@ver, sha256 rút gọn) | Segmenter 1.0.0, ONNX/hash chờ T-M04-01; trời cổ điển `classic@1` |
-| Approval Legal (dataset Segmenter, Q9) | Chưa có trong lock; YELLOW và `ship:false` |
+| Model (id@ver, sha256 rút gọn) | `mediapipe-selfie-segmenter@1.0.0` (ONNX fp32 `2f5752f0`, T-M04-01); trời cổ điển `classic@1` |
+| Approval (dataset Segmenter, Q9) | Theo ủy quyền của chủ dự án, 2027-01-02 tới 2027-07-02 (CHG-0118); không có chữ ký Legal |
 | Provider/precision | CPU fp32 …; DirectML cho Segmenter chưa đủ điều kiện trong lock |
 | Bộ eval | chân dung … · phong cảnh … · sản phẩm … · Monk … |
 | Quyết định phát hành (T-M05-11) | người/chủ thể có người: … · chủ thể không người: chỉ gợi ý · trời: … |
@@ -20,7 +20,7 @@ date:
 ## 1. Ma trận AC
 | AC | REQ | Test (TC) | Kết quả | Bằng chứng |
 |---|---|---|---|---|
-| AC-M05-01 | 01, 09 | TC-INT-SEG-001 | Đạt phần gate (T-M05-01); phần còn lại của AC chưa kiểm | `cargo test -p literaw-ai --test seg_license`: 4/4; lock chính: YellowUnapproved, không tải/suy luận; `speclint models` dev và release 0 lỗi (2026-12-26). Approval trong test chỉ là fixture. T-M05-06: fixture `ipc_mask_ai` phân biệt thiếu tệp hợp lệ, chặn license và thu hồi; nhánh lỗi license/thiếu tệp chưa kiểm qua command của app. |
+| AC-M05-01 | 01, 09 | TC-INT-SEG-001 | Đạt phần gate (T-M05-01); phần còn lại của AC chưa kiểm | `cargo test -p literaw-ai --test seg_license`: 4/4; lock chính (từ 2027-01-02): qua gate, thiếu file thì `E_MODEL_REQUIRED`; `speclint models` dev và release 0 lỗi (2026-12-26). Approval trong test chỉ là fixture. T-M05-06: fixture `ipc_mask_ai` phân biệt thiếu tệp hợp lệ, chặn license và thu hồi; nhánh lỗi license/thiếu tệp chưa kiểm qua command của app. |
 | AC-M05-02 | 02, 03, 13 | TC-GOLD-SEG-001 | … | … |
 | AC-M05-02 (fixture) | 02 | TC-UNIT-SEG-002 | Đạt | T-M05-02, `cargo test -p literaw-core --test seg_person`: kiểm ROI thân xoay và dịch theo roll, kẹp biên giữ hình vuông, chọn 6 ROI theo diện tích mặt trong nhóm 10 người và chỉ chạy lượt toàn ảnh khi thiếu mặt dùng được. Kiểm warp ngược, feather và plane Person R8. |
 | AC-M05-02 (fixture) | 03 | TC-UNIT-SEG-004 | Đạt | T-M05-04, `cargo test -p literaw-core --test seg_subject`: chọn đúng 2/3 người theo diện tích mặt, giữ liên thông chéo và biên mềm của người được chọn, áp ngưỡng diện tích 25 %/giao vùng trung tâm 60 % cho vùng không có mặt. Kiểm ngưỡng người 1 % trên plane R8. |

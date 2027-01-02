@@ -14,7 +14,7 @@ version: 0.2
 | 4 Chính xác | ✔ | Joint bilateral có tham chiếu CPU f32 (M01, đã merge); GPU WGSL so CPU; gamut/clip chỉ ở ảnh phân tích (ghi rõ) |
 | 7.1 Rào chắn | ✔ | Bảo vệ mắt/mày/môi/tóc khỏi da là mặc định; `low_confidence` chặn áp tự động |
 | 7.4 Đa dạng da | ✔ | Gate bias Monk (DEC-031) cho **mọi cấp năng lực** ship, kể cả fallback cổ điển |
-| 8 License | ⚠ | Multiclass chờ xác nhận văn bản (Q1); Segmenter weights đã được xác nhận (#6404), chờ Legal duyệt dataset; cả hai `ship:false` tới khi có `approval`; BiSeNet/NC dataset cấm |
+| 8 License | ⚠ | Multiclass chờ xác nhận văn bản (Q1); Segmenter `ship:true`, rủi ro dataset chấp nhận theo ủy quyền của chủ dự án tới 2027-07-02 (CHG-0116); Multiclass `ship:false`; BiSeNet/NC dataset cấm |
 | 9 Clean-room | ✔ | Joint bilateral theo bài báo (Petschnigg 2004, Eisemann & Durand 2004); **không** guided filter ở 1.0 (RISK-018); skin model từ tài liệu công khai; không đọc mã GPL |
 | 12 Ổn định | ✔ | Hạ cấp năng lực thay vì lỗi; không panic |
 

@@ -228,33 +228,60 @@ fn every_error_maps_to_a_known_code_with_vi_and_en_text() {
     );
 }
 
-// TC-INT-PARSE-001 (gate part): both parsing entries stay out of release until approved.
+// TC-INT-PARSE-001 (gate part): face models and the segmenter ship with an approval that expires.
 #[test]
-fn parsing_entries_are_gated_until_approved() {
+fn approved_face_entries_ship_until_their_approval_expires() {
     let lock = ModelLock::parse(REPO_LOCK.as_bytes()).unwrap();
-    let today = date("2026-12-24");
-    let gate = |e: &LockEntry| license_gate(e, BuildProfile::Release, false, today);
+    let gate = |e: &LockEntry, day| license_gate(e, BuildProfile::Release, false, date(day));
     for id in [
-        "mediapipe-selfie-multiclass-256",
+        "mediapipe-face-detector-short",
+        "mediapipe-face-landmarks-478",
         "mediapipe-selfie-segmenter",
     ] {
         let mut e = lock.models.iter().find(|m| m.id == id).unwrap().clone();
-        assert!(!e.ship && !e.dev_only && e.approval.is_none(), "{id}");
+        let approval = e.approval.clone().unwrap();
+        // CHG-0116: an owner decision, never recorded as a legal review.
+        assert_eq!(approval.by, "Chủ dự án (ủy quyền cho phiên chính)", "{id}");
+        let record = format!(
+            "{}/../../{}",
+            env!("CARGO_MANIFEST_DIR"),
+            approval.reference
+        );
+        assert!(std::path::Path::new(&record).is_file(), "{id}: {record}");
+        assert_eq!(gate(&e, "2027-07-02"), GateDecision::Allowed, "{id}");
         assert_eq!(
-            gate(&e),
-            GateDecision::Denied(GateReason::YellowUnapproved),
+            gate(&e, "2027-07-03"),
+            GateDecision::Denied(GateReason::ApprovalExpired),
             "{id}"
         );
-        e.ship = true;
+        e.approval = None;
         assert_eq!(
-            gate(&e),
+            gate(&e, "2027-01-02"),
             GateDecision::Denied(GateReason::YellowUnapproved),
             "{id}: ship without approval"
         );
-        e.approval = Some(
-            serde_json::from_value(json!({"by": "test", "on": "2026-12-24", "ref": "test"}))
-                .unwrap(),
-        );
-        assert_eq!(gate(&e), GateDecision::Allowed, "{id}");
     }
+}
+
+// TC-INT-PARSE-001 (gate part): Multiclass stays out of release until approved.
+#[test]
+fn multiclass_is_gated_until_approved() {
+    let lock = ModelLock::parse(REPO_LOCK.as_bytes()).unwrap();
+    let today = date("2027-01-02");
+    let gate = |e: &LockEntry| license_gate(e, BuildProfile::Release, false, today);
+    let id = "mediapipe-selfie-multiclass-256";
+    let mut e = lock.models.iter().find(|m| m.id == id).unwrap().clone();
+    assert!(!e.ship && !e.dev_only && e.approval.is_none());
+    for ship in [false, true] {
+        e.ship = ship;
+        assert_eq!(
+            gate(&e),
+            GateDecision::Denied(GateReason::YellowUnapproved),
+            "ship {ship} without approval"
+        );
+    }
+    e.approval = Some(
+        serde_json::from_value(json!({"by": "test", "on": "2027-01-02", "ref": "test"})).unwrap(),
+    );
+    assert_eq!(gate(&e), GateDecision::Allowed);
 }

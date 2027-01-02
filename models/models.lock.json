@@ -1,7 +1,7 @@
 {
   "schema_version": 2,
   "lock_seq": 1,
-  "generated_by": "T-M03-01 + T-M04-01 (AI, 2026-12-24); face and parsing entries need AI Eng review and Legal approval (none recorded)",
+  "generated_by": "T-M03-01 + T-M04-01 (AI, 2026-12-24; segmenter ONNX, measurements and owner-delegated approval 2027-01-02, CHG-0116). No lawyer reviewed these entries; selfie multiclass is not approved",
   "models": [
     {
       "id": "mediapipe-face-detector-short",
@@ -46,6 +46,12 @@
       },
       "verdict": "YELLOW",
       "commercial": "conditional",
+      "approval": {
+        "by": "Chủ dự án (ủy quyền cho phiên chính)",
+        "on": "2027-01-02",
+        "ref": "specs/changes/CHG-0116-m04-approve-face-models/proposal.md",
+        "expires": "2027-07-02"
+      },
       "pre_post_impl": "m03.blazeface_short@1",
       "io": {
         "inputs": [
@@ -92,15 +98,14 @@
       },
       "requirements": {
         "min_vram_mb": 20,
-        "ram_mb": 15,
+        "ram_mb": 32,
         "opset": 17,
         "ort_min": "1.24.4",
         "providers": [
           "cpu"
         ],
         "est_ms": {
-          "tier_b_gpu": 2,
-          "cpu": 5
+          "cpu": 1
         }
       },
       "files": [
@@ -109,7 +114,8 @@
           "sha256": "64184e229b263107bc2b804c6625db1341ff2bb731874b0bcc2fe6544e0bc9ff",
           "size": 3758596,
           "format": "task",
-          "precision": "fp16"
+          "precision": "fp16",
+          "url_path": "v1/mediapipe-face-detector-short/1.0.0/face_landmarker.task"
         },
         {
           "name": "face_detector.tflite",
@@ -118,7 +124,8 @@
           "format": "tflite",
           "precision": "fp32",
           "derived_from": "face_landmarker.task",
-          "conversion": "unzip face_landmarker.task (entry face_detector.tflite)"
+          "conversion": "unzip face_landmarker.task (entry face_detector.tflite)",
+          "url_path": "v1/mediapipe-face-detector-short/1.0.0/face_detector.tflite"
         },
         {
           "name": "face_detector_short.fp32.onnx",
@@ -128,6 +135,7 @@
           "precision": "fp32",
           "derived_from": "face_detector.tflite",
           "conversion": "F03 file face_detector.fp32.onnx (from face_detector.tflite): tf2onnx 1.17.0 (python -I -m tf2onnx.convert --tflite face_detector.tflite --opset 17), TensorFlow 2.22.0, Python 3.13; batch dim pinned to 1; onnx 1.23.2 checker OK; output is NOT byte-reproducible (embedded names/paths) - pin by this sha256",
+          "url_path": "v1/mediapipe-face-detector-short/1.0.0/face_detector_short.fp32.onnx",
           "bundled": true
         },
         {
@@ -138,6 +146,7 @@
           "precision": "fp16",
           "derived_from": "face_detector_short.fp32.onnx",
           "conversion": "F03 file face_detector.fp16.onnx (from face_detector.fp32.onnx): onnxconverter-common 1.16.0 float16.convert_float_to_float16(keep_io_types=True) from the fp32 ONNX; onnx 1.23.2 checker OK",
+          "url_path": "v1/mediapipe-face-detector-short/1.0.0/face_detector_short.fp16.onnx",
           "bundled": false
         }
       ],
@@ -146,14 +155,14 @@
         "NOTICE"
       ],
       "attribution": "MediaPipe Face Detector (BlazeFace) © Google LLC, Apache License 2.0; converted to ONNX by LiteRAW (derivative)",
-      "ship": false,
+      "ship": true,
       "dev_only": false,
       "revoked": false,
       "spec_refs": [
         "SPEC-M03",
         "SPEC-F03"
       ],
-      "notes": "Bundled trong installer (SPEC-M02 Q4). Ship=true chỉ sau approval Legal (SPEC-M03 Q11). Tensor names/shapes read from the TFLite files; not re-checked against the ONNX files. Apache-2.0 của weights được phiên chính (owner uỷ quyền) duyệt cho phân phối lại ngày 2026-12-24; dữ liệu huấn luyện không công bố; comment google-ai-edge/mediapipe#6425 không dùng làm bằng chứng. canary.tol_max_abs=0.1 theo đo CPU canary seed 3001 (fp32 max-abs 6.1e-5, fp16 max-abs 0.0678); ship=false tới khi đo đủ GPU canary/requirements."
+      "notes": "Phê duyệt theo ủy quyền của chủ dự án 2027-01-02 (CHG-0116), gồm rủi ro Google không công bố dữ liệu huấn luyện; hết hạn 2027-07-02. url_path là vị trí theo contract cdn-layout, CHƯA tải lên. canary.tol_max_abs=0.1 theo đo CPU canary seed 3001 (fp32 max-abs 6.1e-5, fp16 max-abs 0.0678). ram_mb và est_ms.cpu đo 2027-01-02 trên Ryzen 9 9950X3D (WSL2), onnxruntime CPU 1 luồng, fp32, 200 lượt: p95 0,96 ms, RSS tăng 32 MB (làm tròn lên). min_vram_mb vẫn là ước lượng, không dùng khi providers chỉ có cpu. Comment google-ai-edge/mediapipe#6425 không dùng làm bằng chứng."
     },
     {
       "id": "mediapipe-face-landmarks-478",
@@ -198,6 +207,12 @@
       },
       "verdict": "YELLOW",
       "commercial": "conditional",
+      "approval": {
+        "by": "Chủ dự án (ủy quyền cho phiên chính)",
+        "on": "2027-01-02",
+        "ref": "specs/changes/CHG-0116-m04-approve-face-models/proposal.md",
+        "expires": "2027-07-02"
+      },
       "pre_post_impl": "m03.face_landmarks_478@1",
       "io": {
         "inputs": [
@@ -255,15 +270,14 @@
       },
       "requirements": {
         "min_vram_mb": 30,
-        "ram_mb": 25,
+        "ram_mb": 42,
         "opset": 17,
         "ort_min": "1.24.4",
         "providers": [
           "cpu"
         ],
         "est_ms": {
-          "tier_b_gpu": 5,
-          "cpu": 20
+          "cpu": 7
         }
       },
       "files": [
@@ -272,7 +286,8 @@
           "sha256": "64184e229b263107bc2b804c6625db1341ff2bb731874b0bcc2fe6544e0bc9ff",
           "size": 3758596,
           "format": "task",
-          "precision": "fp16"
+          "precision": "fp16",
+          "url_path": "v1/mediapipe-face-landmarks-478/1.0.0/face_landmarker.task"
         },
         {
           "name": "face_landmarks_detector.tflite",
@@ -281,7 +296,8 @@
           "format": "tflite",
           "precision": "fp32",
           "derived_from": "face_landmarker.task",
-          "conversion": "unzip face_landmarker.task (entry face_landmarks_detector.tflite)"
+          "conversion": "unzip face_landmarker.task (entry face_landmarks_detector.tflite)",
+          "url_path": "v1/mediapipe-face-landmarks-478/1.0.0/face_landmarks_detector.tflite"
         },
         {
           "name": "face_landmarks_478.fp32.onnx",
@@ -291,6 +307,7 @@
           "precision": "fp32",
           "derived_from": "face_landmarks_detector.tflite",
           "conversion": "F03 file face_landmarks.fp32.onnx (from face_landmarks_detector.tflite): tf2onnx 1.17.0 (python -I -m tf2onnx.convert --tflite face_landmarks_detector.tflite --opset 17), TensorFlow 2.22.0, Python 3.13; batch dim pinned to 1; onnx 1.23.2 checker OK; output is NOT byte-reproducible (embedded names/paths) - pin by this sha256",
+          "url_path": "v1/mediapipe-face-landmarks-478/1.0.0/face_landmarks_478.fp32.onnx",
           "bundled": true
         },
         {
@@ -301,6 +318,7 @@
           "precision": "fp16",
           "derived_from": "face_landmarks_478.fp32.onnx",
           "conversion": "F03 file face_landmarks.fp16.onnx (from face_landmarks.fp32.onnx): onnxconverter-common 1.16.0 float16.convert_float_to_float16(keep_io_types=True) from the fp32 ONNX; onnx 1.23.2 checker OK",
+          "url_path": "v1/mediapipe-face-landmarks-478/1.0.0/face_landmarks_478.fp16.onnx",
           "bundled": false
         }
       ],
@@ -309,14 +327,14 @@
         "NOTICE"
       ],
       "attribution": "MediaPipe Face Landmarker © Google LLC, Apache License 2.0; converted to ONNX by LiteRAW (derivative); landmark region tables adapted from MediaPipe face_mesh_connections (Apache-2.0)",
-      "ship": false,
+      "ship": true,
       "dev_only": false,
       "revoked": false,
       "spec_refs": [
         "SPEC-M03",
         "SPEC-F03"
       ],
-      "notes": "canary.tol_max_abs đơn vị pixel crop 256² (≤ 0,5 px). Identity_1 is the face-presence logit (sigmoid; face_landmarks_detector_graph.cc v0.10.14); Identity_2 unused. Apache-2.0 của weights được phiên chính (owner uỷ quyền) duyệt cho phân phối lại ngày 2026-12-24; dữ liệu huấn luyện không công bố; comment google-ai-edge/mediapipe#6425 không dùng làm bằng chứng. ship=false tới khi có số canary/requirements đo thật."
+      "notes": "Phê duyệt theo ủy quyền của chủ dự án 2027-01-02 (CHG-0116), gồm rủi ro Google không công bố dữ liệu huấn luyện; hết hạn 2027-07-02. url_path là vị trí theo contract cdn-layout, CHƯA tải lên. canary.tol_max_abs đơn vị pixel crop 256² (≤ 0,5 px). Identity_1 is the face-presence logit (sigmoid; face_landmarks_detector_graph.cc v0.10.14); Identity_2 unused. ram_mb và est_ms.cpu đo 2027-01-02 trên Ryzen 9 9950X3D (WSL2), onnxruntime CPU 1 luồng, fp32, 200 lượt: p95 6,93 ms, RSS tăng 42 MB (làm tròn lên). min_vram_mb vẫn là ước lượng, không dùng khi providers chỉ có cpu. Comment google-ai-edge/mediapipe#6425 không dùng làm bằng chứng."
     },
     {
       "id": "mediapipe-selfie-multiclass-256",
@@ -503,6 +521,12 @@
       },
       "verdict": "YELLOW",
       "commercial": "conditional",
+      "approval": {
+        "by": "Chủ dự án (ủy quyền cho phiên chính)",
+        "on": "2027-01-02",
+        "ref": "specs/changes/CHG-0116-m04-approve-face-models/proposal.md",
+        "expires": "2027-07-02"
+      },
       "classes": [
         "background",
         "person"
@@ -544,15 +568,14 @@
       },
       "requirements": {
         "min_vram_mb": 20,
-        "ram_mb": 15,
+        "ram_mb": 29,
         "opset": 17,
         "ort_min": "1.24.4",
         "providers": [
           "cpu"
         ],
         "est_ms": {
-          "tier_b_gpu": 3,
-          "cpu": 15
+          "cpu": 4
         }
       },
       "files": [
@@ -561,7 +584,30 @@
           "sha256": "191ac9529ae506ee0beefa6b2c945a172dab9d07d1e802a290a4e4038226658b",
           "size": 249537,
           "format": "tflite",
-          "precision": "fp16"
+          "precision": "fp16",
+          "url_path": "v1/mediapipe-selfie-segmenter/1.0.0/selfie_segmenter.tflite"
+        },
+        {
+          "name": "selfie_segmenter.fp32.onnx",
+          "sha256": "2f5752f0d538db15cb792a4f688abcc6aa1a4d32e45c4334690960dbe70275a2",
+          "size": 440522,
+          "format": "onnx",
+          "precision": "fp32",
+          "derived_from": "selfie_segmenter.tflite",
+          "conversion": "models/scripts/convert.py: tf2onnx 1.17.0 (python -I -m tf2onnx.convert --tflite selfie_segmenter.tflite --opset 17), TensorFlow 2.22.0, Python 3.13; custom op Convolution2DTransposeBias (node segment) replaced by ConvTranspose with the same weights and bias, stride 2x2, SAME padding (pads 0, kernel 2x2); tensor names canonicalised; onnx 1.23.2 checker OK; byte-reproducible (3 runs)",
+          "url_path": "v1/mediapipe-selfie-segmenter/1.0.0/selfie_segmenter.fp32.onnx",
+          "bundled": true
+        },
+        {
+          "name": "selfie_segmenter.fp16.onnx",
+          "sha256": "60429aae76cbc261c2f2d223f68823b697181073b907123bd9521ff1f960628a",
+          "size": 234872,
+          "format": "onnx",
+          "precision": "fp16",
+          "derived_from": "selfie_segmenter.fp32.onnx",
+          "conversion": "onnxconverter-common 1.16.0 float16.convert_float_to_float16(keep_io_types=True) from the fp32 ONNX; onnx 1.23.2 checker OK; byte-reproducible (3 runs)",
+          "url_path": "v1/mediapipe-selfie-segmenter/1.0.0/selfie_segmenter.fp16.onnx",
+          "bundled": false
         }
       ],
       "notice_files": [
@@ -569,13 +615,13 @@
         "NOTICE"
       ],
       "attribution": "MediaPipe Selfie Segmenter © Google LLC, Apache License 2.0; converted to ONNX by LiteRAW (derivative)",
-      "ship": false,
+      "ship": true,
       "dev_only": false,
       "revoked": false,
       "spec_refs": [
         "SPEC-M04"
       ],
-      "notes": "Chưa có file ONNX: chuyển đổi + parity IoU ≥ 0,98 chưa chạy. Licence weights Apache-2.0 (theo model card) được phiên chính (owner uỷ quyền) duyệt ngày 2026-12-24. Chưa ghi approval chấp nhận rủi ro dataset (không công bố, SPEC-M04 REQ-M04-01). Giữ ship=false. Tên/shape tensor đọc từ file TFLite; requirements là số ước lượng của contract."
+      "notes": "Phê duyệt theo ủy quyền của chủ dự án 2027-01-02 (CHG-0116), gồm rủi ro Google không công bố dữ liệu huấn luyện; hết hạn 2027-07-02. url_path là vị trí theo contract cdn-layout, CHƯA tải lên. Output đã sigmoid trong model. Nhiễu canary cho mask rỗng (max 5e-8), nên parity.py so thêm một chân dung vẽ để IoU có nghĩa. ram_mb và est_ms.cpu đo 2027-01-02 trên Ryzen 9 9950X3D (WSL2), onnxruntime CPU 1 luồng, fp32, 200 lượt: p95 3,38 ms, RSS tăng 29 MB (làm tròn lên). min_vram_mb vẫn là ước lượng, không dùng khi providers chỉ có cpu. Comment google-ai-edge/mediapipe#6425 không dùng làm bằng chứng."
     }
   ]
 }

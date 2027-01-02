@@ -14,7 +14,7 @@ version: 0.2
 | 3 Hiệu năng | Worker nền, hủy qua F04/M02, `AiCachePort`; ngân sách §5 spec cần số đo T-M05-10/12 |
 | 4.2 Tham chiếu | A05 CPU fp32; A04 dùng CPU/WGSL joint bilateral đã merge |
 | 7.4 Đa dạng | Gate Monk DEC-031; kết quả chưa đủ bằng chứng chỉ dùng thủ công |
-| 8 License | Segmenter lấy từ lock chính, chờ approval dataset và parity ONNX; Multiclass giữ `ship:false` |
+| 8 License | Segmenter lấy từ lock chính, `ship:true` tới 2027-07-02 (CHG-0118); Multiclass giữ `ship:false` |
 | 9 Clean-room | Dùng mô tả công khai cho biên trời theo cột/GMM và độ nét/tương phản |
 | 12 Ổn định | Hạ cấp tường minh, CPU fallback qua M02, hủy không để lại mask mới |
 
@@ -73,6 +73,6 @@ TC-INT-AI-007/010/014 là kiểm chứng dùng chung. TC-INT-AI-005/011 cần đ
 
 ## 6. Rủi ro & kiểm chứng sớm
 
-- Rủi ro chính: Segmenter đang `YELLOW`/`ship:false` (thiếu approval dataset và ONNX parity ở T-M04-01); `classic_sky` có thể dưới floor trên cảnh đêm/sương/cành thưa; độ chính xác biên joint bilateral khi nâng từ 256² chưa đo; `AiRef.capability` (M01) chờ CHG của T-M04-10; chưa có số đo DirectML (BLK-007) và bộ eval có release (BLK-002).
+- Rủi ro chính: Segmenter YELLOW, `approval` hết hạn 2027-07-02 (CHG-0118); `classic_sky` có thể dưới floor trên cảnh đêm/sương/cành thưa; độ chính xác biên joint bilateral khi nâng từ 256² chưa đo; `AiRef.capability` (M01) chờ CHG của T-M04-10; chưa có số đo DirectML (BLK-007) và bộ eval có release (BLK-002).
 - S-M05-1 (T-M05-03): đo `classic_sky` trên 50 ảnh phong cảnh. Nếu IoU < 0,80, rà đặc trưng và báo Tech Lead trước khi bật đường trời tự động.
 - S-M05-2 (T-M05-02): khi có Segmenter hợp lệ, đo toàn thân và nhóm 10+ người với ROI thân. Nếu IoU < 0,85, báo Tech Lead; thêm lượt tile hay model khác cần CHG.

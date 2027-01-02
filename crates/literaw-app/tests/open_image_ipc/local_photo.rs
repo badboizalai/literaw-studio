@@ -10,7 +10,7 @@ use std::path::{Path, PathBuf};
 const LONG: Duration = Duration::from_mins(15);
 const LOCK: &str = include_str!("../../../../models/models.lock.json");
 
-/// The repo lock with the licence gate lifted for the test (the shipped lock refuses every model),
+/// The repo lock with the licence gate lifted for the test (the shipped lock refuses Multiclass),
 /// and the `(source, <id>/<version>/<file>)` fp32 ONNX files found in `source/<id>/`.
 /// The two face models are always lifted, so a missing file reads as `E_MODEL_REQUIRED`.
 fn models(source: &Path) -> (Vec<u8>, Vec<(PathBuf, PathBuf)>) {

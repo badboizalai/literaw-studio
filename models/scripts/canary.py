@@ -35,14 +35,14 @@ def inputs(shapes, seed=DEFAULT_SEED):
     return [np.array([next(stream) for _ in range(math.prod(s))], np.float32).reshape(s) for s in shapes]
 
 
-def run_onnx(path, seed=DEFAULT_SEED):
-    """CPU outputs for the canary input."""
+def run_onnx(path, seed=DEFAULT_SEED, xs=None):
+    """CPU outputs for `xs`, by default the canary input."""
     import onnxruntime as ort
 
     session = ort.InferenceSession(str(path), providers=["CPUExecutionProvider"])
     specs = session.get_inputs()
     shapes = [[d if isinstance(d, int) and d > 0 else 1 for d in s.shape] for s in specs]
-    return session.run(None, {s.name: x for s, x in zip(specs, inputs(shapes, seed))})
+    return session.run(None, {s.name: x for s, x in zip(specs, xs or inputs(shapes, seed))})
 
 
 def seed_of(model):

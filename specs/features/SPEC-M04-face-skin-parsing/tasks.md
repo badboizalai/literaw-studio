@@ -5,7 +5,7 @@ status: Active
 ---
 # Tasks — SPEC-M04 (Face/skin parsing Track A)
 
-Routing SDD §7.2: toán ảnh/joint bilateral/WGSL/hợp nhất xác suất = Sonnet high (Opus nếu fail 2 lần); IPC/UI/cache = Sonnet medium; fixture/test từ AC, i18n = Haiku; gán nhãn, release, Legal, duyệt golden, quyết định cấp phát hành = human/PO. **DoD chung:** test trước (TC-ID trong comment); fmt/clippy `-D warnings`; không `unwrap()`; CPU f32 là tham chiếu cho mọi kernel GPU (Constitution 4.2); không log polygon/thống kê màu da/đường dẫn; không ảnh người thật chưa release trong repo công khai; không thêm dependency (spec Q13); cập nhật tasks/RTM/verification; không sửa spec Approved. **Gate bắt đầu:** spec Approved (CHG-0052). Phụ thuộc M01/M02/M03/P02/P11 ghi trong `Depends` — có thể làm với mock backend trước. Mọi entry M04 `ship:false` và flag `person_parsing` tắt ở release cho tới khi có `approval` (spec Q1). **Bố cục crate (plan §2.1):** không có crate `literaw-pipeline`; `literaw-ai` không phụ thuộc crate nội bộ nào; phần cần toán màu nằm ở `literaw-core`. **Tránh vòng phụ thuộc:** T-M01-06 cần T-M04-08, T-M01-07 cần T-M04-09, T-P13-CHG2-03 cần T-M04-10 — không thêm chiều ngược lại.
+Routing SDD §7.2: toán ảnh/joint bilateral/WGSL/hợp nhất xác suất = Sonnet high (Opus nếu fail 2 lần); IPC/UI/cache = Sonnet medium; fixture/test từ AC, i18n = Haiku; gán nhãn, release, Legal, duyệt golden, quyết định cấp phát hành = human/PO. **DoD chung:** test trước (TC-ID trong comment); fmt/clippy `-D warnings`; không `unwrap()`; CPU f32 là tham chiếu cho mọi kernel GPU (Constitution 4.2); không log polygon/thống kê màu da/đường dẫn; không ảnh người thật chưa release trong repo công khai; không thêm dependency (spec Q13); cập nhật tasks/RTM/verification; không sửa spec Approved. **Gate bắt đầu:** spec Approved (CHG-0052). Phụ thuộc M01/M02/M03/P02/P11 ghi trong `Depends` — có thể làm với mock backend trước. Multiclass `ship:false` tới khi có `approval` (spec Q1); Segmenter `ship:true` tới 2027-07-02 (CHG-0116). Flag `person_parsing` chưa có trong mã. **Bố cục crate (plan §2.1):** không có crate `literaw-pipeline`; `literaw-ai` không phụ thuộc crate nội bộ nào; phần cần toán màu nằm ở `literaw-core`. **Tránh vòng phụ thuộc:** T-M01-06 cần T-M04-08, T-M01-07 cần T-M04-09, T-P13-CHG2-03 cần T-M04-10 — không thêm chiều ngược lại.
 
 ```mermaid
 flowchart LR
@@ -33,8 +33,8 @@ flowchart LR
 - **Mô tả:** Nâng entry spike Multiclass thành ship-candidate theo contract (artefact ONNX của F03, không chuyển lại); tải + chuyển Segmenter bản vuông 256² bằng `models/scripts/*` đã merge; điền sha256/size/tên tensor/`norm`/canary. `providers: [cpu]`, fp16 `bundled:false`. Cả hai `ship:false` tới khi có `approval` (Multiclass: xác nhận văn bản của Google; Segmenter: Legal chấp nhận dataset). Segmenter không chuyển được → báo Tech Lead (cấp Reduced không ship, còn Basic).
 - **Routing:** model=sonnet · effort=medium · agent=implementer-rust (Python tooling); human: AI Eng xác nhận parity
 - **Test trước:** TC-INT-PARSE-001 phần gate (build release chặn cả hai entry khi `ship:false`; thiếu `approval` → bị chặn; có `approval` → qua)
-- **DoD:** [ ] parity Segmenter IoU ≥ 0,98 fp32 so TFLite (Multiclass: dẫn số F03) · [ ] speclint `models` xanh
-- **Trạng thái:** Todo — dở dang (PR nháp #383): entry, NOTICE và test gate xong; chuyển đổi + parity Segmenter CHƯA CHẠY. Licence 2026-12-24: Segmenter duyệt (model card Apache-2.0); Multiclass pending, không duyệt, `ship:false`, tính năng v1 không được phụ thuộc
+- **DoD:** [x] parity Segmenter IoU ≥ 0,98 fp32 so TFLite (Multiclass: dẫn số F03) · [x] speclint `models` xanh
+- **Trạng thái:** Done (PR #PRNUM). Segmenter ONNX fp32/fp16 IoU 1,000000; detector, landmark và Segmenter `ship:true` theo CHG-0116 (hết hạn 2027-07-02); Multiclass không duyệt, `ship:false`, tính năng v1 không được phụ thuộc
 
 ## T-M04-02 — Joint bilateral nhiều plane + lưới 1/4 (CPU tham chiếu)
 - **Refs:** REQ-M04-05, REQ-M04-06, plan §2.6

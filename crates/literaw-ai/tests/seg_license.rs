@@ -67,7 +67,7 @@ fn segmenter(lock: &mut Value) -> &mut Value {
     models.iter_mut().find(|m| m["id"] == ID).unwrap()
 }
 
-/// The real entry as it would look after Legal approval and T-M04-01.
+/// The real entry with a fixture approval and one small fixture file.
 fn approved_lock() -> Value {
     let mut lock = main_lock();
     let entry = segmenter(&mut lock);
@@ -78,10 +78,10 @@ fn approved_lock() -> Value {
         .map(|b| format!("{b:02x}"))
         .collect();
     let sha256 = digits.concat();
-    entry["files"].as_array_mut().unwrap().push(json!({
+    entry["files"] = json!([{
         "name": ONNX, "sha256": sha256, "size": WEIGHTS.len(), "format": "onnx",
         "precision": "fp32", "url_path": "v1/fixture.fp32.onnx",
-    }));
+    }]);
     lock
 }
 
@@ -117,12 +117,15 @@ fn assert_denied(registry: &Arc<ModelRegistry>, reason: GateReason) {
 
 // TC-INT-SEG-001
 #[test]
-fn main_lock_segmenter_is_unapproved_and_blocked() {
+fn main_lock_segmenter_is_approved_and_only_lacks_its_file() {
     for profile in PROFILES {
         let dir = TempDir::new().unwrap();
         let registry = open(&dir, &main_lock(), profile);
-        assert_eq!(state(&registry), ModelState::Blocked);
-        assert_denied(&registry, GateReason::YellowUnapproved);
+        assert_eq!(state(&registry), ModelState::Absent);
+        assert!(matches!(
+            registry.resolve(ID, Precision::Fp32),
+            Err(AiError::ModelRequired { .. })
+        ));
     }
 }
 

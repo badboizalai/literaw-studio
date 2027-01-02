@@ -10,6 +10,6 @@ Licence text: https://github.com/google-ai-edge/mediapipe/blob/79bd85e94122ffc93
 Model card: https://storage.googleapis.com/mediapipe-assets/MediaPipe%20BlazeFace%20Model%20Card%20(Short%20Range).pdf 'LICENSED UNDER Apache License, Version 2.0' (pdf sha256 cd335c06fc0de7807cd815a0777a697932598bcdb28fa98adaaabf847485f758, retrieved 2026-12-24)
 
 Modified form: converted from TFLite to ONNX (tf2onnx; fp16 also via onnxconverter-common) by LiteRAW.
-Training data is undisclosed. Apache-2.0 redistribution approved 2026-12-24 (project owner delegation);
-not shipped yet (ship=false in models.lock.json) until canary/requirements numbers are measured.
+LiteRAW status: accepted for shipping under Apache-2.0 by decision under the project owner's delegation, 2027-01-02
+(CHG-0116, valid until 2027-07-02), including the risk that Google does not disclose the training data.
 google-ai-edge/mediapipe issue #6425 is not used as evidence.

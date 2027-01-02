@@ -5,7 +5,7 @@ status: Active
 ---
 # Tasks — SPEC-M03 (Face detection + 478 landmarks)
 
-Routing SDD §7.2: hậu xử lý/hình học/hiệu năng = Sonnet high (Opus nếu fail 2 lần); IPC/UI = Sonnet medium; fixture/test từ AC = Haiku; gán nhãn, release, Legal, duyệt golden = human. **DoD chung:** test trước (TC-ID trong comment); fmt/clippy `-D warnings`; không `unwrap()`; không log toạ độ landmark/hộp (chỉ số lượng/thời gian); không ảnh mặt người thật trong repo công khai (fixture tổng hợp/CC0); cập nhật tasks/RTM/verification; không sửa spec Approved. **Gate bắt đầu:** spec Approved (CHG-0032). F03 đã xong (ONNX + parity); phụ thuộc M02/P02/P10/P11/P13 ghi trong `Depends` — có thể làm với mock backend trước. Mọi entry M03 `ship:false` và feature flag `face_analysis` tắt ở release cho tới khi Legal duyệt (spec Q11).
+Routing SDD §7.2: hậu xử lý/hình học/hiệu năng = Sonnet high (Opus nếu fail 2 lần); IPC/UI = Sonnet medium; fixture/test từ AC = Haiku; gán nhãn, release, Legal, duyệt golden = human. **DoD chung:** test trước (TC-ID trong comment); fmt/clippy `-D warnings`; không `unwrap()`; không log toạ độ landmark/hộp (chỉ số lượng/thời gian); không ảnh mặt người thật trong repo công khai (fixture tổng hợp/CC0); cập nhật tasks/RTM/verification; không sửa spec Approved. **Gate bắt đầu:** spec Approved (CHG-0032). F03 đã xong (ONNX + parity); phụ thuộc M02/P02/P10/P11/P13 ghi trong `Depends` — có thể làm với mock backend trước. Detector và landmark `ship:true` tới 2027-07-02 (CHG-0117). Feature flag `face_analysis` chưa có trong mã; kết luận quyền riêng tư (spec Q11, BLK-011) vẫn chặn phát hành.
 
 ```mermaid
 flowchart LR

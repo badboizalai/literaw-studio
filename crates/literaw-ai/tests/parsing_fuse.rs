@@ -1037,7 +1037,7 @@ fn release_license_gate_blocks_multiclass_and_falls_back_to_reduced_or_basic() {
         "expected Gate denial, got {err:?}"
     );
 
-    // 2. Khi cả Multiclass lẫn Segmenter chưa sẵn sàng → hạ về Basic (có mặt) hoặc None (không mặt).
+    // 2. Khi Multiclass bị chặn và Segmenter chưa có file → hạ về Basic (có mặt) hoặc None (không mặt).
     assert_eq!(
         resolve_parsing_capability(&registry, true, Capability::Full),
         Capability::Basic
@@ -1047,7 +1047,7 @@ fn release_license_gate_blocks_multiclass_and_falls_back_to_reduced_or_basic() {
         Capability::None
     );
 
-    // 3. Khi Segmenter được duyệt & có file hợp lệ nhưng Multiclass vẫn ship:false → hạ về Reduced.
+    // 3. Khi Segmenter (đã duyệt, CHG-0116) có file hợp lệ nhưng Multiclass vẫn ship:false → hạ về Reduced.
     let mut lock_json: serde_json::Value = serde_json::from_slice(LOCK_BYTES).unwrap();
     let dummy_onnx = b"synthetic-segmenter-onnx-placeholder-bytes";
     let dummy_sha =
@@ -1059,21 +1059,12 @@ fn release_license_gate_blocks_multiclass_and_falls_back_to_reduced_or_basic() {
             });
     for m in lock_json["models"].as_array_mut().unwrap() {
         if m["id"] == SelfieSegmenter::MODEL_ID {
-            m["ship"] = serde_json::json!(true);
-            m["approval"] = serde_json::json!({
-                "by": "Legal",
-                "on": "2026-12-24",
-                "ref": "TEST-ONLY"
-            });
-            m["files"].as_array_mut().unwrap().push(serde_json::json!({
-                "name": "selfie_segmenter.fp32.onnx",
-                "sha256": dummy_sha,
-                "size": dummy_onnx.len(),
-                "format": "onnx",
-                "precision": "fp32",
-                "derived_from": "selfie_segmenter.tflite",
-                "bundled": true
-            }));
+            for f in m["files"].as_array_mut().unwrap() {
+                if f["format"] == "onnx" && f["precision"] == "fp32" {
+                    f["sha256"] = serde_json::json!(dummy_sha);
+                    f["size"] = serde_json::json!(dummy_onnx.len());
+                }
+            }
         }
     }
     let seg_dir = store.path().join(SelfieSegmenter::MODEL_ID).join("1.0.0");
