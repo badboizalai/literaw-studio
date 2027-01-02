@@ -12,7 +12,7 @@ param(
     [Parameter(Mandatory)][string]$Bundle,
     [string]$Report = "dist/bundle-report.json",
     [string]$StageHashes = "crates/literaw-app/resources/runtime/stage-hashes.json",
-    [string]$AppExe = "target/release/literaw-studio.exe"
+    [string]$AppExe = ""
 )
 
 Set-StrictMode -Version Latest
@@ -46,6 +46,19 @@ $sevenZip = if ($found) { $found.Source } else { Join-Path $env:ProgramFiles "7-
 if (-not (Test-Path -LiteralPath $sevenZip)) { throw "7-Zip (7z) not found" }
 if (-not (Get-Command dumpbin.exe -ErrorAction SilentlyContinue)) {
     throw "dumpbin.exe not found: run inside an MSVC developer shell"
+}
+if (-not $AppExe) {
+    $targetDir = if ($env:CARGO_TARGET_DIR) { $env:CARGO_TARGET_DIR } else { "target" }
+    $candidates = @(
+        (Join-Path $targetDir "x86_64-pc-windows-msvc/release/literaw-studio.exe"),
+        (Join-Path $targetDir "release/literaw-studio.exe")
+    ) | Where-Object { Test-Path -LiteralPath $_ -PathType Leaf } |
+        ForEach-Object { Get-Item -LiteralPath $_ } |
+        Sort-Object LastWriteTimeUtc -Descending
+    if ($candidates.Count -eq 0) {
+        throw "literaw-studio.exe not found under $targetDir (pass -AppExe)"
+    }
+    $AppExe = $candidates[0].FullName
 }
 
 $manifestObj = Get-Content -LiteralPath $Manifest -Raw | ConvertFrom-Json
