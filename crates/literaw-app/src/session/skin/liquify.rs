@@ -428,6 +428,7 @@ impl EditSession {
             scale_fallback: false,
             feature_notices: Vec::new(),
             liquify_notices: notice.into_iter().collect(),
+            tone_notices: Vec::new(),
         })
     }
 
@@ -493,6 +494,7 @@ impl EditSession {
             scale_fallback: false,
             feature_notices: Vec::new(),
             liquify_notices,
+            tone_notices: Vec::new(),
         })
     }
 

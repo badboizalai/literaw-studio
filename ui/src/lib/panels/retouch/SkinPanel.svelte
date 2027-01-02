@@ -166,7 +166,7 @@
   function apply(level: SkinLevel) {
     const target = faceId;
     change(async () => {
-      const result = await unwrap(commands.retApplyAuto(store.sessionId, level, target ? [target] : null, null));
+      const result = await unwrap(commands.retApplyAuto(store.sessionId, level, target ? [target] : null, null, null));
       skips = [...new Set(result.skipped.map(({ reason }) => reason))];
       featureNotices = [
         ...featureNotices.filter((notice) => notice.type === "lip_color" || (target && notice.faceId !== target)),

@@ -966,6 +966,7 @@ impl EditSession {
             scale_fallback: false,
             feature_notices: Vec::new(),
             liquify_notices: Vec::new(),
+            tone_notices: Vec::new(),
         })
     }
 }

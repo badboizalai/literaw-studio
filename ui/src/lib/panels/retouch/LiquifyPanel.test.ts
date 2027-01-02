@@ -32,7 +32,7 @@ async function setup(params: Record<string, unknown> = {}, props: Record<string,
     liquify: [{ faceId: face.faceId, lambdaEff: 0.5, limited: ["identity"] }], liquifyNotices: [],
   } as never));
   const upsert = vi.spyOn(commands, "retLayerUpsert").mockResolvedValue(ok({
-    layerId: "liq", paramsVersion: 2, metrics: [], scaleFallback: false, featureNotices: [], liquifyNotices: [],
+    layerId: "liq", paramsVersion: 2, metrics: [], scaleFallback: false, featureNotices: [], liquifyNotices: [], toneNotices: [],
   }));
   await store.load();
   render(LiquifyPanel, { props: { store, face, imageSize: { width: 400, height: 200 }, ...props } });

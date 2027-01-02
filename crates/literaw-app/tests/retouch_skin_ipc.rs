@@ -188,7 +188,8 @@ fn defaults_apply_and_delete_keep_manual_layers() {
     let applied = s
         .skin_apply_auto(&faces, SkinLevel::Natural, None, None)
         .unwrap();
-    assert_eq!(applied.layer_ids.len(), 1);
+    // Natural creates skin_smooth + R03 skin_redness + skin_even for the 1 eligible face.
+    assert_eq!(applied.layer_ids.len(), 3);
     assert_eq!(applied.params_version, before + 1);
     let skipped: Vec<_> = applied
         .skipped
@@ -204,9 +205,11 @@ fn defaults_apply_and_delete_keep_manual_layers() {
         ]
     );
     let all = layers(&s);
-    assert_eq!(all.len(), 2);
-    assert_eq!(all[0], manual());
-    let auto = &all[1];
+    assert_eq!(all.len(), 4);
+    assert_eq!(all[0]["type"], "skin_redness");
+    assert_eq!(all[1]["type"], "skin_even");
+    assert_eq!(all[2], manual());
+    let auto = &all[3];
     assert_eq!(auto["type"], "skin_smooth");
     assert_eq!(auto["auto"], true);
     assert_eq!(auto["face_ref"]["faceId"], id(1));
@@ -217,13 +220,13 @@ fn defaults_apply_and_delete_keep_manual_layers() {
         (&json!("highpass"), &json!(35), &json!(70), &json!(30))
     );
 
-    // Re-applying updates the same layer; a profile percentage is capped by the level.
+    // Re-applying updates the same layers; a profile percentage is capped by the level.
     let studio = s
         .skin_apply_auto(&faces[..1], SkinLevel::Studio, None, Some(90))
         .unwrap();
     assert_eq!(studio.layer_ids, applied.layer_ids);
-    assert_eq!(layers(&s)[1]["params"]["mode"], "freqsep");
-    assert_eq!(layers(&s)[1]["params"]["amount"], 50);
+    assert_eq!(layers(&s)[3]["params"]["mode"], "freqsep");
+    assert_eq!(layers(&s)[3]["params"]["amount"], 50);
 
     // Asked-for faces only; an unknown one is `no_face` and nothing changes.
     let before = s.version();
@@ -237,9 +240,9 @@ fn defaults_apply_and_delete_keep_manual_layers() {
     assert_eq!(deleted.params_version, before + 1);
     assert_eq!(layers(&s), [manual()]);
     assert_eq!(s.history_list().entries.len(), 4);
-    // One History step: undo brings the auto layer back.
+    // One History step: undo brings the auto layers back.
     s.undo().unwrap();
-    assert_eq!(layers(&s).len(), 2);
+    assert_eq!(layers(&s).len(), 4);
 
     let err = s.skin_layer_delete(&["rnothing".to_owned()]).unwrap_err();
     assert_eq!(err.code, ErrorCode::NotFound);

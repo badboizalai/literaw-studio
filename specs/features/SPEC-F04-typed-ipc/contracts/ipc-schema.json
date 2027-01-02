@@ -1145,7 +1145,8 @@
         "sessionId",
         "level",
         "faceIds",
-        "contextId"
+        "contextId",
+        "skinTone"
       ],
       "name": "ret_apply_auto",
       "returns": true
