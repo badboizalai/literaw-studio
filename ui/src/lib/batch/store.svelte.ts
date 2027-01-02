@@ -3,7 +3,7 @@ import { commands, events, type AutoSyncState_Serialize, type BatchStarted, type
 import { LiteRawError, unwrap } from "../ipc/client";
 
 export const defaultGroups = ["tone", "color", "look", "detail", "effects", "wb", "optics"] as const;
-export const visibleGroups = [...defaultGroups, "crop_aspect", "crop", "masks"] as const;
+export const visibleGroups = [...defaultGroups, "crop_aspect", "crop", "masks", "retouch"] as const;
 
 export function initialGroups(saved: unknown): CopyGroup[] {
   const groups = Array.isArray(saved) ? visibleGroups.filter((group) => saved.includes(group)) : [];
@@ -11,7 +11,7 @@ export function initialGroups(saved: unknown): CopyGroup[] {
 }
 
 export function groupTool(group: Exclude<CopyGroup, "liquify">) {
-  return group === "retouch" ? "preset.group.retouch" : `batch.group.${group}` as const;
+  return `batch.group.${group}` as const;
 }
 
 type Terminal = { done: JobDone } | { failed: JobFailed_Serialize } | { cancelled: true };
@@ -102,9 +102,10 @@ export function createBatchStore(fail: (error: unknown) => void) {
         busy = false;
       }
     },
-    paste: (targets: string[]) => run(() => commands.batchPaste({ targets, liquifyConfirmed: false })),
-    sync: (source: string, targets: string[], groups: CopyGroup[]) =>
-      run(() => commands.batchSync({ source, targets, groups, liquifyConfirmed: false })),
+    paste: (targets: string[], retouchScale?: number) =>
+      run(() => commands.batchPaste({ targets, liquifyConfirmed: false, ...(retouchScale === undefined ? {} : { retouchScale }) })),
+    sync: (source: string, targets: string[], groups: CopyGroup[], retouchScale?: number) =>
+      run(() => commands.batchSync({ source, targets, groups, liquifyConfirmed: false, ...(retouchScale === undefined ? {} : { retouchScale }) })),
     match: (reference: string, targets: string[], exposure: boolean, wb: boolean) =>
       run(() => commands.batchMatch({ reference, targets, exposure, wb }), undefined, true),
     async undo(id = lastBatch) {

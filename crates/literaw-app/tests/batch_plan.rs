@@ -185,7 +185,7 @@ fn mode_only_white_balance_and_unavailable_groups() {
         assert_eq!(clip.values.len(), 1);
         assert_eq!(clip.values["/wb/mode"], json!(mode));
     }
-    for groups in [&[][..], &[Tone, Retouch], &[Liquify]] {
+    for groups in [&[][..], &[Liquify]] {
         assert!(SettingsClipboard::copy("a".into(), &a, groups).is_err());
     }
 }

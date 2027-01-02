@@ -121,8 +121,14 @@ fn chroma(p: vec2<i32>, d: u32) -> vec2<f32> {
       let along = proj * proj / norm;
       let perp = f32(dot(o, o)) - along;
       let w = 1.0 / (along + 4.0 * perp);
-      sum[cq / 2u] += w * (mos(p + o) - textureLoad(green, at(p + o), d - dir_base, 0).x);
-      wsum[cq / 2u] += w;
+      let v = w * (mos(p + o) - textureLoad(green, at(p + o), d - dir_base, 0).x);
+      if cq == 0u {
+        sum.x += v;
+        wsum.x += w;
+      } else {
+        sum.y += v;
+        wsum.y += w;
+      }
     }
   }
   // Σw ≥ 1/32 với X-Trans hợp lệ nên ε không đổi kết quả.
@@ -138,7 +144,11 @@ fn mk_rb_dirs(@builtin(global_invocation_id) id: vec3<u32>) {
   for (var d = dir_base; d < dir_end(textureNumLayers(green)); d++) {
     let g = textureLoad(green, p, d - dir_base, 0).x;
     var rb = g + chroma(p, d);
-    if c != 1u { rb[c / 2u] = mos(p); }
+    if c == 0u {
+      rb.x = mos(p);
+    } else if c == 2u {
+      rb.y = mos(p);
+    }
     textureStore(dirs_out, p, d, vec4<f32>(rb.x, g, rb.y, 0.0));
   }
 }
@@ -159,8 +169,9 @@ fn mk_green_refine(@builtin(global_invocation_id) id: vec3<u32>) {
       let base = tap_base(p, d % 4u);
       let t0 = X.taps[base];
       let t1 = X.taps[base + 1u];
-      let diff = t0.w * chroma(p + vec2<i32>(t0.dx, t0.dy), d)[c / 2u]
-        + t1.w * chroma(p + vec2<i32>(t1.dx, t1.dy), d)[c / 2u];
+      let c0 = chroma(p + vec2<i32>(t0.dx, t0.dy), d);
+      let c1 = chroma(p + vec2<i32>(t1.dx, t1.dy), d);
+      let diff = t0.w * select(c0.x, c0.y, c == 2u) + t1.w * select(c1.x, c1.y, c == 2u);
       g = clamp(g - diff, b.x, b.y);
     }
     textureStore(green_next, p, d - dir_base,vec4<f32>(g, 0.0, 0.0, 0.0));
