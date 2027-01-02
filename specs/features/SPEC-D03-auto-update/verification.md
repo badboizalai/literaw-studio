@@ -48,9 +48,24 @@ date:
 
 ## 6. Vấn đề tồn đọng & ngoại lệ
 - Câu hỏi mở Q-D03-01…06 đã đóng và phê duyệt thiết kế qua CHG-0108 (Q-19 đã chốt tại Gate G0).
-- Kết quả spike plugin updater (T-D03-01): _chưa chạy_.
 - Cổng pháp lý trước Beta/GA: xác nhận văn bản của Legal cho header `X-Install-Bucket` theo Luật 91/2025/QH15 (BLK-011; phương án dự phòng: ngừng gửi header, Worker mặc định bucket 99).
 - Cổng vận hành trước phát hành công khai: tên miền/publisher (BLK-003), ký Authenticode (SPEC-D02 / BLK-004), hạ tầng Worker/R2/KV (SPEC-D05), khoá minisign production + biên bản khôi phục (T-D03-14).
+
+### Spike plugin updater (T-D03-01)
+
+Phiên bản khảo sát: `tauri = 2.13.1` (từ `Cargo.lock`) và `tauri-plugin-updater = 2.14.1` (bản ổn định 2.x, khai báo `tauri ^2.12`). Spike dùng crate thử riêng trong `target/`, không thêm dependency vào app. [API Rust 2.14.1](https://docs.rs/tauri-plugin-updater/2.14.1/tauri_plugin_updater/)
+
+| Kịch bản ghi trước khi chạy | Điều kiện đạt | Kết quả |
+|---|---|---|
+| Runtime: dựng updater với endpoint HTTP loopback, `X-Install-Bucket: 7` và pubkey thử nghiệm ghi đè pubkey cấu hình; mock trả manifest và payload `test` ký bằng khoá thử nghiệm công khai trong bộ test upstream. | Mock nhận đúng GET và header; `download` trả đúng bytes; cùng chữ ký bị từ chối nếu đổi sang pubkey khác. | Đạt trên WSL. Mock nhận `GET /v1/beta/windows-x86_64/0.1.0` và `GET /installer.exe`, cả hai có header `X-Install-Bucket: 7`. Khoá đúng trả 4 byte `test`, khoá khác trả lỗi minisign. |
+| Tách tải/cài: mock phục vụ payload, gọi riêng `download`, kiểm bytes trước khi quyết định có gọi `install(bytes)` hay không. | Tải xong chưa kích hoạt cài; API cho phép chuyển bytes vào bước cài riêng và từ chối nếu chữ ký sai. | Đạt trên WSL. `download` trả bytes cho caller. Gọi riêng `install` với bytes sửa một ký tự trả lỗi minisign trước khi đụng tệp đích. |
+| NSIS passive: trên Windows, từ bản N gọi `install(bytes)` cho bản N+1 với `installMode: passive`; kiểm cả cờ tự sinh và khả năng truyền tham số bổ sung bằng `installer_args`. Ghi argv, tiến trình và phiên bản. | Installer nhận `/P /UPDATE`, bản N thoát, bản N+1 tự chạy một lần khi cài thành công. | Đạt đối chiếu mã nguồn. Chưa chạy trên Windows. |
+
+Lệnh chạy mock: `cargo test --manifest-path target/updater-spike/Cargo.toml -j 4 --locked -- --nocapture` (crate thử tạm). Lần đầu dùng cấu hình mặc định, hai test đều đỏ (`GET /default` và `Minisign(UnexpectedKeyId)`). Sau khi nối `UpdaterBuilder::endpoints`, `header`, `pubkey` và kiểm biên dịch lời gọi `installer_args(["/P", "/UPDATE"])`, kết quả là `2 passed; 0 failed`. Hai test mock chỉ kiểm API plugin, bảng AC ở §1 vẫn chờ các bài kiểm tích hợp của SPEC-D03.
+
+- **Tham số NSIS.** Chế độ passive tự thêm `/P`, nhánh NSIS tự thêm `/UPDATE`. Khi để mặc định khởi động lại, plugin nối `/R /ARGS <tham số app>`, rồi nối các tham số bổ sung từ `installer_args`. API nhận `installer_args(["/P", "/UPDATE"])` nhưng sẽ lặp hai cờ đã tự sinh. Chọn passive và chỉ dùng API này cho tham số bổ sung. [Chế độ cài](https://docs.rs/crate/tauri-plugin-updater/2.14.1/source/src/config.rs#41), [dựng tham số NSIS](https://docs.rs/crate/tauri-plugin-updater/2.14.1/source/src/updater.rs#1053)
+- **Khởi động lại.** Template sau T-D01-07 đọc `/P` và `/UPDATE` trong `.onInit`. Khi cài thành công ở chế độ passive, `.onInstSuccess` đọc `/R` và gọi `RunAsUser` với `/ARGS`. Đã kiểm tĩnh đường dẫn này, còn chờ argv và lần mở bản mới trên Windows trong TC-E2E-UPD-001. [Template NSIS](../../../crates/literaw-app/installer/installer.nsi#L612)
+- **Giới hạn đối với T-D03-08.** Trên Windows, `install(bytes)` trả lỗi nếu `ShellExecuteW` không khởi chạy được installer. Khi đã khởi chạy, plugin thoát app ngay và không đợi mã thoát installer. Cần kiểm riêng trên Windows trường hợp preflight vẫn thấy tiến trình cũ và trường hợp installer đã mở nhưng thoát mã 1 (TC-E2E-UPD-002). [Nhánh Windows của plugin](https://docs.rs/crate/tauri-plugin-updater/2.14.1/source/src/updater.rs#1036), [preflight NSIS](../../../crates/literaw-app/installer/installer.nsi#L369)
 
 ## 7. Ký duyệt
 QA: ___  Tech Lead: ___  PM: ___
