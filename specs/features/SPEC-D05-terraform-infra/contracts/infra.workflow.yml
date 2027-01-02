@@ -4,7 +4,7 @@ on:
   pull_request:
     paths: ["infra/**", "workers/**", ".github/workflows/infra.yml"]
 permissions: { contents: read }
-concurrency: { group: infra-${{ github.ref }}, cancel-in-progress: false }
+concurrency: { group: "infra-${{ github.ref }}", cancel-in-progress: false }
 jobs:
   infra-static:                       # REQ-D05-10: không secret, chạy cho fork
     if: github.event_name == 'pull_request'
@@ -68,5 +68,5 @@ jobs:
           fi
       - uses: actions/upload-artifact@v4
         if: success() || failure()
-        with: { name: plan-${{ matrix.env }}, path: infra/envs/${{ matrix.env }}/plan.txt }
+        with: { name: "plan-${{ matrix.env }}", path: "infra/envs/${{ matrix.env }}/plan.txt" }
 # REQ-D05-13/15: Người vận hành kiểm plan, quét secret và tự chạy terraform apply ngoài CI.

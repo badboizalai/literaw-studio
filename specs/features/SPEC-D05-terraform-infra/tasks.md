@@ -92,12 +92,12 @@ status: Active
 - **Trạng thái:** Todo
 
 ## T-D05-09 — Apply staging + diễn tập backup/restore + notification
-- **Refs:** REQ-D05-08, REQ-D05-17, AC-D05-05, AC-D05-12
+- **Refs:** REQ-D05-08, REQ-D05-13, REQ-D05-17, AC-D05-05, AC-D05-09, AC-D05-12
 - **Depends:** T-D05-08
 - **Files:** `infra/RUNBOOK.md` (ghi kết quả diễn tập), `specs/features/SPEC-D05-terraform-infra/verification.md`
 - **Mô tả:** Sau khi đóng cổng §10, apply staging thủ công ngoài CI với hash plan đã duyệt; đặt secret qua `wrangler secret put`; chạy cron backup; restore vào D1 trống; giả lập 5xx; đo thời gian.
 - **Routing:** model=human · effort=medium · agent=QA/Release (Sonnet hỗ trợ viết runbook)
-- **Test trước:** TC-INT-INFRA-005, TC-INT-INFRA-012
+- **Test trước:** TC-INT-INFRA-005, TC-INT-INFRA-009, TC-INT-INFRA-012
 - **DoD:** DoD chung (đầu tệp) + số đo RTO trong verification.
 - **Trạng thái:** Todo
 
