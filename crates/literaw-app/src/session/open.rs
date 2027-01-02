@@ -1258,21 +1258,33 @@ impl Renderer {
             },
             |event| (self.held.previews.emit)(DevEvent::Degraded(event)),
         );
-        let (width, height, rgba8, out_of_bounds, gpu_taps) =
-            if let Some(rendered) = self.try_gpu(pyramid, job, &req, need_taps, &executor) {
-                let (w, h) = job.map.out_size;
-                (w, h, rendered.rgba8, rendered.out_of_bounds, rendered.taps)
-            } else {
-                chain.tap.clear();
-                let frame = executor.render_preview_with_look(pyramid, &req, look)?;
-                (
-                    frame.width,
-                    frame.height,
-                    frame.rgba8,
-                    frame.out_of_bounds,
-                    None,
-                )
-            };
+        let start = Instant::now();
+        let rendered = self.try_gpu(pyramid, job, &req, need_taps, &executor);
+        let gpu = rendered.is_some();
+        let (width, height, rgba8, out_of_bounds, gpu_taps) = if let Some(rendered) = rendered {
+            let (w, h) = job.map.out_size;
+            (w, h, rendered.rgba8, rendered.out_of_bounds, rendered.taps)
+        } else {
+            chain.tap.clear();
+            let frame = executor.render_preview_with_look(pyramid, &req, look)?;
+            (
+                frame.width,
+                frame.height,
+                frame.rgba8,
+                frame.out_of_bounds,
+                None,
+            )
+        };
+        tracing::debug!(
+            session = self.held.id,
+            gpu,
+            level,
+            is_final,
+            width,
+            height,
+            ms = start.elapsed().as_secs_f32() * 1000.0,
+            "frame rendered"
+        );
         // Closed: neither the UI nor the sampling commands want this frame.
         let session = self
             .sessions
@@ -1325,7 +1337,16 @@ impl Renderer {
             }
         };
         let choice = self.held.previews.gpu_choice();
-        let shared = self.held.previews.gpu.get(&choice)?;
+        let Some(shared) = self.held.previews.gpu.get(&choice) else {
+            if self.held.previews.gpu.take_open_failure() {
+                (self.held.previews.emit)(DevEvent::Degraded(DevDegraded {
+                    session_id: self.held.id.clone(),
+                    reason: DegradeReason::CpuFallback,
+                    path: None,
+                }));
+            }
+            return None;
+        };
         let denoised = match executor.gpu_camera_input(level_img, req) {
             Ok(data) => data,
             Err(err) => {

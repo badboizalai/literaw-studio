@@ -15,10 +15,13 @@ patent-review-filters = []
 literaw-color = { workspace = true }
 bytemuck = "1"
 thiserror = { workspace = true }
+tracing = "0.1"
 wgpu = "31"
 
 [dev-dependencies]
 criterion = "0.8"
+serde_json = { workspace = true }
+tokio-util = "0.7"
 naga = { version = "31", features = ["wgsl-in"] }
 # Tham chiếu CPU cho test parity (T-P09-07); vòng dev-dep được cargo cho phép.
 literaw-core = { workspace = true }
@@ -64,6 +67,10 @@ harness = false
 
 [[bench]]
 name = "presence"
+harness = false
+
+[[bench]]
+name = "n16"
 harness = false
 
 [lints]

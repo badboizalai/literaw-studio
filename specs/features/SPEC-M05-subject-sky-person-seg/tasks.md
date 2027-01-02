@@ -81,8 +81,8 @@ Routing SDD §7.2. **DoD chung:** test trước với TC-ID, fmt/clippy `-D warn
 - **Routing:** UI model=sonnet · effort=medium · agent=implementer-ui; i18n model=haiku · effort=low · agent=i18n-translator
 - **Test trước:** TC-E2E-SEG-001 (bàn phím, vi/en, không mặt/không trời → hướng dẫn)
 - **DoD:**
-  - [ ] Code + test xanh · [ ] i18n vi+en, tooltip ≤ 80 · [ ] RTM + verification
-- **Trạng thái:** Todo
+  - [x] Code + test xanh · [x] i18n vi+en, tooltip ≤ 80 · [x] RTM + verification
+- **Trạng thái:** Done (PR #771)
 
 ## T-M05-08 — Bộ eval: chân dung (chung M04), phong cảnh có nhãn trời, sản phẩm — release + nhãn + Monk
 - **Refs:** REQ-M05-13, REQ-M05-14, Q10
@@ -103,8 +103,8 @@ Routing SDD §7.2. **DoD chung:** test trước với TC-ID, fmt/clippy `-D warn
 - **Routing:** model=sonnet · effort=medium · agent=test-writer
 - **Test trước:** TC-INT-SEG-005, TC-INT-SEG-006
 - **DoD:**
-  - [ ] test xanh trên ma trận máy có sẵn · [ ] RTM + verification
-- **Trạng thái:** Todo
+  - [x] test xanh trên ma trận máy có sẵn · [x] RTM + verification
+- **Trạng thái:** Done (PR #776)
 
 ## T-M05-10 — Chạy accuracy + bias + perf ma trận tier
 - **Refs:** REQ-M05-13, REQ-M05-14, REQ-M05-15, AC-M05-02, AC-M05-03, AC-M05-04, AC-M05-09, AC-M05-10
@@ -136,5 +136,5 @@ Routing SDD §7.2. **DoD chung:** test trước với TC-ID, fmt/clippy `-D warn
 - **Routing:** model=sonnet · effort=medium · agent=implementer-rust
 - **Test trước:** TC-PERF-SEG-002 (p95 khung ≤ 1,1 × baseline)
 - **DoD:**
-  - [ ] Code + test xanh · [ ] RTM + verification
-- **Trạng thái:** Todo
+  - [x] Code + test xanh · [x] RTM + verification
+- **Trạng thái:** Done (PR #774)

@@ -911,6 +911,24 @@ fn gpu_preview_renders_and_falls_back_to_cpu_after_device_loss() {
     fx.close(session);
 }
 
+// TC-INT-PIPE-014: a GPU that exists but does not open is reported, once, and the CPU renders.
+#[test]
+fn unopened_gpu_reports_cpu_fallback_once() {
+    let fx = Fixture::with_gpu(DevelopHost::with_open_failure(GpuChoice {
+        adapter: "auto".into(),
+        backend: Api::Dx12,
+    }));
+    let opened = fx.open(&fx.raw_id);
+    let session = &opened["sessionId"];
+    fx.first_final(session);
+    fx.view.emit("test://flush", ()).unwrap();
+    let event = fx.degraded.recv_timeout(WAIT).unwrap();
+    assert_eq!(event["sessionId"], *session);
+    assert_eq!(event["reason"], "cpu_fallback");
+    assert!(fx.degraded.try_recv().is_err(), "one report per device");
+    fx.close(session);
+}
+
 // TC-UNIT-GEO-005, TC-GOLD-OPT-001, TC-INT-PIPE-010: real DNG, automatic fixed-lens
 // profile, settled L2 generations and real export over the same snapshot.
 #[test]

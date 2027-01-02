@@ -78,7 +78,7 @@ Câu hỏi mở Q-U01-01…10 đã chốt ở CHG-0027 (spec v0.3 Approved); đ�
 - **Test trước:** TC-UNIT-SHELL-013 (mọi control có help key), TC-PERF-SHELL-001 (khung đo chuyển module trong Vitest browser mode — ngưỡng chính thức đo ở T-U01-14)
 - **DoD:**
   - [ ] DoD chung
-- **Trạng thái:** Done (PR #668)
+- **Trạng thái:** Done (PR #668). Bảo trì ngân sách JS nightly: Done (PR #781).
 
 ## T-U01-07 — Panel trái/phải/filmstrip: thu gọn, kéo rộng [240, 480], `Tab`
 - **Refs:** REQ-U01-02, REQ-U01-09, AC-U01-07

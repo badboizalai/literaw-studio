@@ -16,7 +16,8 @@ export const commands = {
 	 */
 	appPing: (options?: InvokeOptions) => typedError<string, IpcError_Serialize>(__TAURI_INVOKE("app_ping", undefined, options)),
 	/**
-	 * Version and machine info, the first call of the UI bootstrap.
+	 * Version and machine info, the first call of the UI bootstrap. Waits for the GPU detection that
+	 * `setup` started.
 	 * 
 	 * # Errors
 	 * Never fails today; the `IpcError` type fixes the wire contract.
@@ -4021,7 +4022,7 @@ export type SkipItem_Serialize = {
 	group: CopyGroup | null,
 };
 
-export type SkipReason = "readonly" | "newer_schema" | "locked" | "edited_after_batch" | "orientation_mismatch" | "too_many_masks" | "no_face" | "ambiguous_face" | "clipped" | "extreme" | "no_neutral";
+export type SkipReason = "readonly" | "newer_schema" | "locked" | "edited_after_batch" | "orientation_mismatch" | "too_many_masks" | "no_face" | "face_analysis_unavailable" | "blemish_unsupported" | "ambiguous_face" | "clipped" | "extreme" | "no_neutral";
 
 export type SkippedFace = {
 	faceId: string,

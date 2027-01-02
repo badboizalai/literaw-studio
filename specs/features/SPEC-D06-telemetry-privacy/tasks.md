@@ -64,7 +64,7 @@ Hoãn sau v1 (CHG-0110): T-D06-02, T-D06-05. IMP liên quan: IMP-SEC-002, IMP-UI
 - **Routing:** model=opus · effort=high · agent=implementer-rust
 - **Test trước:** TC-UNIT-TEL-005
 - **DoD:** DoD chung (đầu tệp) + test gói chẩn đoán F06 vẫn xanh không sửa.
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #779)
 
 ## T-D06-05 — Outbox, `track()`, `telemetry_id`, gửi theo lô
 - **Phạm vi:** Hoãn sau v1 (CHG-0110). Chỉ triển khai khi mở lại qua CHG (Q-21 đóng, có endpoint).

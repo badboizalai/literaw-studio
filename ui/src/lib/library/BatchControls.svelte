@@ -23,6 +23,7 @@
   let dialog = $state.raw<{ mode: Mode; source: string; targets: string[]; initial: CopyGroup[] }>();
   let matching = $state.raw<{ primary: string; ids: string[] }>();
   let lastGroups = $state.raw<CopyGroup[]>();
+  let copiedRetouchScale = $state<number>();
   let contextMenu: HTMLDivElement;
   let contextCopy: HTMLButtonElement;
   const copyTool = "batch.copy.paste";
@@ -42,7 +43,7 @@
 
   export function run(action: string) {
     if (!enabled(action)) return;
-    if (action === "edit.paste_settings") return store.paste([...selection.ids]);
+    if (action === "edit.paste_settings") return store.paste([...selection.ids], copiedRetouchScale);
     const source = selection.primary;
     if (!source) return;
     dialog = {
@@ -82,18 +83,19 @@
     store.metadataEdited();
   }
 
-  async function confirm(groups: CopyGroup[]) {
+  async function confirm(groups: CopyGroup[], retouchScale?: number) {
     if (!dialog) return 0;
     const { mode, source, targets } = dialog;
     if (mode === "sync") {
       if (offline) return 0;
       dialog = undefined;
-      await store.sync(source, targets, groups);
+      await store.sync(source, targets, groups, retouchScale);
       return 0;
     }
     try {
       const result = await store.copy(source, groups);
       lastGroups = result.groups;
+      copiedRetouchScale = result.groups.includes("retouch") ? retouchScale : undefined;
       if (!result.skippedMasks) {
         dialog = undefined;
         toasts.show({ messageKey: "common.batch.dialog.copied", severity: "info" });

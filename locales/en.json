@@ -911,21 +911,27 @@
       },
       "subject": {
         "label": "Select subject (AI)",
-        "tooltip_short": "One click selects the main person or object.",
-        "tooltip_long": "AI detects the main subject and builds a mask. When to use: Separate subject from background for individual edits. Typical values: Refine edges with Add/Subtract. Watch out: Crowds or messy hair can give edge errors.",
-        "guide_anchor": "05-mask-chinh-cuc-bo#cac-loai-mask"
+        "tooltip_short": "Selects the main person with AI; classic suggestion if no person.",
+        "tooltip_long": "Prioritises detecting the main person locally with AI; when no person is present, creates a local focus-and-contrast suggestion mask. When to use: Separate subject from background for individual edits. Typical values: Refine edges with Add/Subtract. Watch out: Non-person results are manual suggestions only.",
+        "guide_anchor": "05-mask-chinh-cuc-bo#mask-ai"
       },
       "sky": {
-        "label": "Select sky (AI)",
-        "tooltip_short": "One click selects the entire sky.",
-        "tooltip_long": "AI segments sky into a mask. When to use: Deepen sky, tame clipping, change sky colour. Typical values: Exposure −0.3 to −0.8; Saturation +10. Watch out: Check edges around trees and hair.",
-        "guide_anchor": "05-mask-chinh-cuc-bo#cac-loai-mask"
+        "label": "Select sky",
+        "tooltip_short": "Selects the sky locally using colour and edge analysis.",
+        "tooltip_long": "Uses a local classic colour, texture, and edge-aware algorithm to build a sky mask on your device without needing an AI model. When to use: Deepen sky, tame clipping, or shift sky colour. Typical values: Exposure −0.3 to −0.8; Saturation +10. Watch out: Night, fog, or dense foliage may need Add/Subtract cleanup.",
+        "guide_anchor": "05-mask-chinh-cuc-bo#mask-ai"
       },
       "background": {
         "label": "Select background (AI)",
-        "tooltip_short": "Selects everything except the subject.",
-        "tooltip_long": "Inverts the subject mask to pick the background. When to use: Darken/blur background to make the subject pop. Typical values: Exposure −0.3 to −0.7. Watch out: Strong edits cause halos around the subject.",
-        "guide_anchor": "05-mask-chinh-cuc-bo#cac-loai-mask"
+        "tooltip_short": "Inverts the subject mask; suggestion only when no person.",
+        "tooltip_long": "Inverts the subject mask to select the background; inherits the manual suggestion limit when no person is detected. When to use: Darken or soften the background to make the subject stand out. Typical values: Exposure −0.3 to −0.7. Watch out: Strong edits can create halos along the subject edge.",
+        "guide_anchor": "05-mask-chinh-cuc-bo#mask-ai"
+      },
+      "person_all": {
+        "label": "Select all people (AI)",
+        "tooltip_short": "Selects everyone in the photo into one mask.",
+        "tooltip_long": "AI segments every person in the photo into a single combined mask (requires the approved person segmenter). When to use: Balance exposure or tone across group, wedding, or graduation photos. Typical values: Exposure +0.2 to +0.5; refine edges with Add/Subtract. Watch out: Distant or turned-away people may need brush touch-ups.",
+        "guide_anchor": "05-mask-chinh-cuc-bo#mask-ai"
       },
       "person_skin": {
         "label": "Skin mask (AI)",
@@ -937,7 +943,61 @@
         "label": "Hair mask (AI)",
         "tooltip_short": "Selects hair separately to deepen, add shine or recolour.",
         "tooltip_long": "AI segments hair from the background. When to use: Dull hair, yellowish hair, add shine. Typical values: Exposure +0.2; Saturation −10. Watch out: Wispy hair may blend with background.",
-        "guide_anchor": "05-mask-chinh-cuc-bo#cac-loai-mask"
+        "guide_anchor": "05-mask-chinh-cuc-bo#mask-bo-phan-nguoi"
+      },
+      "person_face_skin": {
+        "label": "Face skin (AI)",
+        "tooltip_short": "Selects facial skin while excluding eyes, brows, lips and hair.",
+        "tooltip_long": "Isolates facial skin with automatic protection for eyes, eyebrows, lips and hair. When to use: Smooth or even out facial skin naturally. Typical values: Texture −15; Clarity −10. Watch out: Heavily covered faces may need brush touch-ups.",
+        "guide_anchor": "05-mask-chinh-cuc-bo#mask-bo-phan-nguoi"
+      },
+      "person_body_skin": {
+        "label": "Body skin (AI)",
+        "tooltip_short": "Selects neck, shoulder and arm skin to balance with the face.",
+        "tooltip_long": "Isolates body skin including neck, shoulders and arms. When to use: Match brightness and colour tone between neck/arms and the face. Typical values: Exposure ±0.2; Temperature ±5. Watch out: Unavailable in Basic mode.",
+        "guide_anchor": "05-mask-chinh-cuc-bo#mask-bo-phan-nguoi"
+      },
+      "person_eyes": {
+        "label": "Eyes (AI)",
+        "tooltip_short": "Selects both eyes to gently boost clarity and brightness.",
+        "tooltip_long": "Builds a mask for the eye openings from facial landmarks. When to use: Make eyes look brighter and clearer in portraits. Typical values: Clarity +10; Exposure +0.15. Watch out: Pushing too far makes sclera look unnatural.",
+        "guide_anchor": "05-mask-chinh-cuc-bo#mask-bo-phan-nguoi"
+      },
+      "person_iris": {
+        "label": "Iris (AI)",
+        "tooltip_short": "Selects the iris only to brighten and add depth to the gaze.",
+        "tooltip_long": "Isolates the iris inside the eye opening without spilling onto the sclera. When to use: Enhance catchlights and iris colour. Typical values: Exposure +0.2; Saturation +10. Watch out: Closed eyes or hair over the eye reduce accuracy.",
+        "guide_anchor": "05-mask-chinh-cuc-bo#mask-bo-phan-nguoi"
+      },
+      "person_brows": {
+        "label": "Eyebrows (AI)",
+        "tooltip_short": "Selects eyebrows separately to deepen or define them.",
+        "tooltip_long": "Builds a mask for both eyebrows from facial landmarks. When to use: Add gentle contrast to light eyebrows. Typical values: Shadows −15; Texture +10. Watch out: Sparse outer tails may need a soft brush addition.",
+        "guide_anchor": "05-mask-chinh-cuc-bo#mask-bo-phan-nguoi"
+      },
+      "person_lips": {
+        "label": "Lips (AI)",
+        "tooltip_short": "Selects lips with AI to adjust colour or shine separately.",
+        "tooltip_long": "Separates upper and lower lips along facial landmark contours. When to use: Enhance lip colour, reduce lip glare or shift lipstick tone. Typical values: Saturation +10; Highlights −15. Watch out: Refine edges with a soft Subtract brush; covered lips lose accuracy.",
+        "guide_anchor": "05-mask-chinh-cuc-bo#mask-bo-phan-nguoi"
+      },
+      "person_teeth": {
+        "label": "Teeth (AI)",
+        "tooltip_short": "Selects teeth inside the mouth to brighten and reduce yellow.",
+        "tooltip_long": "Detects teeth inside the mouth cavity without spilling onto lips or gums. When to use: Gently whiten teeth in smiling portraits. Typical values: Saturation −20; Exposure +0.15. Watch out: Closed mouths or barely visible teeth are skipped.",
+        "guide_anchor": "05-mask-chinh-cuc-bo#mask-bo-phan-nguoi"
+      },
+      "person_clothes": {
+        "label": "Clothes (AI)",
+        "tooltip_short": "Selects clothing to adjust colour and tone without shifting skin.",
+        "tooltip_long": "AI separates clothing from skin and background. When to use: Tone down bright garments or recover white fabric detail. Typical values: Highlights −25; Saturation ±15. Watch out: Available in Full mode only.",
+        "guide_anchor": "05-mask-chinh-cuc-bo#mask-bo-phan-nguoi"
+      },
+      "person_under_eye": {
+        "label": "Under-eye (AI)",
+        "tooltip_short": "Selects the under-eye area with a soft edge to ease shadows.",
+        "tooltip_long": "Creates a soft band beneath the lower eyelids scaled to eye distance. When to use: Gently soften dark circles and under-eye shadows. Typical values: Shadows +15; Texture −10. Watch out: Over-lifting flattens natural lower-lid contour.",
+        "guide_anchor": "05-mask-chinh-cuc-bo#mask-bo-phan-nguoi"
       },
       "range_luma": {
         "label": "Luminance range mask",
@@ -1810,13 +1870,13 @@
       "face_width": {
         "label": "Face width",
         "tooltip_short": "Narrow or widen the face.",
-        "tooltip_long": "Contracts or expands cheeks using landmarks. When to use: Faces looking wide from camera angle. Typical values: −10 to −20. Watch out: Avoid excess; it warps background and ears.",
+        "tooltip_long": "Narrows or widens the cheeks; ±100 is the absolute ceiling. When to use: Face looking wide from the camera angle. Typical values: −10 to −30. Watch out: Warps background and ears.",
         "guide_anchor": "07-tao-dang-khuon-mat-va-co-the#liquify-mat"
       },
       "jaw_vline": {
         "label": "V-line jaw",
         "tooltip_short": "Slims the jawline into a V shape.",
-        "tooltip_long": "Pulls both sides of the jaw inward. When to use: Rounded or heavy jaw. Typical values: Amount 10–25. Watch out: Overly pointed jaw looks unnatural.",
+        "tooltip_long": "Pulls the jaw sides inward; ±100 is the absolute ceiling (jaw 10 %). When to use: Jaw rounded by the camera angle. Typical values: +10 to +30. Watch out: A pointed jaw looks unnatural.",
         "guide_anchor": "07-tao-dang-khuon-mat-va-co-the#liquify-mat"
       },
       "chin": {
@@ -1840,7 +1900,7 @@
       "eye_size": {
         "label": "Eye size",
         "tooltip_short": "Slightly enlarges the eyes.",
-        "tooltip_long": "Magnifies the eye region using landmarks. When to use: Small or narrow eyes. Typical values: +5 to +15. Watch out: Above 20 looks doll-like and distorts lashes.",
+        "tooltip_long": "Enlarges or shrinks the eye region. +100 = +15 %. When to use: Small or narrow eyes. Typical values: +20 to +35 (about +3–5 %). Watch out: Yellow warning from 5 %, red from 12 %.",
         "guide_anchor": "07-tao-dang-khuon-mat-va-co-the#liquify-mat"
       },
       "eye_distance": {
@@ -1871,6 +1931,48 @@
         "label": "Push brush (manual Liquify)",
         "tooltip_short": "Drag or push any area by hand. Key: L",
         "tooltip_long": "Pushes pixels along your drag direction. When to use: Reshape hair, fabric, outlines. Typical values: Large brush, pressure 20–40. Watch out: Warps straight lines such as door frames.",
+        "guide_anchor": "07-tao-dang-khuon-mat-va-co-the#liquify-mat"
+      },
+      "pucker_brush": {
+        "label": "Pucker brush",
+        "tooltip_short": "Pulls the area under the brush inward.",
+        "tooltip_long": "Draws pixels toward the brush centre. When to use: Tighten a small detail. Typical values: Pressure 10–30. Watch out: Straight lines near the brush bend.",
+        "guide_anchor": "07-tao-dang-khuon-mat-va-co-the#liquify-mat"
+      },
+      "bloat_brush": {
+        "label": "Bloat brush",
+        "tooltip_short": "Expands the area under the brush.",
+        "tooltip_long": "Pushes pixels away from the brush centre. When to use: Slightly enlarge a detail. Typical values: Pressure 10–30. Watch out: Too much smears detail and background.",
+        "guide_anchor": "07-tao-dang-khuon-mat-va-co-the#liquify-mat"
+      },
+      "reconstruct_brush": {
+        "label": "Reconstruct brush",
+        "tooltip_short": "Restores brushed areas toward the original.",
+        "tooltip_long": "Gradually removes manual brush displacement. When to use: Fix an overdone area. Typical values: Pressure 30–70. Watch out: Face sliders are not undone by it.",
+        "guide_anchor": "07-tao-dang-khuon-mat-va-co-the#liquify-mat"
+      },
+      "brush_size": {
+        "label": "Brush size",
+        "tooltip_short": "Liquify brush radius. Keys: [ ]",
+        "tooltip_long": "Brush radius as a percentage of the long edge. When to use: Match the area to fix. Typical values: 3 to 10. Watch out: Tiny brushes leave ripples.",
+        "guide_anchor": "07-tao-dang-khuon-mat-va-co-the#liquify-mat"
+      },
+      "brush_pressure": {
+        "label": "Brush pressure",
+        "tooltip_short": "Strength of each brush dab.",
+        "tooltip_long": "How far each dab moves pixels. When to use: Lower it for fine work. Typical values: 20 to 40. Watch out: High pressure is hard to control.",
+        "guide_anchor": "07-tao-dang-khuon-mat-va-co-the#liquify-mat"
+      },
+      "protect_lines": {
+        "label": "Protect straight lines",
+        "tooltip_short": "Limits bending of background lines.",
+        "tooltip_long": "Reduces warping near straight background lines. When to use: Door frames, poles, tiles. Typical values: On. Watch out: Edits near those lines get weaker.",
+        "guide_anchor": "07-tao-dang-khuon-mat-va-co-the#liquify-mat"
+      },
+      "reset_face": {
+        "label": "Reset face",
+        "tooltip_short": "Sets every face shape slider to 0.",
+        "tooltip_long": "Returns the nine sliders of the selected face to 0. When to use: Start over. Typical values: One click. Watch out: Manual brush strokes stay.",
         "guide_anchor": "07-tao-dang-khuon-mat-va-co-the#liquify-mat"
       }
     },
@@ -2036,6 +2138,14 @@
     }
   },
   "effects": {
+    "panel": {
+      "main": {
+        "label": "Effects",
+        "tooltip_short": "Adjust film grain, vignette, glow and halation.",
+        "tooltip_long": "Adjust film grain, post-crop vignette, glow and halation. Set Amount to 0 to disable an effect.",
+        "guide_anchor": "08-hieu-ung-anh-sang-film#hieu-ung"
+      }
+    },
     "grain": {
       "amount": {
         "label": "Film grain – Amount",
@@ -2917,6 +3027,20 @@
         "tooltip_short": "Copy compatible masks.",
         "tooltip_long": "Brush masks and face-linked masks are skipped. AI masks are recalculated on each target.",
         "guide_anchor": "10-xu-ly-hang-loat-va-xuat-anh#hang-loat"
+      },
+      "retouch": {
+        "label": "Retouch",
+        "tooltip_short": "Copy skin smoothing, blemish, skin tone, eyes and teeth (excludes lip color).",
+        "tooltip_long": "Copies face-linked retouch layers from the primary face, scales them by Amount, and limits them by each destination photo’s context. Lip color, manual layers, and source blemish coordinates are never copied.",
+        "guide_anchor": "10-xu-ly-hang-loat-va-xuat-anh#hang-loat"
+      }
+    },
+    "retouch": {
+      "amount_scale": {
+        "label": "Retouch amount",
+        "tooltip_short": "Scale retouch layer strengths from 0–150% before context limiting.",
+        "tooltip_long": "Applies one multiplier to copied retouch strengths for the whole batch. Scaled values still pass through each destination photo’s context guardrails.",
+        "guide_anchor": "10-xu-ly-hang-loat-va-xuat-anh#hang-loat"
       }
     },
     "sync": {
@@ -3201,6 +3325,12 @@
     }
   },
   "common": {
+    "effects": {
+      "glow_mode": {
+        "bloom": "Bloom",
+        "orton": "Orton"
+      }
+    },
     "features": {
       "auto_layer": "Automatic layer {index}",
       "manual_layer": "Manual layer {index}",
@@ -3297,7 +3427,8 @@
         "skipped_masks": "{count, plural, one {Settings copied. Skipped # brush or face-linked mask.} other {Settings copied. Skipped # brush or face-linked masks.}}",
         "copied": "Settings copied.",
         "match_title": "Match exposure/WB…",
-        "match_targets": "{count, plural, one {Match # image to the reference} other {Match # images to the reference}}"
+        "match_targets": "{count, plural, one {Match # image to the reference} other {Match # images to the reference}}",
+        "retouch_scope": "Retouch sync excludes lip color and manual layers; values are limited by each destination photo’s context."
       },
       "report": {
         "title": "Batch results",
@@ -3316,6 +3447,8 @@
         "orientation_mismatch": "Orientation differs from the primary image",
         "too_many_masks": "Mask limit exceeded",
         "no_face": "No eligible face",
+        "face_analysis_unavailable": "Face analysis is unavailable",
+        "blemish_unsupported": "Automatic blemish detection is not yet supported on target images",
         "ambiguous_face": "Multiple faces",
         "clipped": "Clipped highlights or shadows",
         "extreme": "Settings exceed the allowed range",
@@ -4459,12 +4592,32 @@
       "guard_restore_texture": "Restore texture",
       "guard_reduce_to_limit": "Reduce to limit",
       "guard_protect_lines": "Protect lines",
-      "guard_apply_full": "Apply full amount"
+      "guard_apply_full": "Apply full amount",
+      "liquify_face": "Face shape",
+      "liquify_manual": "Liquify brush",
+      "liquify_reset": "Reset face shape"
     },
     "mask": {
       "stroke_budget_warn": "Brush stroke data is near the limit (1.5/2 MiB). Use Merge strokes to free space.",
       "ai_pending": "Generating AI mask…",
-      "ai_unavailable": "AI masks are currently unavailable on this device."
+      "ai_unavailable": "AI masks are currently unavailable on this device.",
+      "ai_capability_full": "Full mode: all person and face part mask classes are available.",
+      "ai_capability_reduced": "Reduced mode: hair and clothes separation is not available in this version. Skin masks use facial skin colour.",
+      "ai_capability_basic": "Basic mode: face skin and facial parts only; body skin, hair and clothes are unavailable.",
+      "ai_capability_none": "Unavailable: no parsing model is available and no face was detected.",
+      "person_parts_title": "Person parts (AI)",
+      "group_skin_body": "Skin & body",
+      "group_eyes": "Eyes",
+      "group_lips": "Lips",
+      "ai_generate": "Create selected mask",
+      "ai_class_unavailable": "Unavailable in the current mode.",
+      "ai_capability_guide": "About capability modes",
+      "ai_low_confidence_guide": "How to refine masks",
+      "ai_low_confidence": "Low confidence — inspect the mask and refine with Add/Subtract.",
+      "ai_suggestion": "Suggestion",
+      "ai_regenerated": "AI mask was regenerated with the updated algorithm version; manual edits were preserved.",
+      "sky_none": "No sky detected in this photo. Use a Linear gradient or Brush mask to select manually.",
+      "subject_none": "No clear subject found in this photo. Use a Brush or Radial mask to select manually."
     },
     "library_filter": {
       "any": "All",
@@ -4676,6 +4829,25 @@
         "mouth": "Mouth",
         "face": "Face"
       }
+    },
+    "liquify": {
+      "title": "Face shape",
+      "effective": "{value}, effective {effective}",
+      "ceiling": "Suggested ceiling: {value}",
+      "reset_value": "Reset {name}",
+      "overlay_on": "Showing post-warp control points and ellipse.",
+      "limited_identity": "Limited to keep the person recognisable.",
+      "limited_fold": "Limited to avoid folding the image.",
+      "confirm_apply_title": "Apply face shape changes?",
+      "confirm_apply_body": "Photos: {images}. Faces: {faces}. Highest level: {level}/100.",
+      "confirm_apply_yes": "Apply",
+      "confirm_apply_no": "Cancel",
+      "info_face_profile": "Face is turned too far to reshape.",
+      "info_face_too_small": "Face is too small to reshape.",
+      "info_face_cut_by_frame": "Face is cut off by the frame.",
+      "info_no_landmarks": "No face landmarks available.",
+      "info_unbound": "A face shape layer matches no face, so it is not applied.",
+      "manual_size_warn": "Manual brush data is nearly full."
     }
   }
 }

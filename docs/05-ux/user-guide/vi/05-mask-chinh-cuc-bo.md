@@ -19,11 +19,52 @@ keywords: [mask, chủ thể, bầu trời, gradient, cọ, luminosity]
 Mỗi mask có **Độ mềm**, **Mật độ**, nút **Thêm/Trừ**, **Đảo ngược** (Ctrl+I).
 
 ## Mask AI nhanh {#mask-ai}
-1. Bấm **Mask > Chọn chủ thể**. Chờ 1–2 giây.
-2. Nếu thiếu/thừa, dùng **Thêm** (cọ) hoặc **Trừ** (giữ Alt).
+LiteRAW hỗ trợ bốn nút tạo mask nhanh ngay trên máy (không gửi ảnh ra mạng):
+- **Chọn chủ thể (AI):** ưu tiên tách người chính bằng mô hình AI; nếu ảnh không có người, dùng thuật toán độ nét/tương phản cổ điển và gắn nhãn **Gợi ý** (chỉ áp khi bạn chủ động bấm).
+- **Chọn bầu trời:** dùng thuật toán cổ điển cục bộ theo biên trời, màu Oklab và kết cấu, hoạt động ngay cả khi mô hình tách người chưa khả dụng.
+- **Chọn nền (AI):** đảo mask chủ thể để chỉnh phần nền; kế thừa nhãn **Gợi ý** khi ảnh không có người.
+- **Chọn mọi người (AI):** tách toàn bộ người trong ảnh vào một mask chung (chỉ mở khi mô hình tách người đã qua duyệt khả dụng).
+
+1. Bấm nút mask mong muốn trong panel **Mask** và chờ trạng thái hoàn tất.
+2. Nếu thiếu hoặc thừa vùng chọn, dùng **Thêm** (cọ) hoặc **Trừ** (giữ Alt) để tinh chỉnh mép.
 3. Chỉnh các thanh (Phơi sáng, Kết cấu...) chỉ ảnh hưởng vùng mask. Bấm `O` để xem lớp phủ đỏ.
-4. Muốn chỉnh nền: bấm **Đảo ngược** hoặc **Chọn nền (AI)**.
-**Lưu ý:** tóc rối, ảnh đông người có thể sai mép; kiểm tra ở 100%.
+**Lưu ý:** cảnh đêm, sương mù, tán cây dày, tóc rối hoặc ảnh đông người có thể cần tinh chỉnh thêm ở 100%.
+
+## Vòng đời và tạo lại mask AI {#mask-ai-tao-lai}
+- File sidecar `.literaw.json` chỉ lưu tham chiếu mask AI (không lưu ảnh mask lớn); dữ liệu mask được đệm cục bộ trên máy.
+- Khi mở lại ảnh mà bộ đệm trống hoặc phiên bản thuật toán/mô hình đã cập nhật, ứng dụng tự tính lại ở nền và **giữ nguyên** mọi nét cọ, tinh chỉnh biên và thanh kéo của bạn; thông báo cập nhật chỉ hiện một lần.
+- Nếu bạn hủy khi đang tạo mask mới, không có mask rỗng nào được ghi vào ảnh hay Lịch sử. Nếu mô hình tách người chưa khả dụng, **Chọn bầu trời** vẫn hoạt động bình thường.
+
+## Mask bộ phận người {#mask-bo-phan-nguoi}
+Trên ảnh chân dung, AI tách riêng từng bộ phận để chỉnh cục bộ mà không ảnh hưởng các vùng lân cận (ví dụ làm mịn da mặt nhưng luôn bảo vệ mắt, lông mày, môi và tóc):
+
+| Lớp | Dùng khi | Cấp hỗ trợ |
+|---|---|---|
+| Da mặt (`face_skin`) | Làm mịn, đều màu da mặt (tự trừ mắt/mày/môi/tóc) | Đầy đủ, Rút gọn, Cơ bản |
+| Da thân (`body_skin`) | Đồng đều màu da cổ, vai, tay với da mặt | Đầy đủ, Rút gọn |
+| Toàn bộ da (`skin_all`) | Chỉnh chung da mặt và da thân | Đầy đủ, Rút gọn, Cơ bản |
+| Tóc (`hair`) | Tăng độ bóng, làm đậm hoặc khử ánh vàng trên tóc | Đầy đủ |
+| Quần áo (`clothes`) | Đổi độ sáng/bão hòa trang phục mà không lệch màu da | Đầy đủ |
+| Mắt (`eyes`) & Mống mắt (`iris`) | Tăng sắc nét mắt, làm trong mống mắt | Đầy đủ, Rút gọn, Cơ bản |
+| Lông mày (`brows`) | Làm đậm hoặc gọn nét lông mày | Đầy đủ, Rút gọn, Cơ bản |
+| Môi (`lips`) & Răng (`teeth`) | Tô màu môi, giảm bóng môi hoặc làm trắng răng nhẹ | Đầy đủ, Rút gọn, Cơ bản |
+| Vùng dưới mắt (`under_eye`) | Giảm quầng thâm nhẹ nhàng với biên chuyển mềm | Đầy đủ, Rút gọn, Cơ bản |
+
+> **Ví dụ ảnh tổng hợp:** Với ảnh chân dung thử nghiệm, chọn **Da mặt** để giảm Kết cấu −12 mà mắt và môi vẫn giữ nguyên độ nét; sau đó tạo mask **Môi** riêng để tăng Bão hòa +8.
+
+## Khi mask chưa chính xác {#khi-mask-chua-chinh-xac}
+Khi khuôn mặt bị che một phần (tay, khẩu trang, kính dày), nghiêng mạnh hoặc chụp trong điều kiện thiếu sáng, ứng dụng gắn nhãn **Độ tin cậy thấp** cho lớp mask liên quan:
+- Các thao tác tự động sẽ **không tự áp dụng** lên lớp có độ tin cậy thấp để tránh lem sang vùng khác.
+- Bấm `O` để bật lớp phủ kiểm tra biên ở 100%, rồi dùng **Thêm** (cọ) hoặc **Trừ** (cọ mềm) để tinh chỉnh lại mép trước khi kéo thanh chỉnh sửa.
+
+## Chế độ cơ bản & cấp năng lực AI {#che-do-co-ban}
+Số lớp mask bộ phận người khả dụng phụ thuộc vào các mô hình AI đã được cài đặt và cấp phép trên máy:
+- **Đầy đủ:** có đủ tất cả lớp bộ phận người, bao gồm Tóc và Quần áo.
+- **Rút gọn:** có Da mặt, Da thân, Toàn bộ da và các bộ phận khuôn mặt; **chưa tách được Tóc và Quần áo** (hiển thị trạng thái bị tắt kèm lý do).
+- **Cơ bản:** dùng mốc khuôn mặt kết hợp mô hình màu da lấy mẫu trực tiếp từ chính khuôn mặt; chỉ hỗ trợ Da mặt và bộ phận khuôn mặt, chưa có Da thân, Tóc và Quần áo.
+- **Chưa khả dụng:** không có mô hình phân tách và không phát hiện được khuôn mặt.
+
+Xem thêm cách hoạt động ngoại tuyến và danh sách mô hình tại [Mô hình AI](13-ai-va-quyen-rieng-tu.md#mo-hinh-ai).
 
 ## Công thức mask {#cong-thuc-mask}
 Một mask gồm thành phần gốc và tối đa 15 thành phần kết hợp theo thứ tự từ trên xuống:

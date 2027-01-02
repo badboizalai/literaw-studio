@@ -149,6 +149,8 @@ jobs:
         with: { name: guide-coverage, path: "build/guide-coverage.*", if-no-files-found: error }
       - run: pnpm exec playwright install --with-deps chromium
       - run: pnpm e2e             # help E2E (T-U05-12)
+      # TC-PERF-SHELL-004: same test and limit as nightly; its web server does the build.
+      - run: pnpm exec playwright test -c tools/bench/shell/playwright.config.ts shell/perf.spec.ts -g "gzip budget"
 
   deny:
     needs: changes

@@ -96,7 +96,7 @@ flowchart LR
 - **Routing:** model=haiku · effort=medium · agent=test-writer (Imaging duyệt golden)
 - **Test trước:** TC-GOLD-FX-007, TC-PERF-FX-001, TC-PERF-FX-002 — kiểm ΔE00/SSIM, thống kê GPU và đường tương tác app.
 - **DoD:** Báo đúng kết quả và cấu hình máy, không đánh dấu đạt nếu chưa đo, golden cần PR riêng.
-- **Trạng thái:** Todo
+- **Trạng thái:** Partial (PR #780) — Có bộ đo; g7/orton chưa đạt; còn đối chiếu ba adapter, đo Windows và PR golden riêng.
 
 ## T-L03-09 — Thư viện texture leak thủ tục
 - **Phạm vi:** Hoãn sau v1. Chỉ lập lại kế hoạch khi FR-115 được xếp lịch.
@@ -128,7 +128,7 @@ flowchart LR
 - **Routing:** model=sonnet · effort=medium · agent=implementer-ui
 - **Test trước:** TC-E2E-FX-002, TC-UNIT-FX-012 — lá i18n đúng loại, reset, phím, label, đổi ngôn ngữ và anchor guide trên phiên ảnh thật.
 - **DoD:** i18n và axe đạt, NVDA đọc được trên Windows, guide vi/en khớp và panel có đường đi từ canvas.
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #768)
 
 ## T-L03-12 — Duyệt thẩm mỹ và verification
 - **Refs:** spec §9 Q1, Q3, Q7, AC-L03-02…AC-L03-06, AC-L03-10, AC-L03-11

@@ -136,7 +136,7 @@ flowchart LR
   - [ ] `pnpm check`, `pnpm test`, `pnpm e2e` (phần liên quan trên CI), `pnpm i18n:check` xanh
   - [ ] Không chuỗi hardcode; ngân sách JS shell ban đầu giữ ≤ 250 KB gzip (nạp panel lười nếu cần)
   - [ ] RTM + verification.md cập nhật
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #778) — còn mở: hộp thoại xác nhận chưa có nơi gọi, trần ngữ cảnh mới có ở mắt, số đo liquify chờ T-R05-12 (verification.md §4)
 
 ## T-R05-10 — Golden (trần, đường nền, warp, tile) + bias Monk
 - **Refs:** REQ-R05-04, REQ-R05-13, REQ-R05-19, REQ-R05-20, REQ-R05-24
