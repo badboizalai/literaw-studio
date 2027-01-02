@@ -98,7 +98,7 @@ Ngoài spec: T-L01-01 → 02; T-L01-03, T-L03-01 → 04; T-L01-06, T-F04-06 → 
 - **Test trước:** TC-GOLD-XMP-001
 - **DoD:**
   - [x] Test chạy/skip đúng; không commit bản tham chiếu
-- **Trạng thái:** Done
+- **Trạng thái:** Done (PR #790)
 
 ## T-L02-08 — Perf lô 100 tệp + UI không chặn
 - **Refs:** REQ-L02-23, AC-L02-12
