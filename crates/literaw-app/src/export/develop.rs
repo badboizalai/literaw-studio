@@ -57,6 +57,7 @@ use crate::ipc::version::SessionRegistry;
 use crate::session::lens_db::LensDbHandle;
 use crate::session::open::{auto_tca, cfa_of, lens_query, raw_error};
 use crate::session::recover::export_with_recovery;
+use crate::session::scene_masks::{SceneSegState, scene_digests};
 
 /// Mounts [`ExportRunner`] with the real renderer. Needs the settings and the lens database.
 pub fn mount_export<R: Runtime>(app: &AppHandle<R>) {
@@ -79,6 +80,9 @@ pub fn mount_export<R: Runtime>(app: &AppHandle<R>) {
                 .is_some_and(|s| s.briefs().iter().any(|b| b.image_id == image_id))
         }),
         gpu: Mutex::default(),
+        scene_masks: app
+            .try_state::<Arc<SceneSegState>>()
+            .map(|s| Arc::clone(&s)),
     })));
 }
 
@@ -93,6 +97,7 @@ struct DevelopRenderer {
     has_session: Box<dyn Fn(&str) -> bool + Send + Sync>,
     /// Opened by the first export, with the `settings.gpu` it was opened for.
     gpu: Mutex<Option<(SelftestConfig, Arc<Gpu>)>>,
+    scene_masks: Option<Arc<SceneSegState>>,
 }
 
 struct Gpu {
@@ -304,6 +309,14 @@ impl ExportRenderer for DevelopRenderer {
             executor.set_feature_analysis((*retouch.analysis).clone());
             executor.set_face_set(Arc::clone(&retouch.faces));
         }
+        if DevelopExecutor::needs_ai_masks(params) {
+            if let Some(service) = &self.scene_masks {
+                executor.set_scene_masks(service.render_masks(&scene_digests(params)));
+            }
+            if executor.missing_ai_masks(params) {
+                return Err(unsupported(image, "/masks"));
+            }
+        }
         let executor = Arc::new(executor);
         let mut source = executor
             .tile_source(
@@ -469,8 +482,6 @@ fn unsupported_edit(p: &DevelopParams, has_retouch_analysis: bool) -> Option<&'s
     [
         // Classic Remove stays locked by default (CHG-0076, `engine_unavailable`).
         ("/heal/ops", DevelopExecutor::heal_engine_unavailable(p)),
-        // No AI plane reaches the export yet, and dropping the mask would go unnoticed.
-        ("/masks", DevelopExecutor::needs_ai_masks(p)),
         (
             "/retouch",
             DevelopExecutor::has_unsupported_retouch(p, has_retouch_analysis),
@@ -558,7 +569,8 @@ mod tests {
 
         let mut masked = DevelopParams::default();
         masked.masks.push(json!({}));
-        assert_eq!(unsupported_edit(&masked, false), Some("/masks"));
+        // Refused by `render` when the plane is missing, no longer by path.
+        assert!(DevelopExecutor::needs_ai_masks(&masked));
 
         let mut skin = DevelopParams::default();
         skin.retouch.layers.push(json!({

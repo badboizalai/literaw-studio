@@ -136,6 +136,12 @@ impl ModelRegistry {
         }
     }
 
+    /// GPU configurations excluded by the active model lock.
+    #[must_use]
+    pub fn blocklist(&self) -> Vec<crate::runtime::BlocklistRule> {
+        self.active().lock.blocklist.clone()
+    }
+
     /// All models of the active lock. Does not hash files.
     #[must_use]
     pub fn list(&self) -> Vec<ModelStatus> {

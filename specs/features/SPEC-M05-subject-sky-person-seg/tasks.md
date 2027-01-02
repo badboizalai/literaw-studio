@@ -70,8 +70,8 @@ Routing SDD §7.2. **DoD chung:** test trước với TC-ID, fmt/clippy `-D warn
 - **Routing:** model=sonnet · effort=medium · agent=implementer-rust
 - **Test trước:** TC-INT-SEG-004 (trả job ≤ 20 ms, cache hit ≤ 50 ms; đúng một terminal; hủy/lỗi không ghi mask mới; nền pending không áp toàn ảnh; IPC M04 và sidecar P13 hợp lệ), TC-INT-AI-010 (đổi version → miss)
 - **DoD:**
-  - [ ] Code + test xanh · [ ] bindings diff = 0 · [ ] RTM + verification
-- **Trạng thái:** Todo
+  - [x] Code + test xanh · [x] bindings diff = 0 · [x] RTM + verification
+- **Trạng thái:** Done (PR #754)
 
 ## T-M05-07 — UI nút Chọn chủ thể/trời/nền/mọi người + trạng thái + i18n/tooltip/guide
 - **Refs:** REQ-M05-17, REQ-M05-13, AC-M05-12
