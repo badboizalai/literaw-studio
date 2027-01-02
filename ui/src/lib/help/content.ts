@@ -1,5 +1,6 @@
 // Tooltip content of one tool-leaf in the current locale (SPEC-U05 plan §2).
 import { locale, t, tTool } from "../i18n";
+import { loadLongMessages, longMessagesReady } from "../i18n/adapter.paraglide";
 import type { ToolKey } from "../i18n/keys.gen";
 import type { ShortcutSpec } from "../shell/registry/shortcuts";
 import { parseLong, type LongSections } from "./parseLong";
@@ -19,18 +20,21 @@ export function getHelpEntry(key: ToolKey): HelpEntry {
   const id = `${locale.current}:${key}`;
   let entry = memo.get(id);
   if (!entry) {
+    // Until the long strings arrive the entry has no long text and is not memoized.
+    const ready = longMessagesReady();
+    if (!ready) void loadLongMessages().catch(console.warn);
     entry = {
       key,
       label: tTool(key, "label"),
       short: tTool(key, "tooltip_short"),
-      long: parseLong(tTool(key, "tooltip_long"), {
+      long: parseLong(ready ? tTool(key, "tooltip_long") : "", {
         when: t("common.tooltip.when"),
         typical: t("common.tooltip.typical"),
         pitfall: t("common.tooltip.pitfall"),
       }),
       guideAnchor: tTool(key, "guide_anchor"),
     };
-    memo.set(id, entry);
+    if (ready) memo.set(id, entry);
   }
   return entry;
 }

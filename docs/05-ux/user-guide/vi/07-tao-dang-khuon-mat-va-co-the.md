@@ -17,11 +17,13 @@ keywords: [liquify, mắt, răng, môi, v-line, eo, chân dài]
 Trần tự nhiên giới hạn độ sáng và giữ sắc màu của lòng trắng và răng ngay cả khi thanh đặt ở mức 100. Khi xem ví dụ trên ảnh tổng hợp, hãy để ý lòng trắng sáng lấn át mống mắt như “mắt đèn pin”, hoặc răng trắng đều như sứ và mất sắc ngà. Nếu thấy các dấu hiệu này, giảm độ đậm lớp rồi so sánh lại.
 
 ## Liquify mặt {#liquify-mat}
-1. Mở **Retouch > Dáng mặt**. App hiện các điểm mốc khuôn mặt.
-2. Các thanh: **Độ rộng mặt**, **Hàm V-line**, **Cằm**, **Độ rộng mũi**, **Độ dài mũi**, **Kích thước mắt**, **Khoảng cách mắt**, **Kích thước miệng**, **Nâng khóe miệng**, **Trán**.
-3. Giá trị gợi ý: Mặt −10, V-line 10–25, Mũi −10, Mắt +5–15.
-4. **Cọ đẩy** (`L`) để chỉnh tay (tóc, vải).
-5. Kiểm tra nền xung quanh (cột, khung cửa) không bị cong.
+1. Trong **Retouch**, chọn **Phân tích khuôn mặt** rồi chọn người cần chỉnh. Mục **Dáng mặt** áp cho khuôn mặt đang chọn; app không tự đổi khuôn mặt.
+2. Có 9 thanh: **Độ rộng mặt**, **Hàm V-line**, **Cằm**, **Độ rộng mũi**, **Độ dài mũi**, **Kích thước mắt**, **Khoảng cách mắt**, **Kích thước miệng**, **Nâng khóe miệng**. ±100 là trần tuyệt đối của từng bộ phận (ví dụ mắt ±15 %). Nút ↺ đặt lại một thanh; **Đặt lại khuôn mặt** đặt lại tất cả.
+3. Thanh **Kích thước mắt** dừng ở 33 (≈ 5 %); thả ra rồi kéo tiếp nếu muốn vượt.
+4. Nhãn **Đã giới hạn** nghĩa là app giảm hiệu lực để giữ nét nhận diện hoặc tránh gập ảnh; giá trị đã lưu không đổi.
+5. **Giữ đường thẳng** hạn chế làm cong khung cửa, cột ở nền. Vẫn nên kiểm tra nền.
+6. Liquify tay: **Cọ đẩy** (`L`), **Cọ co**, **Cọ phồng**, **Cọ khôi phục**; đổi cỡ bằng `[` `]`. Mỗi nét là một bước hoàn tác.
+7. `Shift+L` hiện điểm điều khiển và elip sau biến dạng.
 Cảnh báo "Chỉnh dáng khá mạnh" hiện khi bạn vượt ngưỡng; hãy so sánh với ảnh gốc.
 
 ## Dáng người {#dang-nguoi}

@@ -98,9 +98,9 @@ flowchart LR
 - **Routing:** model=sonnet · effort=medium · agent=implementer-rust
 - **Test trước:** TC-INT-BLM-002 (lưu, mở lại, dò lại), TC-INT-BLM-003, TC-INT-BLM-004 (gồm kết quả dò cũ, hủy và giới hạn đối số), TC-INT-BLM-005, TC-INT-BLM-006 (0 byte mạng, log sạch)
 - **DoD:**
-  - [ ] Code + test xanh; bindings khớp; capability-audit xanh
-  - [ ] RTM + verification.md cập nhật
-- **Trạng thái:** Todo
+  - [x] Code + test xanh; bindings khớp; capability-audit xanh
+  - [x] RTM + verification.md cập nhật
+- **Trạng thái:** Done (PR #775)
 
 ## T-R02-08 — UI duyệt đề xuất (overlay, danh sách, phím), quầng thâm + i18n + tooltip
 - **Refs:** REQ-R02-08, REQ-R02-14, REQ-R02-24, AC-R02-04, AC-R02-14, spec §6.2

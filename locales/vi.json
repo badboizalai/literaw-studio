@@ -943,7 +943,61 @@
         "label": "Mask tóc (AI)",
         "tooltip_short": "Chọn riêng tóc để làm đậm, bóng hoặc đổi màu.",
         "tooltip_long": "AI tách tóc khỏi nền. Khi nào dùng: Tóc mờ, tóc ngả vàng, thêm độ bóng. Giá trị thường dùng: Sáng +0.2; Bão hòa −10. Lưu ý: Tóc rối có thể lẫn nền.",
-        "guide_anchor": "05-mask-chinh-cuc-bo#cac-loai-mask"
+        "guide_anchor": "05-mask-chinh-cuc-bo#mask-bo-phan-nguoi"
+      },
+      "person_face_skin": {
+        "label": "Da mặt (AI)",
+        "tooltip_short": "Chọn riêng da mặt, tự động loại trừ mắt, mày, môi và tóc.",
+        "tooltip_long": "Tách vùng da khuôn mặt với biên bảo vệ mắt, lông mày, môi và tóc. Khi nào dùng: Làm mịn hoặc đều màu da mặt tự nhiên. Giá trị thường dùng: Kết cấu −15; Độ rõ −10. Lưu ý: Vùng mặt bị che mạnh có thể cần tinh chỉnh thêm bằng cọ.",
+        "guide_anchor": "05-mask-chinh-cuc-bo#mask-bo-phan-nguoi"
+      },
+      "person_body_skin": {
+        "label": "Da thân (AI)",
+        "tooltip_short": "Chọn da cổ, vai và tay để cân bằng tông màu với da mặt.",
+        "tooltip_long": "Tách vùng da cơ thể gồm cổ, vai và cánh tay. Khi nào dùng: Đồng nhất độ sáng và sắc độ giữa cổ/tay với khuôn mặt. Giá trị thường dùng: Phơi sáng ±0.2; Nhiệt độ màu ±5. Lưu ý: Không khả dụng ở chế độ Cơ bản.",
+        "guide_anchor": "05-mask-chinh-cuc-bo#mask-bo-phan-nguoi"
+      },
+      "person_eyes": {
+        "label": "Mắt (AI)",
+        "tooltip_short": "Chọn hai mắt để tăng độ trong và sắc nét nhẹ.",
+        "tooltip_long": "Tạo mask cho vùng khe mắt từ mốc khuôn mặt. Khi nào dùng: Làm mắt sáng và có hồn hơn trong ảnh chân dung. Giá trị thường dùng: Độ rõ +10; Phơi sáng +0.15. Lưu ý: Chỉnh quá mạnh làm lòng trắng mất tự nhiên.",
+        "guide_anchor": "05-mask-chinh-cuc-bo#mask-bo-phan-nguoi"
+      },
+      "person_iris": {
+        "label": "Mống mắt (AI)",
+        "tooltip_short": "Chọn riêng mống mắt để tăng độ sáng và chiều sâu ánh nhìn.",
+        "tooltip_long": "Tách vùng mống mắt nằm trong khe mắt mà không lan sang lòng trắng. Khi nào dùng: Làm rõ ánh sáng và màu mắt. Giá trị thường dùng: Phơi sáng +0.2; Bão hòa +10. Lưu ý: Mắt nhắm hoặc bị tóc che có thể giảm độ chính xác.",
+        "guide_anchor": "05-mask-chinh-cuc-bo#mask-bo-phan-nguoi"
+      },
+      "person_brows": {
+        "label": "Lông mày (AI)",
+        "tooltip_short": "Chọn riêng lông mày để làm đậm hoặc giữ độ nét.",
+        "tooltip_long": "Tạo mask cho hai cung lông mày từ mốc khuôn mặt. Khi nào dùng: Tăng tương phản cho lông mày nhạt màu. Giá trị thường dùng: Vùng tối −15; Kết cấu +10. Lưu ý: Đuôi mày thưa có thể cần vẽ thêm bằng cọ mềm.",
+        "guide_anchor": "05-mask-chinh-cuc-bo#mask-bo-phan-nguoi"
+      },
+      "person_lips": {
+        "label": "Môi (AI)",
+        "tooltip_short": "Chọn môi bằng AI để tô màu hoặc chỉnh riêng.",
+        "tooltip_long": "Tách môi trên và môi dưới theo đường viền mốc khuôn mặt. Khi nào dùng: Tô màu môi, giảm bóng môi hoặc chỉnh sắc độ son. Giá trị thường dùng: Bão hòa +10; Vùng sáng −15. Lưu ý: Tinh viền bằng Trừ với cọ mềm; môi bị tay che không chính xác.",
+        "guide_anchor": "05-mask-chinh-cuc-bo#mask-bo-phan-nguoi"
+      },
+      "person_teeth": {
+        "label": "Răng (AI)",
+        "tooltip_short": "Chọn vùng răng trong miệng để làm sáng và giảm ánh vàng.",
+        "tooltip_long": "Nhận diện vùng răng bên trong khoang miệng mà không lan sang môi hay lợi. Khi nào dùng: Làm trắng răng nhẹ trong ảnh cười. Giá trị thường dùng: Bão hòa −20; Phơi sáng +0.15. Lưu ý: Ảnh ngậm miệng hoặc răng lộ ít sẽ bỏ qua.",
+        "guide_anchor": "05-mask-chinh-cuc-bo#mask-bo-phan-nguoi"
+      },
+      "person_clothes": {
+        "label": "Quần áo (AI)",
+        "tooltip_short": "Chọn trang phục để chỉnh màu và độ sáng mà không ảnh hưởng da.",
+        "tooltip_long": "AI tách quần áo khỏi da và nền. Khi nào dùng: Làm nổi hoặc dịu màu trang phục, cứu chi tiết áo trắng. Giá trị thường dùng: Vùng sáng −25; Bão hòa ±15. Lưu ý: Chỉ khả dụng ở chế độ Đầy đủ.",
+        "guide_anchor": "05-mask-chinh-cuc-bo#mask-bo-phan-nguoi"
+      },
+      "person_under_eye": {
+        "label": "Vùng dưới mắt (AI)",
+        "tooltip_short": "Chọn vùng dưới mắt với biên mềm để giảm quầng thâm nhẹ.",
+        "tooltip_long": "Tạo dải mask mềm phía dưới mí dưới theo tỉ lệ khoảng cách hai mắt. Khi nào dùng: Làm dịu quầng thâm và bóng dưới mắt. Giá trị thường dùng: Vùng tối +15; Kết cấu −10. Lưu ý: Kéo quá mạnh làm mất khối tự nhiên dưới mí.",
+        "guide_anchor": "05-mask-chinh-cuc-bo#mask-bo-phan-nguoi"
       },
       "range_luma": {
         "label": "Mask theo độ sáng",
@@ -1816,13 +1870,13 @@
       "face_width": {
         "label": "Độ rộng mặt",
         "tooltip_short": "Thu nhỏ hoặc nới rộng khuôn mặt.",
-        "tooltip_long": "Co hoặc giãn hai bên má theo điểm mốc. Khi nào dùng: Mặt tròn hơi rộng do góc chụp. Giá trị thường dùng: −10 đến −20. Lưu ý: Không nên làm quá, dễ làm méo nền và tai.",
+        "tooltip_long": "Co hoặc giãn hai bên má; ±100 là trần tuyệt đối. Khi nào dùng: Mặt hơi rộng do góc chụp. Giá trị thường dùng: −10 đến −30. Lưu ý: Quá tay làm méo nền và tai.",
         "guide_anchor": "07-tao-dang-khuon-mat-va-co-the#liquify-mat"
       },
       "jaw_vline": {
         "label": "Hàm V-line",
         "tooltip_short": "Làm đường hàm gọn thành chữ V.",
-        "tooltip_long": "Kéo hai bên hàm vào trong. Khi nào dùng: Hàm dư hoặc tròn. Giá trị thường dùng: Lượng 10–25. Lưu ý: Hàm quá nhọn mất tự nhiên.",
+        "tooltip_long": "Kéo hai bên hàm vào trong; ±100 là trần tuyệt đối (hàm 10 %). Khi nào dùng: Hàm tròn do góc chụp. Giá trị thường dùng: +10 đến +30. Lưu ý: Hàm quá nhọn mất tự nhiên.",
         "guide_anchor": "07-tao-dang-khuon-mat-va-co-the#liquify-mat"
       },
       "chin": {
@@ -1846,7 +1900,7 @@
       "eye_size": {
         "label": "Kích thước mắt",
         "tooltip_short": "Làm mắt to hơn nhẹ nhàng.",
-        "tooltip_long": "Phóng đại vùng mắt theo điểm mốc. Khi nào dùng: Mắt hơi nhỏ hoặc híp. Giá trị thường dùng: +5 đến +15. Lưu ý: Trên 20 mắt bị búp bê, kéo méo mi.",
+        "tooltip_long": "Phóng to hoặc thu nhỏ vùng mắt. +100 = +15 %. Khi nào dùng: Mắt hơi nhỏ hoặc híp. Giá trị thường dùng: +20 đến +35 (≈ +3–5 %). Lưu ý: Cảnh báo vàng từ 5 %, đỏ từ 12 %.",
         "guide_anchor": "07-tao-dang-khuon-mat-va-co-the#liquify-mat"
       },
       "eye_distance": {
@@ -1877,6 +1931,48 @@
         "label": "Cọ đẩy (Liquify tay)",
         "tooltip_short": "Tự tay kéo, đẩy vùng bất kỳ. Phím: L",
         "tooltip_long": "Cọ đẩy pixel theo hướng kéo. Khi nào dùng: Chỉnh dáng tóc, vải, đường viền. Giá trị thường dùng: Cọ lớn, áp lực 20–40. Lưu ý: Làm méo vật thẳng như khung cửa.",
+        "guide_anchor": "07-tao-dang-khuon-mat-va-co-the#liquify-mat"
+      },
+      "pucker_brush": {
+        "label": "Cọ co",
+        "tooltip_short": "Thu vùng dưới cọ vào tâm.",
+        "tooltip_long": "Co pixel về tâm cọ. Khi nào dùng: Thu gọn một chi tiết nhỏ. Giá trị thường dùng: Áp lực 10–30. Lưu ý: Đường thẳng gần cọ sẽ cong.",
+        "guide_anchor": "07-tao-dang-khuon-mat-va-co-the#liquify-mat"
+      },
+      "bloat_brush": {
+        "label": "Cọ phồng",
+        "tooltip_short": "Nở vùng dưới cọ ra từ tâm.",
+        "tooltip_long": "Đẩy pixel ra khỏi tâm cọ. Khi nào dùng: Nở nhẹ một chi tiết. Giá trị thường dùng: Áp lực 10–30. Lưu ý: Quá tay làm vỡ nét và méo nền.",
+        "guide_anchor": "07-tao-dang-khuon-mat-va-co-the#liquify-mat"
+      },
+      "reconstruct_brush": {
+        "label": "Cọ khôi phục",
+        "tooltip_short": "Trả vùng đã đẩy về nguyên bản.",
+        "tooltip_long": "Giảm dần độ dịch của cọ tay. Khi nào dùng: Sửa chỗ đẩy quá tay. Giá trị thường dùng: Áp lực 30–70. Lưu ý: Không hoàn nguyên các thanh trượt khuôn mặt.",
+        "guide_anchor": "07-tao-dang-khuon-mat-va-co-the#liquify-mat"
+      },
+      "brush_size": {
+        "label": "Cỡ cọ",
+        "tooltip_short": "Bán kính cọ liquify. Phím: [ ]",
+        "tooltip_long": "Bán kính cọ theo phần trăm cạnh dài ảnh. Khi nào dùng: Đổi cỡ theo vùng cần sửa. Giá trị thường dùng: 3 đến 10. Lưu ý: Cọ nhỏ dễ tạo vết gợn.",
+        "guide_anchor": "07-tao-dang-khuon-mat-va-co-the#liquify-mat"
+      },
+      "brush_pressure": {
+        "label": "Áp lực cọ",
+        "tooltip_short": "Độ mạnh của mỗi lần cọ.",
+        "tooltip_long": "Lượng dịch mỗi dấu cọ. Khi nào dùng: Giảm khi cần chỉnh tinh. Giá trị thường dùng: 20 đến 40. Lưu ý: Áp lực cao khó kiểm soát.",
+        "guide_anchor": "07-tao-dang-khuon-mat-va-co-the#liquify-mat"
+      },
+      "protect_lines": {
+        "label": "Giữ đường thẳng",
+        "tooltip_short": "Hạn chế làm cong đường nền.",
+        "tooltip_long": "Giảm biến dạng gần đường thẳng ở nền. Khi nào dùng: Có khung cửa, cột, gạch. Giá trị thường dùng: Bật. Lưu ý: Hiệu lực chỉnh gần đường thẳng giảm.",
+        "guide_anchor": "07-tao-dang-khuon-mat-va-co-the#liquify-mat"
+      },
+      "reset_face": {
+        "label": "Đặt lại khuôn mặt",
+        "tooltip_short": "Đưa mọi thanh dáng mặt về 0.",
+        "tooltip_long": "Đặt 9 thanh của khuôn mặt đang chọn về 0. Khi nào dùng: Muốn chỉnh lại từ đầu. Giá trị thường dùng: Một lần bấm. Lưu ý: Không xoá nét cọ tay.",
         "guide_anchor": "07-tao-dang-khuon-mat-va-co-the#liquify-mat"
       }
     },
@@ -4496,12 +4592,27 @@
       "guard_restore_texture": "Khôi phục kết cấu",
       "guard_reduce_to_limit": "Giảm về ngưỡng",
       "guard_protect_lines": "Giữ đường thẳng",
-      "guard_apply_full": "Áp đủ mức"
+      "guard_apply_full": "Áp đủ mức",
+      "liquify_face": "Chỉnh dáng mặt",
+      "liquify_manual": "Cọ liquify",
+      "liquify_reset": "Đặt lại dáng mặt"
     },
     "mask": {
       "stroke_budget_warn": "Dữ liệu nét cọ đã gần giới hạn (1,5/2 MiB). Hãy dùng Gộp nét để giải phóng.",
       "ai_pending": "Đang tạo mask AI…",
       "ai_unavailable": "Mask AI hiện không khả dụng trên thiết bị này.",
+      "ai_capability_full": "Đầy đủ: tất cả các lớp mask bộ phận người đều khả dụng.",
+      "ai_capability_reduced": "Chế độ rút gọn: tách tóc và quần áo chưa khả dụng trong phiên bản này. Mask da dựa trên màu da khuôn mặt.",
+      "ai_capability_basic": "Chế độ cơ bản: chỉ có mask da mặt và bộ phận khuôn mặt; chưa tách da thân, tóc và quần áo.",
+      "ai_capability_none": "Chưa khả dụng: không có mô hình phân tách và không phát hiện được khuôn mặt.",
+      "person_parts_title": "Bộ phận người (AI)",
+      "group_skin_body": "Da & toàn thân",
+      "group_eyes": "Mắt",
+      "group_lips": "Môi",
+      "ai_generate": "Tạo mask đã chọn",
+      "ai_class_unavailable": "Không khả dụng ở chế độ hiện tại.",
+      "ai_capability_guide": "Tìm hiểu cấp năng lực",
+      "ai_low_confidence_guide": "Cách tinh chỉnh mask",
       "ai_low_confidence": "Độ tin cậy thấp — hãy kiểm tra và tinh chỉnh lại bằng Thêm/Trừ.",
       "ai_suggestion": "Gợi ý",
       "ai_regenerated": "Mask AI đã được tính lại theo phiên bản thuật toán mới; các nét chỉnh tay được giữ nguyên.",
@@ -4718,6 +4829,25 @@
         "mouth": "Miệng",
         "face": "Khuôn mặt"
       }
+    },
+    "liquify": {
+      "title": "Dáng mặt",
+      "effective": "{value}, hiệu lực {effective}",
+      "ceiling": "Trần gợi ý: {value}",
+      "reset_value": "Đặt lại {name}",
+      "overlay_on": "Đang hiện điểm điều khiển và elip sau biến dạng.",
+      "limited_identity": "Đã giới hạn để giữ nét nhận diện.",
+      "limited_fold": "Đã giới hạn để tránh gập ảnh.",
+      "confirm_apply_title": "Áp chỉnh dáng khuôn mặt?",
+      "confirm_apply_body": "Số ảnh: {images}. Số khuôn mặt: {faces}. Mức cao nhất: {level}/100.",
+      "confirm_apply_yes": "Áp dụng",
+      "confirm_apply_no": "Hủy",
+      "info_face_profile": "Mặt nghiêng quá, không chỉnh dáng được.",
+      "info_face_too_small": "Khuôn mặt quá nhỏ để chỉnh dáng.",
+      "info_face_cut_by_frame": "Khuôn mặt bị cắt bởi khung hình.",
+      "info_no_landmarks": "Không có điểm mốc khuôn mặt.",
+      "info_unbound": "Lớp chỉnh dáng không khớp khuôn mặt nào nên chưa áp.",
+      "manual_size_warn": "Dữ liệu cọ tay gần đầy."
     }
   }
 }

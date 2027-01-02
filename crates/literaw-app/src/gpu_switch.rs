@@ -2,7 +2,7 @@
 
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{RecvTimeoutError, sync_channel};
-use std::sync::{Arc, Mutex, MutexGuard, OnceLock, PoisonError};
+use std::sync::{Arc, Mutex, MutexGuard, Once, OnceLock, PoisonError};
 use std::thread;
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
@@ -12,6 +12,7 @@ use literaw_core::settings::{
     GpuBackend, GpuSettings, PendingSwitch, Settings, SettingsStore, StoreError,
 };
 use literaw_gpu::adapters::{AdapterEntry, Api, WARP_ID, list_adapters};
+use literaw_gpu::develop::{GpuChoice, preview_adapter};
 use literaw_gpu::selftest::{SelftestConfig, SelftestError, run_selftest};
 use literaw_io::sidecar::SidecarWriter;
 use serde_json::json;
@@ -167,6 +168,9 @@ pub struct ActivatedGpu {
 /// The device side of a switch. Both calls run on their own thread and may outlive `remaining`;
 /// a late result is dropped.
 pub trait GpuSwitchDriver: Send + Sync + 'static {
+    /// The adapter the preview uses for `settings.gpu`; `None` if it renders on the CPU.
+    fn detect(&self, gpu: &GpuSettings) -> Option<ActivatedGpu>;
+
     /// Drops the old context and opens the requested adapter.
     ///
     /// # Errors
@@ -196,6 +200,18 @@ pub trait GpuSwitchDriver: Send + Sync + 'static {
 struct SelftestDriver;
 
 impl GpuSwitchDriver for SelftestDriver {
+    fn detect(&self, gpu: &GpuSettings) -> Option<ActivatedGpu> {
+        let (_, found) = preview_adapter(&GpuChoice {
+            adapter: gpu.adapter.clone(),
+            backend: settings_backend_to_api(gpu.backend),
+        })
+        .inspect_err(|err| tracing::info!(error = %err, "no GPU for the preview"))
+        .ok()?;
+        let listed = |id: &str| listed_gpu(id, found.warp, found.backend, &found.adapter_name);
+        // A card that is gone falls back to `auto`.
+        listed(&gpu.adapter).or_else(|| listed("auto"))
+    }
+
     fn create_context(
         &self,
         adapter_id: &str,
@@ -219,39 +235,13 @@ impl GpuSwitchDriver for SelftestDriver {
         if report.backend != api && !is_default {
             return Err(GpuSwitchError::Unavailable);
         }
-        let entry = list_adapters()
-            .iter()
-            .find(|e| {
-                let tested = if report.warp {
-                    e.id == WARP_ID
-                } else {
-                    // The report may cut a long name.
-                    e.name.trim().starts_with(&report.adapter_name)
-                };
-                tested && (adapter_id == "auto" || e.id == adapter_id)
-            })
-            .ok_or(GpuSwitchError::Unavailable)?;
-        let (backend, backend_name) = match report.backend {
-            Api::Dx12 => (GpuBackend::Dx12, "dx12"),
-            Api::Vulkan => (GpuBackend::Vulkan, "vulkan"),
-            Api::Warp => (GpuBackend::Warp, "warp"),
-        };
-        Ok(ActivatedGpu {
-            adapter_id: entry.id.clone(),
-            backend,
-            info: GpuInfo {
-                name: entry.name.clone(),
-                vendor: entry.vendor.clone(),
-                backend: backend_name.to_owned(),
-                vram_mb: vram_mb(entry),
-                // shortcut: the self-test does not report it; read it from the shared device.
-                f16: false,
-            },
-            vendor_id: entry.vendor_id,
-            device_id: entry.device_id,
-            integrated: entry.integrated,
-            tier: core_tier(entry.tier),
-        })
+        listed_gpu(
+            adapter_id,
+            report.warp,
+            report.backend,
+            &report.adapter_name,
+        )
+        .ok_or(GpuSwitchError::Unavailable)
     }
 
     fn rerender_session(
@@ -263,6 +253,45 @@ impl GpuSwitchDriver for SelftestDriver {
         session.request_rerender();
         Ok(())
     }
+}
+
+/// The list row of an opened adapter; `adapter_id` may be `auto`.
+fn listed_gpu(
+    adapter_id: &str,
+    warp: bool,
+    backend: Api,
+    adapter_name: &str,
+) -> Option<ActivatedGpu> {
+    let entry = list_adapters().iter().find(|e| {
+        let opened = if warp {
+            e.id == WARP_ID
+        } else {
+            // The report may cut a long name.
+            e.name.trim().starts_with(adapter_name)
+        };
+        opened && (adapter_id == "auto" || e.id == adapter_id)
+    })?;
+    let (backend, backend_name) = match backend {
+        Api::Dx12 => (GpuBackend::Dx12, "dx12"),
+        Api::Vulkan => (GpuBackend::Vulkan, "vulkan"),
+        Api::Warp => (GpuBackend::Warp, "warp"),
+    };
+    Some(ActivatedGpu {
+        adapter_id: entry.id.clone(),
+        backend,
+        info: GpuInfo {
+            name: entry.name.clone(),
+            vendor: entry.vendor.clone(),
+            backend: backend_name.to_owned(),
+            vram_mb: vram_mb(entry),
+            // shortcut: the self-test does not report it; read it from the shared device.
+            f16: false,
+        },
+        vendor_id: entry.vendor_id,
+        device_id: entry.device_id,
+        integrated: entry.integrated,
+        tier: core_tier(entry.tier),
+    })
 }
 
 /// Events of a switch besides `job://*`.
@@ -281,11 +310,12 @@ impl<R: Runtime> GpuSwitchEventSink for AppHandle<R> {
     }
 }
 
-/// The GPU in use. `None` until a switch opened one.
+/// The GPU in use. `None` until [`GpuSwitchState::detect`] or a switch found one.
 pub struct GpuSwitchState {
     driver: Arc<dyn GpuSwitchDriver>,
     adapters: OnceLock<Vec<AdapterEntry>>,
     active: Mutex<Option<(ActivatedGpu, MemoryBudget)>>,
+    detected: Once,
     switching: AtomicBool,
     timeout: Duration,
 }
@@ -296,6 +326,7 @@ impl Default for GpuSwitchState {
             driver: Arc::new(SelftestDriver),
             adapters: OnceLock::new(),
             active: Mutex::default(),
+            detected: Once::new(),
             switching: AtomicBool::new(false),
             timeout: SWITCH_TIMEOUT,
         }
@@ -307,14 +338,18 @@ impl GpuSwitchState {
     pub fn with_driver(
         driver: Arc<dyn GpuSwitchDriver>,
         adapters: Vec<AdapterEntry>,
-        active: ActivatedGpu,
+        active: impl Into<Option<ActivatedGpu>>,
         timeout: Duration,
     ) -> Self {
-        let budget = budget_for(&active, &Settings::default());
+        let active = active.into().map(|gpu| {
+            let budget = budget_for(&gpu, &Settings::default());
+            (gpu, budget)
+        });
         Self {
             driver,
             adapters: OnceLock::from(adapters),
-            active: Mutex::new(Some((active, budget))),
+            active: Mutex::new(active),
+            detected: Once::new(),
             switching: AtomicBool::new(false),
             timeout,
         }
@@ -327,6 +362,28 @@ impl GpuSwitchState {
 
     fn active(&self) -> MutexGuard<'_, Option<(ActivatedGpu, MemoryBudget)>> {
         self.active.lock().unwrap_or_else(PoisonError::into_inner)
+    }
+
+    /// Finds the GPU of the saved settings, once per run; later callers wait for the result. Slow:
+    /// enumerates the adapters. A switch that already opened one wins.
+    pub fn detect(&self, settings: &Settings) {
+        self.detected.call_once(|| {
+            if self.active().is_some() {
+                return;
+            }
+            let (driver, gpu) = (Arc::clone(&self.driver), settings.gpu.clone());
+            // A driver that hangs or panics must not block the UI bootstrap.
+            match within(Instant::now() + self.timeout, move |_| {
+                Ok(driver.detect(&gpu))
+            }) {
+                Ok(Some(gpu)) => {
+                    let budget = budget_for(&gpu, settings);
+                    self.active().get_or_insert((gpu, budget));
+                }
+                Ok(None) => {}
+                Err(err) => tracing::warn!(error = %err, "GPU detection failed"),
+            }
+        });
     }
 
     #[must_use]

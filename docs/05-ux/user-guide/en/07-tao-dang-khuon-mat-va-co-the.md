@@ -18,12 +18,14 @@ locale_status: draft
 The natural caps limit brightness and preserve colour in the whites of the eyes and the teeth, even at a slider value of 100. When reviewing a synthetic example, watch for whites that overpower the iris (“flashlight eyes”) or teeth that lose their ivory tone and look like porcelain. If you see either effect, lower the layer opacity and compare again.
 
 ## Face liquify {#liquify-mat}
-1. Open **Retouch > Face shape**. The app displays facial landmarks.
-2. Sliders: **Face width**, **V-line jaw**, **Chin**, **Nose width**, **Nose length**, **Eye size**, **Eye spacing**, **Mouth size**, **Lift mouth corners**, **Forehead**.
-3. Suggested values: Face −10, V-line 10–25, Nose −10, Eyes +5–15.
-4. Use the **Push brush** (`L`) for manual adjustments (hair, fabric).
-5. Check that nearby backgrounds (columns, door frames) are not bent.
-The “Strong shaping” warning appears when you exceed the limit; compare with the original photo.
+1. In **Retouch**, choose **Analyse faces**, then pick the person. **Face shape** applies to the selected face; the app never reshapes a face by itself.
+2. There are 9 sliders: **Face width**, **V-line jaw**, **Chin**, **Nose width**, **Nose length**, **Eye size**, **Eye distance**, **Mouth size**, **Lift smile**. ±100 is the absolute ceiling of each part (eyes ±15 %, for example). ↺ resets one slider; **Reset face** resets all.
+3. **Eye size** stops at 33 (about 5 %); release and drag again to go further.
+4. **Limited** means the app reduced the effect to keep the person recognisable or avoid folding; the saved value is unchanged.
+5. **Protect straight lines** limits bending of door frames and poles. Still check the background.
+6. Manual liquify: **Push** (`L`), **Pucker**, **Bloat**, **Reconstruct** brushes; resize with `[` `]`. Each stroke is one undo step.
+7. `Shift+L` shows control points and the ellipse after warping.
+A "strong reshaping" warning appears past the threshold; compare with the original.
 
 ## Body shape {#dang-nguoi}
 1. **Waist** 5–15; **Hips** ±10; **Leg length** 3–8%; **Shoulders** ±10; **Upper arms** −5 to −15; **Neck** 3–8%.
