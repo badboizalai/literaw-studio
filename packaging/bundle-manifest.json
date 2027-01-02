@@ -26,6 +26,7 @@
     "shlwapi.dll", "comctl32.dll", "comdlg32.dll", "ws2_32.dll", "bcrypt.dll", "bcryptprimitives.dll", "crypt32.dll",
     "ntdll.dll", "userenv.dll", "version.dll", "dwmapi.dll", "uxtheme.dll", "winmm.dll", "dbghelp.dll", "secur32.dll",
     "d3d12.dll", "dxgi.dll", "d3dcompiler_47.dll", "propsys.dll", "setupapi.dll", "imm32.dll", "iphlpapi.dll",
-    "api-ms-win-*.dll", "ucrtbase.dll"
+    "api-ms-win-*.dll", "ucrtbase.dll",
+    "combase.dll", "msimg32.dll", "opengl32.dll", "dxcore.dll"
   ]
 }
