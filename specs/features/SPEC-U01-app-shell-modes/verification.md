@@ -44,8 +44,8 @@ date:
 | Đổi module / chế độ p95 | ≤ 100 ms | 33,5–34,5 ms p95 cho 40 lượt chuyển module (2 requestAnimationFrame sau click); chưa đo đổi chế độ | Chromium/Linux | Một phần (TC-PERF-SHELL-001) |
 | Đổi ngôn ngữ (shell) | ≤ 200 ms | | Tier B | |
 | RAM idle toàn app | < 400 MB | | Tier B | |
-| CPU idle | < 1 % | | Tier B | |
-| Bundle shell gzip | ≤ 250 KB | 249.275 → 224.545 byte gzip, gồm locale nhúng. Tải trễ `ExportDialog`, `GuideDrawer` và `Grid`. T-U01-06 (gắn UI): 249.849 byte gzip sau khi thêm các mount tải trễ. | Linux, Node 22.24, `pnpm -C ui exec vite build --manifest` | Đạt TC-PERF-SHELL-004 |
+| CPU idle | < 1 % | Nightly 2026-12-30/31 và 2027-01-01: mỗi đêm đúng 1/10 mẫu vượt (1,38 / 1,23 / 1,38 %, ở lần mở thứ 9 hoặc 10), 9 mẫu còn lại 0–0,77 %. Run đạt 52603012108: cao nhất 0,77 %. Chưa tìm được nguyên nhân; `idle.ps1` nay ghi CPU theo từng tiến trình (`cpuByProcess`). | CI `windows-latest`, mẫu 5 s sau 60 s | Chưa đạt ổn định (TC-PERF-SHELL-003) |
+| Bundle shell gzip | ≤ 250 KB | 249.275 → 224.545 byte gzip, gồm locale nhúng. Tải trễ `ExportDialog`, `GuideDrawer` và `Grid`. T-U01-06 (gắn UI): 249.849 byte gzip sau khi thêm các mount tải trễ. Bảo trì nightly: 286.957 → 194.521 byte gzip (Linux, Node 22.22) nhờ tách `tooltip_long` sang chunk `import()` sau khởi động; PR workflow chạy cùng phép kiểm. | Linux, Node 22.24, `pnpm -C ui exec vite build --manifest` | Đạt TC-PERF-SHELL-004 |
 
 Trên `origin/main` (`156cd050`), toàn bộ 249.275 byte gzip nằm trong chunk entry. Các nhóm mô-đun lớn nhất theo kích thước Rollup/Rolldown báo trước khi nén gồm locale (1.683 kB), Svelte runtime (200 kB), TanStack (71 kB), shell (61 kB), guide và library (36 kB mỗi nhóm), export (30 kB).
 
