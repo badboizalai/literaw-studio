@@ -2505,6 +2505,20 @@
         "tooltip_short": "Copy compatible masks.",
         "tooltip_long": "Brush masks and face-linked masks are skipped. AI masks are recalculated on each target.",
         "guide_anchor": "10-xu-ly-hang-loat-va-xuat-anh#hang-loat"
+      },
+      "retouch": {
+        "label": "Retouch",
+        "tooltip_short": "Copy skin smoothing, blemish, skin tone, eyes and teeth (excludes lip color).",
+        "tooltip_long": "Copies face-linked retouch layers from the primary face, scales them by Amount, and limits them by each destination photo’s context. Lip color, manual layers, and source blemish coordinates are never copied.",
+        "guide_anchor": "10-xu-ly-hang-loat-va-xuat-anh#hang-loat"
+      }
+    },
+    "retouch": {
+      "amount_scale": {
+        "label": "Retouch amount",
+        "tooltip_short": "Scale retouch layer strengths from 0–150% before context limiting.",
+        "tooltip_long": "Applies one multiplier to copied retouch strengths for the whole batch. Scaled values still pass through each destination photo’s context guardrails.",
+        "guide_anchor": "10-xu-ly-hang-loat-va-xuat-anh#hang-loat"
       }
     },
     "sync": {
@@ -2879,7 +2893,8 @@
         "skipped_masks": "{count, plural, one {Settings copied. Skipped # brush or face-linked mask.} other {Settings copied. Skipped # brush or face-linked masks.}}",
         "copied": "Settings copied.",
         "match_title": "Match exposure/WB…",
-        "match_targets": "{count, plural, one {Match # image to the reference} other {Match # images to the reference}}"
+        "match_targets": "{count, plural, one {Match # image to the reference} other {Match # images to the reference}}",
+        "retouch_scope": "Retouch sync excludes lip color and manual layers; values are limited by each destination photo’s context."
       },
       "report": {
         "title": "Batch results",
@@ -2898,6 +2913,8 @@
         "orientation_mismatch": "Orientation differs from the primary image",
         "too_many_masks": "Mask limit exceeded",
         "no_face": "No eligible face",
+        "face_analysis_unavailable": "Face analysis is unavailable",
+        "blemish_unsupported": "Automatic blemish detection is not yet supported on target images",
         "ambiguous_face": "Multiple faces",
         "clipped": "Clipped highlights or shadows",
         "extreme": "Settings exceed the allowed range",

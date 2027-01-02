@@ -13,10 +13,12 @@ use literaw_io::sidecar::{
     FileSoftLock, Loaded, LockError, LockGuard, SidecarError, SidecarWriter, SoftLock, SourceInfo,
     UndoBatchOutcome, WRITER_IO_THREADS, apply_batch_patch, load, sidecar_path, undo_batch,
 };
+use tokio_util::sync::CancellationToken;
 
 use super::{
-    BatchId, CopyGroup, FailItem, ImageId, MAX_REPORT_ITEMS, PlanError, SettingsClipboard,
-    SkipItem, SkipReason, SyncReport, SyncTarget, plan_sync,
+    BatchId, CopyGroup, DEFAULT_RETOUCH_SCALE, FaceResolver, FailItem, ImageId, MAX_REPORT_ITEMS,
+    PlanError, RetouchTarget, SettingsClipboard, SkipItem, SkipReason, SyncReport, SyncTarget,
+    TargetFaces, plan_sync_with_retouch, resolve_context,
 };
 use crate::ipc::error::{ErrorCode, IpcError};
 use crate::ipc::version::SessionRegistry;
@@ -49,6 +51,33 @@ impl BatchHistory {
         groups: &[CopyGroup],
         targets: &[BatchTarget],
     ) -> SyncReport {
+        self.apply_sync_retouch(
+            writer,
+            sessions,
+            batch_id,
+            clipboard,
+            groups,
+            targets,
+            None,
+            DEFAULT_RETOUCH_SCALE,
+            &CancellationToken::new(),
+        )
+    }
+
+    /// Applies a batch with optional retouch face resolution and Amount scaling.
+    #[allow(clippy::too_many_arguments)]
+    pub fn apply_sync_retouch(
+        &mut self,
+        writer: &SidecarWriter,
+        sessions: &SessionRegistry,
+        batch_id: &str,
+        clipboard: &SettingsClipboard,
+        groups: &[CopyGroup],
+        targets: &[BatchTarget],
+        faces: Option<&dyn FaceResolver>,
+        retouch_scale: f32,
+        cancel: &CancellationToken,
+    ) -> SyncReport {
         let images = self.images.entry(batch_id.into()).or_default();
         apply_sync_recording(
             writer,
@@ -58,6 +87,9 @@ impl BatchHistory {
             groups,
             targets,
             Some(images),
+            faces,
+            retouch_scale,
+            cancel,
         )
     }
 
@@ -107,9 +139,21 @@ pub fn apply_sync(
     groups: &[CopyGroup],
     targets: &[BatchTarget],
 ) -> SyncReport {
-    apply_sync_recording(writer, sessions, batch_id, clipboard, groups, targets, None)
+    apply_sync_recording(
+        writer,
+        sessions,
+        batch_id,
+        clipboard,
+        groups,
+        targets,
+        None,
+        None,
+        DEFAULT_RETOUCH_SCALE,
+        &CancellationToken::new(),
+    )
 }
 
+#[allow(clippy::too_many_arguments)]
 fn apply_sync_recording(
     writer: &SidecarWriter,
     sessions: &SessionRegistry,
@@ -118,6 +162,9 @@ fn apply_sync_recording(
     groups: &[CopyGroup],
     targets: &[BatchTarget],
     images: Option<&mut Vec<ImageId>>,
+    faces: Option<&dyn FaceResolver>,
+    retouch_scale: f32,
+    cancel: &CancellationToken,
 ) -> SyncReport {
     let started = Instant::now();
     let mut seen = HashSet::new();
@@ -136,6 +183,9 @@ fn apply_sync_recording(
             groups,
             target,
             session,
+            faces,
+            retouch_scale,
+            cancel,
         )
     });
     if let Some(images) = images {
@@ -155,7 +205,11 @@ type ResolvedTarget<'a> = (&'a str, Option<&'a BatchTarget>);
 
 #[derive(Clone)]
 enum ImageResult {
-    Applied { changed: bool, skips: Vec<SkipItem> },
+    Applied {
+        changed: bool,
+        skips: Vec<SkipItem>,
+        limited: bool,
+    },
     Skipped(SkipReason),
     Ignored,
 }
@@ -224,10 +278,18 @@ fn report(
         ms: u32::try_from(started.elapsed().as_millis()).unwrap_or(u32::MAX),
     };
     for (&(id, _), result) in targets.iter().zip(results) {
-        let remaining = MAX_REPORT_ITEMS - report.skipped.len() - report.failed.len();
+        let mut remaining = MAX_REPORT_ITEMS
+            .saturating_sub(report.skipped.len() + report.failed.len() + report.limited.len());
         let skips = match result {
-            Ok(ImageResult::Applied { skips, .. }) => {
+            Ok(ImageResult::Applied { skips, limited, .. }) => {
                 report.ok += 1;
+                if *limited {
+                    report.limited_count += 1;
+                    if remaining > 0 {
+                        report.limited.push(id.into());
+                        remaining -= 1;
+                    }
+                }
                 skips.clone()
             }
             Ok(ImageResult::Ignored) => continue,
@@ -287,6 +349,7 @@ fn lock_target(lock: &FileSoftLock, target: &BatchTarget) -> Result<LockGuard, E
     Ok(guard)
 }
 
+#[allow(clippy::too_many_arguments)]
 fn apply_one(
     writer: &SidecarWriter,
     batch_writer: &SidecarWriter,
@@ -295,19 +358,52 @@ fn apply_one(
     groups: &[CopyGroup],
     target: &BatchTarget,
     session: Option<&EditSession>,
+    faces: Option<&dyn FaceResolver>,
+    retouch_scale: f32,
+    cancel: &CancellationToken,
 ) -> Result<ImageResult, ErrorCode> {
-    let (params, kind) = if let Some(session) = session {
-        session.batch_params().map_err(|e| e.code)?
+    if cancel.is_cancelled() {
+        return Ok(ImageResult::Ignored);
+    }
+    let (params, kind, context_id) = if let Some(session) = session {
+        let (params, kind) = session.batch_params().map_err(|e| e.code)?;
+        let context_id = session
+            .stored_context()
+            .and_then(|(is_new, id)| (!is_new).then_some(id).flatten());
+        (params, kind, context_id)
     } else {
         match load_closed(writer, target)? {
-            Some(loaded) => (loaded.doc.params, loaded.doc.source.kind),
+            Some(loaded) => (
+                loaded.doc.params,
+                loaded.doc.source.kind,
+                loaded.doc.meta.context_id,
+            ),
             None => (
                 DevelopParams::defaults_for(target.source.kind),
                 target.source.kind,
+                None,
             ),
         }
     };
-    let (patch, skipped) = plan_sync(
+    let target_faces;
+    let target_context;
+    let retouch_target = if groups.contains(&CopyGroup::Retouch) {
+        target_faces = faces.map_or(TargetFaces::Unavailable, |resolver| {
+            resolver.resolve_faces(&target.image_id, &target.image, cancel)
+        });
+        if cancel.is_cancelled() {
+            return Ok(ImageResult::Ignored);
+        }
+        target_context = resolve_context(context_id.as_deref());
+        Some(RetouchTarget {
+            faces: &target_faces,
+            context: &target_context,
+            scale: retouch_scale,
+        })
+    } else {
+        None
+    };
+    let plan = plan_sync_with_retouch(
         clipboard,
         groups,
         SyncTarget {
@@ -316,23 +412,33 @@ fn apply_one(
             kind,
             same_orientation: target.same_orientation,
         },
+        retouch_target,
     )
     .map_err(|err| match err {
-        PlanError::InvalidGroups => ErrorCode::InvalidArg,
+        PlanError::InvalidGroups | PlanError::InvalidRetouchScale => ErrorCode::InvalidArg,
         PlanError::Params(_) => ErrorCode::SidecarCorrupt,
     })?;
-    let changed = !patch.is_empty();
+    let changed = !plan.patch.is_empty();
     if changed {
         if let Some(session) = session {
-            session.apply_batch(patch, batch_id).map_err(|e| e.code)?;
+            session
+                .apply_batch(plan.patch, batch_id)
+                .map_err(|e| e.code)?;
         } else {
-            apply_batch_patch(batch_writer, &target.image, &target.source, patch, batch_id)
-                .map_err(|e| sidecar_code(&e))?;
+            apply_batch_patch(
+                batch_writer,
+                &target.image,
+                &target.source,
+                plan.patch,
+                batch_id,
+            )
+            .map_err(|e| sidecar_code(&e))?;
         }
     }
     Ok(ImageResult::Applied {
         changed,
-        skips: skipped,
+        skips: plan.skipped,
+        limited: plan.limited,
     })
 }
 
@@ -381,6 +487,7 @@ fn undo_one(
         UndoBatchOutcome::Restored => ImageResult::Applied {
             changed: true,
             skips: Vec::new(),
+            limited: false,
         },
         UndoBatchOutcome::EditedAfterBatch => ImageResult::Skipped(SkipReason::EditedAfterBatch),
         UndoBatchOutcome::NotInBatch => ImageResult::Ignored,

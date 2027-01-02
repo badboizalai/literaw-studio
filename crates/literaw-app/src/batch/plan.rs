@@ -6,19 +6,22 @@ use serde_json::{Map, Value};
 
 use super::CopyGroup::{Crop, CropAspect, Liquify, Masks, Retouch};
 use super::{
-    CopyGroup, CopyResult, ImageId, SettingsClipboard, SkipItem, SkipReason, copy_group_of, masks,
+    CopyGroup, CopyResult, ImageId, RetouchFace, RetouchTarget, SettingsClipboard, SkipItem,
+    SkipReason, copy_group_of, masks, retouch,
 };
 
 #[derive(Debug, thiserror::Error)]
 pub enum PlanError {
     #[error("empty or unavailable copy groups")]
     InvalidGroups,
+    #[error("retouch scale must be between 0.0 and 1.5")]
+    InvalidRetouchScale,
     #[error(transparent)]
     Params(#[from] serde_json::Error),
 }
 
 fn check_groups(groups: &[CopyGroup]) -> Result<(), PlanError> {
-    if groups.is_empty() || groups.contains(&Retouch) || groups.contains(&Liquify) {
+    if groups.is_empty() || groups.contains(&Liquify) {
         return Err(PlanError::InvalidGroups);
     }
     Ok(())
@@ -47,6 +50,13 @@ fn collect(values: &mut Map<String, Value>, groups: &[CopyGroup], path: String, 
     }
 }
 
+/// Result of planning one target image, including whether R06 clamped any retouch layer.
+pub struct SyncPlan {
+    pub patch: Vec<PatchOp>,
+    pub skipped: Vec<SkipItem>,
+    pub limited: bool,
+}
+
 impl SettingsClipboard {
     /// Snapshot selected leaves, including defaults that may differ on another image.
     ///
@@ -56,6 +66,19 @@ impl SettingsClipboard {
         source_image: ImageId,
         params: &DevelopParams,
         groups: &[CopyGroup],
+    ) -> Result<(Self, CopyResult), PlanError> {
+        Self::copy_with_faces(source_image, params, groups, None)
+    }
+
+    /// Snapshot selected leaves using optional M03 faces to identify the source primary face.
+    ///
+    /// # Errors
+    /// Rejects empty or unavailable groups and values that cannot be serialized.
+    pub fn copy_with_faces(
+        source_image: ImageId,
+        params: &DevelopParams,
+        groups: &[CopyGroup],
+        source_faces: Option<&[RetouchFace]>,
     ) -> Result<(Self, CopyResult), PlanError> {
         check_groups(groups)?;
         let mut values = Map::new();
@@ -70,6 +93,9 @@ impl SettingsClipboard {
             let copied = masks::copy(&params.masks);
             skipped_masks = u32::try_from(params.masks.len() - copied.len()).unwrap_or(u32::MAX);
             *slot = Value::Array(copied);
+        }
+        if let Some(slot) = values.get_mut("/retouch/layers") {
+            *slot = Value::Array(retouch::copy_layers(&params.retouch.layers, source_faces));
         }
         let result = CopyResult {
             groups: groups.to_vec(),
@@ -94,10 +120,28 @@ pub fn plan_sync(
     groups: &[CopyGroup],
     target: SyncTarget<'_>,
 ) -> Result<(Vec<PatchOp>, Vec<SkipItem>), PlanError> {
+    let plan = plan_sync_with_retouch(source, groups, target, None)?;
+    Ok((plan.patch, plan.skipped))
+}
+
+/// Plan one paste with optional retouch faces, destination context, and Amount factor.
+///
+/// # Errors
+/// Rejects empty or unavailable groups, out-of-range retouch scale, and invalid parameter values.
+pub fn plan_sync_with_retouch(
+    source: &SettingsClipboard,
+    groups: &[CopyGroup],
+    target: SyncTarget<'_>,
+    retouch_target: Option<RetouchTarget<'_>>,
+) -> Result<SyncPlan, PlanError> {
     check_groups(groups)?;
+    if let Some(rt) = retouch_target {
+        retouch::validate_retouch_scale(Some(rt.scale))?;
+    }
     let mut next = serde_json::to_value(target.params)?;
     let mut changed_paths = Vec::new();
     let mut skipped = Vec::new();
+    let mut limited = false;
     let skip = |group, reason| SkipItem {
         image_id: target.image_id.into(),
         group: Some(group),
@@ -123,6 +167,20 @@ pub fn plan_sync(
                     continue;
                 }
             }
+        } else if let (Retouch, Value::Array(copied)) = (group, value) {
+            let Some(rt) = retouch_target else {
+                skipped.push(skip(Retouch, SkipReason::FaceAnalysisUnavailable));
+                continue;
+            };
+            let outcome = retouch::apply_layers(&target.params.retouch.layers, copied, rt)?;
+            limited |= outcome.limited;
+            for reason in outcome.skipped {
+                skipped.push(skip(Retouch, reason));
+            }
+            if outcome.layers == target.params.retouch.layers {
+                continue;
+            }
+            *slot = Value::Array(outcome.layers);
         } else if slot == value {
             continue;
         } else {
@@ -131,7 +189,11 @@ pub fn plan_sync(
         changed_paths.push(path.clone());
     }
     if changed_paths.is_empty() {
-        return Ok((Vec::new(), skipped));
+        return Ok(SyncPlan {
+            patch: Vec::new(),
+            skipped,
+            limited,
+        });
     }
     let after: DevelopParams = serde_json::from_value(next)?;
     let patch = ops_from_change(&ParamChangeLite {
@@ -142,5 +204,9 @@ pub fn plan_sync(
         coalesce_key: None,
         source: "batch",
     });
-    Ok((patch, skipped))
+    Ok(SyncPlan {
+        patch,
+        skipped,
+        limited,
+    })
 }
