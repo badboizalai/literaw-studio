@@ -94,6 +94,9 @@ try {
     # NSIS consumes /D= through the end of the command line, including spaces.
     $result = Invoke-SmokeProcess $Setup "/S /CURRENTUSER /NOASSOC /D=$install" $root 300
     if ($result.ExitCode -ne 0) { throw "NSIS setup exited $($result.ExitCode)" }
+    if (!(Test-Path -LiteralPath $uninstaller -PathType Leaf)) {
+        throw 'NSIS setup did not install uninstall.exe'
+    }
 
     $result = Invoke-SmokeProcess $app $smokeArgs $install $TimeoutSec -Capture
     if ($result.ExitCode -ne 0) { throw "Smoke test exited $($result.ExitCode): $($result.Stdout)" }
