@@ -638,3 +638,52 @@ fn m3_hypotheses_match_cpu() {
         assert!(worst.iter().all(|&v| v <= MAX_ABS), "{name}: {worst:?}");
     }
 }
+
+// TC-INT-PIPE-002 (M3, DX12 FXC): pipeline `Markesteijn` (gồm `mk_green_refine`) biên dịch và
+// chạy thành công trên DX12 khi dùng FXC (không cần `dxcompiler.dll` trên PATH).
+#[test]
+fn m3_compiles_and_runs_on_dx12_fxc() {
+    let mut desc = wgpu::InstanceDescriptor::new_without_display_handle();
+    desc.backends = wgpu::Backends::DX12;
+    desc.backend_options.dx12.shader_compiler = wgpu::Dx12Compiler::Fxc;
+    let instance = wgpu::Instance::new(desc);
+    let Ok(adapter) =
+        demosaic_util::block_on(instance.request_adapter(&wgpu::RequestAdapterOptions::default()))
+    else {
+        eprintln!("SKIP m3_compiles_and_runs_on_dx12_fxc: không có adapter DX12");
+        return;
+    };
+    let (device, queue) =
+        demosaic_util::block_on(adapter.request_device(&wgpu::DeviceDescriptor {
+            required_limits: adapter.limits(),
+            ..Default::default()
+        }))
+        .expect("dx12 fxc device");
+    let n = 64u32;
+    let star = tint(golden_gen::charts::siemens_star(n as usize, 16), n);
+    let mosaic = to_mosaic(&star, n, &XTRANS);
+    let raw = raw(&mosaic, n, &XTRANS);
+    let Cfa::XTrans(cfa) = raw.cfa else {
+        panic!("cần X-Trans");
+    };
+    let n01 = Normalize::new(&device);
+    let mk = Markesteijn::new(&device);
+    let t = xtrans_tables(cfa, 3).expect("tables");
+    let (py, px) = t.halfsize_phase;
+    let tables = mk
+        .upload_tables(&device, [t.n_dirs, py.into(), px.into(), 0], &t.taps)
+        .expect("upload tables");
+    let src = n01
+        .upload(&device, &queue, raw.mosaic, (n, n))
+        .expect("upload");
+    let tile = &TilePlan::new(n, n, full(n), 0, HALO_M3, raw.cfa).tiles[0];
+    let p = params(&raw, tile);
+    let mut enc = device.create_command_encoder(&wgpu::CommandEncoderDescriptor::default());
+    let norm = n01.encode(&device, &mut enc, &src, &p).expect("n01");
+    let got = mk
+        .encode_m3(&device, &mut enc, &norm, &p, &M3, &tables)
+        .expect("encode_m3");
+    queue.submit([enc.finish()]);
+    let px = readback(&device, &queue, &got);
+    assert!(px.iter().all(|v| v.is_finite()), "NaN/Inf on DX12 FXC");
+}
