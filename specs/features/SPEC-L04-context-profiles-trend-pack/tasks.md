@@ -101,7 +101,7 @@ flowchart LR
 - **Routing:** model=sonnet · effort=high · agent=implementer-rust (Imaging duyệt)
 - **Test trước:** TC-GOLD-TRD-001; hue ngoài dải, cặp có/không intentional_cast, dữ liệu thiếu, hai Amount và đối chiếu nhóm Monk.
 - **DoD:** Báo cáo đủ hai Amount và golden có người duyệt; đạt ngân sách §5.
-- **Trạng thái:** Todo
+- **Trạng thái:** Partial (PR #804) — cổng máy chạy được và có test TC-GOLD-TRD-001 trên ảnh tổng hợp. Cả 40 ứng viên còn `pending`: thiếu TRD-SET (BLK-002), recipe chờ N15 (T-R03-13), halation chờ cờ `fx-light`. Chưa có golden người duyệt, chưa đo ngân sách §5
 
 ## T-L04-10 — BAP rút gọn cho ứng viên qua cổng máy
 - **Refs:** REQ-L04-19, AC-L04-10, BLK-002

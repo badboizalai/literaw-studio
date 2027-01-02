@@ -17,9 +17,9 @@ date:
 | AC-L04-06 | REQ-L04-12, 13, 15 | TC-E2E-CTX-001, TC-INT-CTX-005 | TC-INT-CTX-005 đạt. Huy hiệu và toast đã cài (T-L04-06); TC-E2E-CTX-001 đã viết nhưng CHƯA chạy bằng Playwright (máy thiếu libnspr4). | `cargo test -p literaw-app --test context_selection` có 3 test đạt. `preset_list` giữ lọc L01 và xếp ổn định theo metadata cục bộ. Gói fixture có chữ ký dùng id cài đặt khi trùng id, bỏ mục thiếu hoặc không đủ bảo vệ da và trả danh sách khuyến nghị rỗng khi vắng gói. UI: `ui/e2e/context/context.spec.ts` (chạy ở job shell E2E hằng đêm); tại máy kiểm thứ tự, huy hiệu, toast và axe bằng test jsdom tạm (2 đạt, không commit). |
 | AC-L04-07 | REQ-L04-14 | TC-UNIT-CTX-005 | Hoãn sau v1 | |
 | AC-L04-08 | REQ-L04-16, 17 | TC-UNIT-TRD-001 | TC-UNIT-TRD-001 đạt cho 40 ứng viên (đóng gói/chữ ký pack chờ T-L04-09..11) | `cargo test -p pack-build`: 3 đạt, 0 lỗi. Chuyển đổi 21 VN + 10 CN + 9 nội bộ/bảng thành 40 tệp `content/trend/presets/*.literaw-preset.json`; kiểm schema L01/P02 (`load_preset` + JSON Schema 2020-12), `wb.relative` (−3 mired), `dropped_fields`, `grading.mids`, `skin_protect` theo ngữ cảnh, `retouch_recipe` R03 opt-in, luật `corporate`/level 0 và giấy phép LUT. Chưa đóng gói pack cho tới khi qua cổng máy + BAP (T-L04-09..11). |
-| AC-L04-09 | REQ-L04-18 | TC-GOLD-TRD-001 | Chưa chạy | |
+| AC-L04-09 | REQ-L04-18 | TC-GOLD-TRD-001 | Một phần: logic cổng đạt trên ảnh tổng hợp; chưa ứng viên nào được đo trên TRD-SET | `cargo test -p literaw-testkit --test trend_golden`: 8 đạt, 0 lỗi. Kiểm ngưỡng hue/ΔL\*/clip/NaN, `intentional_cast`, hai Amount, chênh nhóm Monk và thiếu phép đo thì `pending`, qua `DevelopExecutor` CPU với đầu ra sRGB. `testdata/trend/gate_report.json` ghi fingerprint của 40 ứng viên, tất cả `pending` vì BLK-002; 3 ứng viên có recipe và `vn_film_am_01` (halation) còn bị chặn ở renderer. Chưa có golden trên 10 ảnh chuẩn. |
 | AC-L04-10 | REQ-L04-19 | TC-E2E-TRD-001 | Chờ BLK-002 và panel BAP | |
-| AC-L04-11 | REQ-L04-20, 21 | TC-UNIT-CTX-006, TC-E2E-CTX-002, TC-GOLD-TRD-001 | TC-UNIT-CTX-006 đạt; TC-E2E-CTX-002 đã viết, chưa chạy; TC-GOLD-TRD-001 chưa chạy | `cargo test -p pack-build` + `pnpm i18n:check` (0 lỗi): quét từ cấm vi/en/zh cho toàn bộ 40 ứng viên và mục `context.*`/`preset.builtin.*`/`common.preset.*` (cho phép "đen trắng"), kiểm parity vi/en, label ≤ 28 và tooltip ngắn ≤ 80 ký tự, anchor `09-preset-va-ngu-canh#goi-preset`. TC-E2E-CTX-002 (+40 % độ dài, bàn phím, focus, opt-in mặc định tắt) chờ lần chạy Playwright đầu tiên; golden chờ T-L04-09. |
+| AC-L04-11 | REQ-L04-20, 21 | TC-UNIT-CTX-006, TC-E2E-CTX-002, TC-GOLD-TRD-001 | TC-UNIT-CTX-006 đạt; TC-E2E-CTX-002 đã viết, chưa chạy; TC-GOLD-TRD-001 một phần (xem AC-L04-09) | `cargo test -p pack-build` + `pnpm i18n:check` (0 lỗi): quét từ cấm vi/en/zh cho toàn bộ 40 ứng viên và mục `context.*`/`preset.builtin.*`/`common.preset.*` (cho phép "đen trắng"), kiểm parity vi/en, label ≤ 28 và tooltip ngắn ≤ 80 ký tự, anchor `09-preset-va-ngu-canh#goi-preset`. TC-E2E-CTX-002 (+40 % độ dài, bàn phím, focus, opt-in mặc định tắt) chờ lần chạy Playwright đầu tiên; golden chờ TRD-SET (BLK-002). |
 | AC-L04-12 | REQ-L04-22 | TC-E2E-CTX-003 | Chưa chạy | |
 
 ## 2. Ngân sách
@@ -27,14 +27,14 @@ date:
 |---|---|---|---|---|
 | Nạp 15 profile | ≤ 10 ms | | | |
 | Đổi ngữ cảnh → thứ tự preset | ≤ 100 ms p95 | | | |
-| Cổng máy / preset | ≤ 5 phút CI | | | |
+| Cổng máy / preset | ≤ 5 phút CI | chưa đo (thiếu TRD-SET) | | |
 | Người mới mở → xuất | ≤ 3 phút trung vị | | | |
 
 ## 3. Trend pack
 | Chỉ số | Mục tiêu | Thực tế |
 |---|---|---|
-| Ứng viên | 40 | 40 (chờ cổng máy T-L04-09) |
-| Qua cổng máy | — | |
+| Ứng viên | 40 | 40 |
+| Qua cổng máy | — | 0 (40 `pending`, chờ TRD-SET) |
 | Qua BAP rút gọn | ≥ 30 | |
 | Đổi tên theo DEC-076/9.3 | 100 % | 100 % (40/40 sạch từ cấm) |
 
@@ -47,6 +47,7 @@ date:
 ## 6. Vấn đề tồn đọng & ngoại lệ
 - Gate S1/S2 ghi quyết định tại CHG-0099; dữ liệu, công cụ, đo thực nghiệm và kiểm chứng v1 vẫn đang chờ triển khai.
 - Pack chờ bộ ảnh có đồng ý (BLK-002), renderer đủ bước, ≥ 30 kết quả pass/pass và khóa nhà phát hành L01. Cần đo golden cho hệ số warmth −6 và kiểm công bằng theo nhóm Monk.
+- Câu hỏi mở (T-L04-09): 29 ứng viên có nhóm `wb`, L01 mặc định không chọn nhóm này. Giao thức chỉ bắt buộc đo thêm đường opt-in của recipe, nên cổng chưa đo khi người dùng tích WB. Imaging cần quyết định có thêm đường này không.
 - Profile tùy chỉnh và gợi ý theo nội dung ảnh hoãn sau v1.
 
 ## 7. Ký duyệt

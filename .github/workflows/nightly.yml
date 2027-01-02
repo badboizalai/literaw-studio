@@ -94,6 +94,21 @@ jobs:
       - run: cargo test -p literaw-testkit --test color_g2 --locked -- --nocapture --test-threads=1
       - run: cargo test -p literaw-gpu --test color_base --test output --locked -- --nocapture
 
+  # SPEC-L04 T-L04-09: trend machine gate (TC-GOLD-TRD-001). The public checkout has no portraits
+  # (BLK-002), so this checks the gate itself and the fingerprints in gate_report.json.
+  trend-gate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      CARGO_TERM_COLOR: always
+      LIBRAW_NO_EXTERNAL: "1"
+    steps:
+      - uses: actions/checkout@v7
+        with: { submodules: true }
+      - uses: Swatinem/rust-cache@v2
+      - run: sudo apt-get update && sudo apt-get install -y zlib1g-dev libjpeg-dev
+      - run: cargo test -p literaw-testkit --test trend_golden --locked
+
   # SPEC-P04 T-P04-18: Parity dGPU + DX12 vs Vulkan (TC-INT-PIPE-016, AC-P04-11).
   # Chỉ chạy khi có runner self-hosted GPU (biến repo ENABLE_DGPU_RUNNER=true hoặc dispatch thủ công).
   color-parity-dgpu:
