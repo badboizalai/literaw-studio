@@ -6,7 +6,7 @@
 Dev trên WSL Ubuntu 24.04, nhưng cần `.exe` Windows ổn định, ký số được, có LibRaw (C++) và ONNX Runtime DLL. Tauri v2 cross-compile từ Linux chỉ hỗ trợ **NSIS** (không MSI/WiX); code signing không hỗ trợ khi cross.
 
 ## Decision
-- **Đường chính (release):** GitHub Actions `windows-latest` → `pnpm tauri build` (NSIS, target `x86_64-pc-windows-msvc`), ký Authenticode + ký updater (minisign), upload R2/GitHub Release.
+- **Đường chính (release):** GitHub Actions `windows-latest` → `pnpm tauri build` (NSIS, target `x86_64-pc-windows-msvc`), ký Authenticode + ký updater (minisign), upload R2/GitHub Release. Provider qua cấu hình: ưu tiên Azure Trusted Signing, dự phòng chứng chỉ OV/EV trong Azure Key Vault HSM (DEC-180).
 - **Đường phụ (dev/smoke):** `cargo-xwin` trên WSL để kiểm tra biên dịch/chạy thử bằng Wine/máy Windows; không dùng cho release.
 - Installer: NSIS per-user (`currentUser`, không cần admin), ngôn ngữ `Vietnamese` + `English`, WebView2 `downloadBootstrapper` (bản offline: `offlineInstaller`), cài kèm `libraw.dll`, `onnxruntime.dll`, `DirectML.dll`, resource locales & guide.
 

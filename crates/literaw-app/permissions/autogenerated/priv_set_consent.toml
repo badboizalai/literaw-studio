@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-priv-set-consent"
+description = "Enables the priv_set_consent command without any pre-configured scope."
+commands.allow = ["priv_set_consent"]
+
+[[permission]]
+identifier = "deny-priv-set-consent"
+description = "Denies the priv_set_consent command without any pre-configured scope."
+commands.deny = ["priv_set_consent"]

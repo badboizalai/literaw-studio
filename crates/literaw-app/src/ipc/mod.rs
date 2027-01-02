@@ -182,6 +182,7 @@ pub fn commands() -> Commands<tauri::Wry> {
         crate::context::commands::ctx_list,
         crate::context::commands::ctx_get,
         crate::context::commands::ctx_set_for_images,
+        crate::context::commands::ctx_apply,
         crate::preset::library_commands::preset_list,
         crate::preset::library_commands::preset_get,
         crate::preset::library_commands::preset_import_file,
@@ -206,7 +207,9 @@ pub fn commands() -> Commands<tauri::Wry> {
         crate::commands::diagnostics::app_crash_list,
         crate::commands::diagnostics::app_crash_dismiss,
         crate::commands::diagnostics::app_diagnostics_preview,
-        crate::commands::diagnostics::app_diagnostics_create
+        crate::commands::diagnostics::app_diagnostics_create,
+        crate::privacy::commands::priv_get_consent,
+        crate::privacy::commands::priv_set_consent
     ];
     #[cfg(feature = "debug-commands")]
     {

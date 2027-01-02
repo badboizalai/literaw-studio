@@ -18,5 +18,6 @@ pub mod protocol;
 pub mod queue;
 pub mod session;
 pub mod shell;
+pub mod smoke;
 pub mod storage;
 pub mod webview_check;

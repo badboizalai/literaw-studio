@@ -1,8 +1,8 @@
 ---
 id: SPEC-D05
 title: Hạ tầng tùy chọn bằng Terraform (R2, CDN, Worker, D1/KV, Sentry) + CI validate/plan
-status: Draft
-version: 0.1
+status: Approved
+version: 0.2
 owner: QA/Release Engineer (A/R) · Tech Lead (C) · Legal (C — vị trí dữ liệu) · PM (I — chi phí)
 refs:
   fr: [FR-184, FR-188, FR-193]
@@ -18,7 +18,7 @@ refs:
 > Hiến chương Điều 1.1–1.2 (app chạy không cần server; hạ tầng chỉ phục vụ dịch vụ tùy chọn), 1.4, 12.3. Tài liệu nguồn: `09-devops/04_INFRA_TERRAFORM.md`, `06_ENVIRONMENTS_SECRETS.md`, `05_OBSERVABILITY.md` §5–6, `01_CI_CD.md` §4, §7; quyết định DEC-029 (placeholder domain), DEC-141..DEC-143 (chốt khi viết spec này).
 
 ## 1. Bối cảnh & mục tiêu
-LiteRAW offline-first nhưng cần một lớp dịch vụ phụ trợ nhỏ: phân phối installer/model qua CDN (SPEC-D01, M02), manifest cập nhật (SPEC-D03), API kích hoạt license (SPEC-D04), nhận crash report opt-in (SPEC-D06). Team 1–2 người vận hành nên hạ tầng phải **tái tạo được từ mã**, **rẻ** (ước tính 5–35 USD/tháng, 04_INFRA §9), **không giữ dữ liệu cá nhân thừa** và **không bao giờ là điểm chết** của app (Worker sập → app vẫn chạy). Spec này mô tả Terraform cho Cloudflare (R2, custom domain/CDN, Worker routes, D1, KV, rate limit) và Sentry, cùng pipeline CI `fmt → validate → lint → plan` trên PR và `apply` thủ công có duyệt.
+LiteRAW offline-first nhưng cần một lớp dịch vụ phụ trợ nhỏ: phân phối installer/model qua CDN (SPEC-D01, M02), manifest cập nhật (SPEC-D03), API kích hoạt license (SPEC-D04), nhận crash report opt-in (SPEC-D06). Team 1–2 người vận hành nên hạ tầng phải **tái tạo được từ mã**, **rẻ** (ước tính 5–35 USD/tháng, 04_INFRA §9), **không giữ dữ liệu cá nhân thừa** và **không bao giờ là điểm chết** của app (Worker sập → app vẫn chạy). Spec này mô tả Terraform cho Cloudflare (R2, custom domain/CDN, Worker routes, D1, KV, rate limit) và Sentry, cùng pipeline CI `fmt → validate → tflint → trivy → plan` trên PR và `apply` thủ công có duyệt.
 
 ## 2. Phạm vi
 - Trong phạm vi:
@@ -28,7 +28,7 @@ LiteRAW offline-first nhưng cần một lớp dịch vụ phụ trợ nhỏ: ph
   - D1 `literaw-licenses-<env>` + migration áp từ `workers/license/schema.sql`; KV `literaw-config-<env>` (rollout, blocked_versions, CRL).
   - Rate limiting rule cho `api.<domain>`; cron export D1 → R2 hằng tuần.
   - Sentry: project theo env, DSN key, alert rule (05_OBS §6), cấu hình scrub phía server.
-  - Workflow `infra.yml` (DEC-143): `terraform fmt -check`, `validate`, `tflint`, `trivy config`, `plan` (artefact + tóm tắt), `apply` thủ công, kiểm drift hằng tuần.
+  - Workflow `infra.yml` (DEC-143): `terraform fmt -check`, `validate`, `tflint`, `trivy config`, `plan` (artefact + tóm tắt), kiểm drift hằng tuần bằng plan. Người vận hành chạy `apply` ngoài CI.
   - Runbook vận hành (04_INFRA §10) cập nhật theo tài nguyên thực.
 - **Ngoài phạm vi (Out of scope):**
   - Mã nguồn Worker `update`/`license` (SPEC-D03, SPEC-D04); nội dung manifest/CRL.
@@ -39,21 +39,21 @@ LiteRAW offline-first nhưng cần một lớp dịch vụ phụ trợ nhỏ: ph
 ## 3. Yêu cầu (EARS)
 | ID | Loại | Yêu cầu | Nguồn |
 |---|---|---|---|
-| REQ-D05-01 | Ubiquitous | Hạ tầng SHALL được mô tả hoàn toàn bằng Terraform trong `infra/` theo cấu trúc `modules/` + `envs/{bootstrap,dev,staging,prod}`; mỗi env SHALL có state riêng (`<env>/terraform.tfstate`) trong bucket R2 `literaw-tfstate` (S3 backend, `use_lockfile = true`). | 04_INFRA §2–3, DEC-142 |
+| REQ-D05-01 | Ubiquitous | Hạ tầng SHALL được mô tả hoàn toàn bằng Terraform trong `infra/` theo cấu trúc `modules/` + `envs/{bootstrap,dev,staging,prod}`; mỗi env `dev`, `staging`, `prod` SHALL có state riêng (`<env>/terraform.tfstate`) trong bucket R2 `literaw-tfstate` (S3 backend, `use_lockfile = true`); bootstrap giữ state cục bộ. | 04_INFRA §2–3, DEC-142 |
 | REQ-D05-02 | Ubiquitous | Phiên bản Terraform SHALL được ghim (`required_version = "~> 1.10"`, tệp `.terraform-version`), provider ghim theo `~>` và `.terraform.lock.hcl` commit với hash cho `linux_amd64` và `windows_amd64`. | 04_INFRA §3, DEC-143 |
 | REQ-D05-03 | Ubiquitous | Tên miền SHALL là biến `domain` (không hardcode trong module); hostname dịch vụ SHALL là biến có mặc định `dl`, `models`, `updates`, `api`, `t`; giá trị dev/staging dùng `literaw.example`-style placeholder cho tới khi BLK-003 đóng. | DEC-029, DEC-141 |
-| REQ-D05-04 | Ubiquitous | Mỗi env SHALL tạo bucket `literaw-releases-<env>`, `literaw-models-<env>`, `literaw-d1-backup-<env>` (location `apac`), custom domain `dl.`/`models.` với TLS tối thiểu 1.2; bucket SHALL không bật public `r2.dev` URL. | 04_INFRA §4, 07_SEC §2 |
+| REQ-D05-04 | Ubiquitous | Mỗi env SHALL tạo bucket `literaw-releases-<env>`, `literaw-models-<env>`, `literaw-d1-backup-<env>` (biến `r2_location`, mặc định `apac`), custom domain `dl.`/`models.` với TLS tối thiểu 1.2; bucket SHALL không bật public `r2.dev` URL. | 04_INFRA §4, 07_SEC §2 |
 | REQ-D05-05 | Ubiquitous | Cache rule SHALL đặt: đường dẫn có phiên bản (`/v*/…`, `/models/<id>/<ver>/…`) `Cache-Control: public, max-age=31536000, immutable`; manifest cập nhật và CRL `max-age ≤ 60` (manifest) / `≤ 86400` (CRL); lifecycle SHALL xóa object tiền tố `nightly/`, `beta/` sau 30 ngày, giữ `stable/` vô thời hạn. | 04_INFRA §4, 03_AUTO_UPDATE |
-| REQ-D05-06 | Ubiquitous | Module `cf_worker` SHALL triển khai Worker `literaw-update-<env>` và `literaw-license-<env>` từ artefact `workers/*/dist/index.js` đã build, route `updates.<domain>/*` và `api.<domain>/*`, binding R2/KV/D1 theo bảng `contracts/resources.md`; Terraform SHALL không chứa giá trị secret của Worker (đặt bằng `wrangler secret put` trong job riêng). | 04_INFRA §5, 06_ENV §2 |
+| REQ-D05-06 | Ubiquitous | Module `cf_worker` SHALL triển khai Worker `literaw-update-<env>` và `literaw-license-<env>` từ artefact `workers/*/dist/index.js` đã build, route `updates.<domain>/*` và `api.<domain>/*`, binding R2/KV/D1 theo bảng `contracts/resources.md`; Terraform SHALL không chứa giá trị secret của Worker (người vận hành đặt bằng `wrangler secret put` ngoài CI). | 04_INFRA §5, 06_ENV §2 |
 | REQ-D05-07 | Ubiquitous | Worker `license` ở staging/prod SHALL tắt Workers Logs/Logpush hoặc chỉ giữ trường không định danh (không IP, không User-Agent, không body); rate limit rule SHALL giới hạn `api.<domain>/v1/*` 60 yêu cầu/phút/IP ở biên (không lưu IP vào kho dữ liệu của dự án). | REQ-D04-20, NFR-048, 05_OBS §1 |
 | REQ-D05-08 | Event | WHEN cron hằng tuần (Chủ nhật 19:00 UTC) chạy, Worker `license` SHALL export D1 thành tệp SQL nén vào `literaw-d1-backup-<env>/YYYY/WW.sql.gz`, giữ 12 bản gần nhất (lifecycle 90 ngày). | 04_INFRA §10 |
-| REQ-D05-09 | Ubiquitous | Module `sentry` SHALL tạo project `literaw-desktop-<env>` (platform `native`), 1 DSN key, alert "crash-free sessions < 99% (≥ 100 phiên, bản mới)" và "issue mới ảnh hưởng > 5% người dùng", và SHALL bật scrub phía server (data scrubber, scrub IP, không lưu IP); DSN chỉ xuất qua output `sensitive`. | 05_OBS §2, §6, 04_INFRA §6 |
+| REQ-D05-09 | Ubiquitous | Vùng Sentry SHALL lấy từ biến `sentry_region` (mặc định EU). Module `sentry` SHALL tạo project `literaw-desktop-<env>` (platform `native`), 1 DSN key, alert "crash-free sessions < 99% (≥ 100 phiên, bản mới)" và "issue mới ảnh hưởng > 5% người dùng", và SHALL bật scrub phía server (data scrubber, scrub IP, không lưu IP); DSN chỉ xuất qua output `sensitive`. Nếu provider thiếu cờ scrub, QA/Release Engineer SHALL cấu hình thủ công và ghi checklist trước khi bật DSN. | 05_OBS §2, §6, 04_INFRA §6 |
 | REQ-D05-10 | Event | WHEN một PR thay đổi `infra/**` hoặc `workers/**`, workflow `infra.yml` SHALL chạy `terraform fmt -check -recursive`, `terraform init -backend=false` + `validate` cho mọi root, `tflint` (ruleset terraform recommended) và `trivy config` (mức HIGH/CRITICAL = fail); job SHALL không cần secret và chạy được cho PR từ fork. | IMP-FND-010, 01_CI_CD §7 |
 | REQ-D05-11 | Event | WHEN PR không đến từ fork thay đổi `infra/**`, workflow SHALL chạy `terraform plan -lock=false` cho `staging` và `prod` bằng token Cloudflare **chỉ đọc** (environment `infra-plan`), đính plan dạng văn bản đã lọc output nhạy cảm làm artefact và tóm tắt (add/change/destroy) vào job summary. | DEC-143, 06_ENV §3 |
 | REQ-D05-12 | Unwanted | IF plan có thao tác `destroy` hoặc `replace` trên bucket R2, D1 database hoặc custom domain ở `prod` THEN workflow SHALL fail với thông báo yêu cầu nhãn PR `infra-destroy-approved` và resource đó SHALL có `lifecycle { prevent_destroy = true }`. | 04_INFRA §10 |
-| REQ-D05-13 | Event | WHEN Release Engineer chạy `workflow_dispatch` `apply` cho một env, workflow SHALL dùng environment `infra` (required reviewer ≠ người kích hoạt), chạy lại plan, so khớp hash plan đã duyệt, rồi `apply`; staging SHALL được apply thành công trước prod trong cùng PR merge. | 04_INFRA §8, IMP-UPD-002 |
+| REQ-D05-13 | Event | WHEN triển khai một env, Release Engineer SHALL tự chạy lại plan và so hash với plan được người khác duyệt, rồi tự chạy `terraform apply` trên plan đó ngoài CI sau khi đóng cổng §10. SHALL apply staging thành công trước prod cho cùng thay đổi. | DEC-143, 04_INFRA §8, IMP-UPD-002 |
 | REQ-D05-14 | Event | WHEN job drift hằng tuần (trong `nightly.yml`) chạy `terraform plan -detailed-exitcode` cho prod, IF exit code = 2 THEN hệ thống SHALL mở/ cập nhật issue `infra-drift` kèm tóm tắt thay đổi (không giá trị nhạy cảm). | 04_INFRA §10 |
-| REQ-D05-15 | Ubiquitous | State, plan artefact và log CI SHALL không chứa token API, khóa R2, khóa riêng ký (license/updater) hay webhook secret; CI SHALL chạy `gitleaks` trên plan văn bản và fail nếu phát hiện; bucket `literaw-tfstate` SHALL bật versioning (hoặc sao lưu object) và chỉ token `infra` truy cập. | 06_ENV §2–3, 04_INFRA §8 |
+| REQ-D05-15 | Ubiquitous | State, plan artefact và log CI SHALL không chứa token API, khóa R2, khóa riêng ký (license/updater) hay webhook secret; người vận hành SHALL kiểm `gitleaks` trên plan văn bản, log và state trước khi áp dụng; phát hiện secret SHALL chặn apply; bucket `literaw-tfstate` SHALL bật versioning (hoặc sao lưu object) và chỉ token plan được đọc và tài khoản vận hành apply được ghi. | 06_ENV §2–3, 04_INFRA §8 |
 | REQ-D05-16 | Ubiquitous | Token Cloudflare SHALL tách 3 phạm vi: `plan` (chỉ đọc), `apply` (sửa tài nguyên dự án), `publish` (ghi bucket releases/models — SPEC-D03/M02); không token nào có quyền account-wide ngoài phạm vi cần. | 06_ENV §3 |
 | REQ-D05-17 | Unwanted | IF Worker `update` hoặc `license` lỗi 5xx > 1% trong 15 phút THEN Cloudflare notification SHALL gửi tới kênh cảnh báo P2; app SHALL không bị ảnh hưởng (yêu cầu phía client thuộc D03/D04). | 05_OBS §6 |
 | REQ-D05-18 | Ubiquitous | Runbook `infra/RUNBOOK.md` SHALL mô tả: bootstrap state, tạo env mới, rollback Worker (`wrangler rollback`), chặn rollout (KV `rollout_percent=0`), khôi phục D1 từ backup, xoay token, xử lý cert custom domain — mỗi mục có lệnh cụ thể và thời gian mục tiêu. | 04_INFRA §10 |
@@ -69,13 +69,13 @@ LiteRAW offline-first nhưng cần một lớp dịch vụ phụ trợ nhỏ: ph
   - Kiểm chứng: TC-INT-INFRA-003, TC-INT-INFRA-004
 - **AC-D05-05** (REQ-D05-08) — Given staging có D1 mẫu 10 license, When kích hoạt cron thủ công (`wrangler dev --test-scheduled`), Then object `…/YYYY/WW.sql.gz` xuất hiện, khôi phục vào D1 trống cho số dòng bằng nhau.
   - Kiểm chứng: TC-INT-INFRA-005
-- **AC-D05-06** (REQ-D05-09) — Given plan staging, Then có project `literaw-desktop-staging`, key DSN output `sensitive = true`, 2 alert rule; checklist thủ công xác nhận scrub IP bật trong Sentry UI.
+- **AC-D05-06** (REQ-D05-09) — Given plan staging, Then có project `literaw-desktop-staging`, key DSN output `sensitive = true`, 2 alert rule theo vùng cấu hình; checklist thủ công xác nhận scrub IP và data scrubber bật trong Sentry UI.
   - Kiểm chứng: TC-INT-INFRA-006
 - **AC-D05-07** (REQ-D05-10) — Given PR từ fork sửa `infra/modules/cf_r2/main.tf` thêm lỗi định dạng và bucket public, When CI chạy, Then job `infra-static` fail ở `fmt` và `trivy`/`tflint`; không bước nào đòi secret.
   - Kiểm chứng: TC-INT-INFRA-007
-- **AC-D05-08** (REQ-D05-11, -12) — Given PR nội bộ đổi tên bucket prod (replace), When CI chạy plan, Then artefact plan + summary có `1 to destroy`, job fail yêu cầu nhãn `infra-destroy-approved`; `prevent_destroy` có mặt trên bucket/D1/domain prod.
+- **AC-D05-08** (REQ-D05-11, -12) — Given PR nội bộ đổi tên bucket prod (replace), When CI chạy plan, Then job plan fail, ghi lý do chặn destroy/replace và yêu cầu nhãn `infra-destroy-approved`; `prevent_destroy` có mặt trên bucket/D1/domain prod.
   - Kiểm chứng: TC-INT-INFRA-008
-- **AC-D05-09** (REQ-D05-13) — Given dispatch `apply prod` bởi người A, When chưa có reviewer khác duyệt, Then job chờ; plan lúc apply khác hash plan đã duyệt → hủy; staging apply chạy trước prod.
+- **AC-D05-09** (REQ-D05-13) — Given người A chuẩn bị apply prod, When chưa có người khác duyệt hoặc hash plan đổi, Then không được apply. Khi đã duyệt đúng hash, A tự chạy apply staging trước prod ngoài CI.
   - Kiểm chứng: TC-INT-INFRA-009
 - **AC-D05-10** (REQ-D05-14) — Given sửa tay 1 cache rule prod trên dashboard staging-clone, When job drift chạy, Then issue `infra-drift` được tạo/cập nhật, nội dung không có giá trị sensitive.
   - Kiểm chứng: TC-INT-INFRA-010
@@ -96,7 +96,7 @@ LiteRAW offline-first nhưng cần một lớp dịch vụ phụ trợ nhỏ: ph
 
 ## 6. UX, i18n, tooltip, hướng dẫn
 - Không có UI trong app. Không có key i18n mới. Chuỗi hiển thị người dùng sinh từ Worker (nếu có) thuộc D03/D04.
-- Tài liệu: `infra/README.md` (tiếng Việt, kèm lệnh), `infra/RUNBOOK.md`; cập nhật `09-devops/04_INFRA_TERRAFORM.md` khi review (tên env, hostname, token).
+- Tài liệu: `infra/README.md` (tiếng Việt, kèm lệnh), `infra/RUNBOOK.md`; `09-devops/04_INFRA_TERRAFORM.md` ghi tên env, hostname và phạm vi token.
 - A11y: không áp dụng.
 
 ## 7. Dữ liệu & hợp đồng
@@ -112,10 +112,23 @@ LiteRAW offline-first nhưng cần một lớp dịch vụ phụ trợ nhỏ: ph
 - Rủi ro: plan cần token đọc → PR từ fork chỉ có static check (chấp nhận).
 - Công cụ ngoài BOM chạy trong CI (không phân phối): `tflint` (MPL-2.0), `trivy` (Apache-2.0), Terraform (BUSL-1.1 — chỉ dùng nội bộ CI, không phân phối; xem Q-D05-02).
 
-## 9. Câu hỏi mở (phải rỗng trước Approved)
-- [ ] Q-D05-01 — Môi trường: 04_INFRA có dev/prod, 06_ENV có dev/beta/prod (beta dùng stack prod), 01_TEST_STRATEGY ENV-STG nói Terraform workspace `staging`. Spec chốt **DEC-142**: roots `dev`, `staging`, `prod`; kênh beta nằm trong prod. Sửa 04_INFRA §2 khi review. — QA/Release — trước Review
-- [ ] Q-D05-02 — Terraform (BUSL-1.1) hay OpenTofu (MPL-2.0)? Spec giả định Terraform 1.10.x chỉ dùng nội bộ (không phân phối, không cung cấp dịch vụ cạnh tranh HashiCorp); Legal xác nhận hoặc chuyển OpenTofu ≥ 1.8 (cú pháp tương thích, `use_lockfile` có). — Legal + TL — S8
-- [ ] Q-D05-03 — Vùng dữ liệu Sentry (US vs EU) và vị trí máy chủ dịch vụ license/telemetry theo Luật 91/2025 + NĐ 356/2025 + Luật 116/2025 → **Q-21 (Legal/PO)**. — Legal — trước Beta
-- [ ] Q-D05-04 — `required_version ">= 1.9"` trong 04_INFRA §3 mâu thuẫn `use_lockfile` (cần ≥ 1.10). Spec chốt `~> 1.10` (DEC-143). — QA/Release — trước Review
-- [ ] Q-D05-05 — Tài nguyên provider Sentry (`jianyuan/sentry`) có hỗ trợ cờ scrub IP/data scrubber không? Nếu không → cấu hình tay + checklist (AC-D05-06). — QA/Release — S8
-- [ ] Q-D05-06 — Hostname: 07_SEC §2 (`updates/models/license/telemetry.literaw.app`) vs 04_INFRA (`dl/models/updates/api.literaw.vn`, `t.`). Spec chốt bộ của 04_INFRA làm mặc định biến (DEC-141); sửa allowlist 07_SEC §2 khi review. — Tech Lead — trước Review
+## 9. Câu hỏi mở
+
+Ghi nhận quyết định theo ủy quyền của chủ dự án, 2027-01-02 (CHG-0115, DEC-182).
+
+- [x] Q-D05-01 — Theo DEC-142: roots `dev`, `staging`, `prod` và root `bootstrap` riêng. Beta là kênh trong stack prod.
+- [x] Q-D05-02 (kỹ thuật) — Terraform `~> 1.10`, CI nội bộ là nơi duy nhất chạy Terraform tự động; apply là thao tác nội bộ của người vận hành. Không phân phối.
+- [x] Q-D05-03 (kỹ thuật) — Vùng là biến cấu hình; mặc định Sentry là EU.
+- [x] Q-D05-04 — Theo DEC-143: CI chỉ làm fmt, validate, tflint, trivy và plan (kể cả kiểm drift). Người vận hành luôn tự chạy `terraform apply` ngoài CI sau khi một người khác duyệt hash plan.
+- [x] Q-D05-05 — Nếu provider thiếu cờ scrub IP hoặc data scrubber, QA/Release Engineer cấu hình thủ công và lưu checklist (AC-D05-06).
+- [x] Q-D05-06 — Dùng các hostname trong 04_INFRA và đồng bộ 07_SEC §2: `dl`, `models`, `updates`, `api`, `t` dưới domain cấu hình (DEC-141).
+
+## 10. Cổng trước phát hành
+
+Có thể viết HCL, dùng fixture và chạy kiểm tra CI. Chưa đóng cổng tương ứng thì chưa phát hành hay triển khai.
+
+| Cổng mở | Chủ trì | Chặn |
+|---|---|---|
+| Q-D05-02 (pháp lý) — xác nhận điều kiện dùng Terraform BUSL-1.1 | Legal + Tech Lead | Lần triển khai hạ tầng thật đầu tiên, gồm bootstrap |
+| Q-D05-03 (pháp lý) / BLK-011 — xác nhận vị trí xử lý/lưu dữ liệu Sentry, license và telemetry, nghĩa vụ chuyển dữ liệu | Legal + PM | Triển khai dịch vụ xử lý dữ liệu thật và bật dịch vụ ở Beta/GA |
+| BLK-003 — pháp nhân, domain, tài khoản Cloudflare/Sentry và quyền vận hành | PO + QA/Release Engineer | Triển khai endpoint thật và phát hành Beta/GA dùng các endpoint đó |

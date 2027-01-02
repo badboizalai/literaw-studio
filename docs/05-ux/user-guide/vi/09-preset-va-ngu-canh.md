@@ -63,9 +63,10 @@ Chọn ngữ cảnh ở **Ngữ cảnh chụp**, hoặc bật **Tự nhận ng�
 > **Lưu ý:** các tone trong app là điểm xuất phát dựa trên nghiên cứu xu hướng; hãy kiểm tra trên ảnh thật.
 
 ## Nhập preset .xmp và LUT {#nhap-xmp-lut}
-1. **Preset > Nhập**, chọn file `.xmp` (Lightroom/Camera Raw) hoặc cả thư mục.
-2. LUT `.cube`: **Hồ sơ màu > LUT > Nhập**.
-3. Một số thiết lập đặc thù Adobe có thể không tương thích; app báo mục nào bị bỏ qua.
+1. **Preset > Nhập preset .xmp**, chọn một hoặc nhiều tệp `.xmp` (Lightroom/Camera Raw), hoặc chọn **Nhập thư mục .xmp** để nhập cả thư mục; bạn cũng có thể kéo-thả tệp `.xmp` trực tiếp vào danh sách preset.
+2. Nếu preset trùng tên đã tồn tại, LiteRAW hỏi **Thay thế** hoặc **Giữ cả hai**. Preset nhập từ `.xmp` mang nhãn **Nhập từ .xmp** trên thẻ preset.
+3. **Đọc báo cáo nhập:** hộp thoại báo cáo tóm tắt số mục và chia 4 tab: **Đã nhập** (khớp trực tiếp), **Xấp xỉ** (thang đo khác nhẹ giữa Lightroom và LiteRAW, ví dụ tông sáng/tối hoặc tâm vùng màu HSL), **Không hỗ trợ** (mục đặc thù Adobe như Camera Profile, Look chứa bảng màu độc quyền, mặt nạ cục bộ), và **Khác** (mục chưa rõ, bị kẹp biên hoặc thông tin bổ sung). Bạn có thể bấm **Sao chép báo cáo** để lấy bản tóm tắt dạng văn bản thuần (không chứa đường dẫn tệp).
+4. LUT `.cube`: **Hồ sơ màu > LUT > Nhập**.
 
 ## Lưu preset riêng {#luu-preset}
 1. Chỉnh xong một ảnh, chọn **Preset > Lưu thiết lập hiện tại**.

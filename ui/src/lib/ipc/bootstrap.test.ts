@@ -50,7 +50,7 @@ describe("bootstrap", () => {
   });
 
   it("requires the IPC minor that exposes R03 skinTone and toneNotices", async () => {
-    const calls = core("0.60.0");
+    const calls = core("0.61.0");
     await expect(bootstrap(new VersionGate())).rejects.toMatchObject({
       ipc: { code: "E_API_VERSION" },
     });

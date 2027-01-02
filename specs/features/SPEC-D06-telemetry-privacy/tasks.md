@@ -85,7 +85,7 @@ Hoãn sau v1 (CHG-0110): T-D06-02, T-D06-05. IMP liên quan: IMP-SEC-002, IMP-UI
 - **Routing:** model=sonnet · effort=medium · agent=implementer-rust
 - **Test trước:** TC-INT-TEL-001, TC-INT-TEL-003 (phần đồng ý)
 - **DoD:** DoD chung (đầu tệp) + `capability-audit` xanh.
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #800)
 
 ## T-D06-07 — Envelope Sentry từ báo cáo F06 + mục phiên tổng hợp
 - **Refs:** REQ-D06-08, REQ-D06-13, REQ-D06-15, REQ-D06-16, REQ-D06-17, AC-D06-08, AC-D06-10
@@ -95,7 +95,7 @@ Hoãn sau v1 (CHG-0110): T-D06-02, T-D06-05. IMP liên quan: IMP-SEC-002, IMP-UI
 - **Routing:** model=sonnet · effort=high · agent=implementer-rust
 - **Test trước:** TC-INT-TEL-004 (phần nội dung envelope), TC-INT-TEL-006 (phần tất định)
 - **DoD:** DoD chung (đầu tệp) + `cargo deny check` xanh; `cargo tree` không có client HTTP thứ hai.
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #793)
 
 ## T-D06-08 — Văn bản đồng ý vi/en (key) + mục sổ hướng dẫn + kiểm nội dung pháp lý
 - **Refs:** REQ-D06-20, AC-D06-12, spec §6
