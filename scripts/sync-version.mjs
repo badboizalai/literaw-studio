@@ -69,24 +69,23 @@ if (process.env.NODE_TEST_CONTEXT) {
   // TC-INT-PKG-001
   test('Windows NSIS smoke builds both variants and checks the PE version', {
     skip: process.platform !== 'win32' || process.env.LITERAW_NSIS_SMOKE !== '1',
-  }, t => {
-    const target = 'x86_64-pc-windows-msvc'
-    const targetDir = mkdtempSync(join(tmpdir(), 'literaw-nsis-'))
-    t.after(() => rmSync(targetDir, { recursive: true, force: true }))
-    const output = join(targetDir, target, 'release')
+  }, () => {
+    // Not a temp dir, no --target: LibRaw's CMake probe fails on Windows paths over 260 characters.
+    const targetDir = process.env.CARGO_TARGET_DIR ?? join(root, 'target')
+    const output = join(targetDir, 'release')
     const installers = join(output, 'bundle', 'nsis')
     const env = {
       ...process.env,
       NODE_TEST_CONTEXT: '',
       GITHUB_RUN_NUMBER: process.env.GITHUB_RUN_NUMBER ?? '42',
-      CARGO_TARGET_DIR: targetDir,
     }
 
     for (const configs of [
       ['--config', 'tauri.release.conf.json'],
       ['--config', 'tauri.release.conf.json', '--config', 'tauri.offline.conf.json'],
     ]) {
-      const result = spawnSync('pnpm', ['tauri', 'build', '--target', target, ...configs, '--bundles', 'nsis'], {
+      rmSync(installers, { recursive: true, force: true })
+      const result = spawnSync('pnpm', ['tauri', 'build', ...configs, '--bundles', 'nsis'], {
         cwd: root, env, shell: true, stdio: 'inherit',
       })
       if (result.error) throw result.error
@@ -96,7 +95,6 @@ if (process.env.NODE_TEST_CONTEXT) {
         '--exe', join(output, 'literaw-studio.exe')], { cwd: root, env, encoding: 'utf8' })
       assert.equal(version.status, 0, version.stderr)
       assert.match(version.stdout, /Windows file version OK/)
-      rmSync(installers, { recursive: true })
     }
   })
 }
