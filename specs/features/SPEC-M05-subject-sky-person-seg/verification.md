@@ -37,7 +37,7 @@ date:
 | AC-M05-09 | 14 | TC-GOLD-SEG-004 | … | … |
 | AC-M05-10 | 15, 13 | TC-PERF-SEG-001, TC-PERF-SEG-002 | … | … |
 | AC-M05-11 | 16 | TC-INT-SEG-006 | … | … |
-| AC-M05-12 | 17 | TC-E2E-SEG-001 | … | … |
+| AC-M05-12 | 17 | TC-E2E-SEG-001 | Đạt phần component/i18n/guide; E2E Chromium chạy trên CI | T-M05-07: `AiMaskButtons.svelte` gắn trong `MaskPanel.svelte` (đăng ký `edit.mask` trong `AppShell.svelte`). `vitest` (`tests/develop/aiMaskButtons.test.ts` + `maskPanel.test.ts`: 9/9) kiểm 4 nút `edit.mask.{subject,sky,background,person_all}` (`tooltip_short` ≤ 80 ký tự cả vi/en), khóa chỉ `person_all` (`aria-disabled="true"`) khi Segmenter không khả dụng trong khi `sky` vẫn chạy cổ điển, `aria-live="polite"` cho `pending`/gợi ý/tạo lại/chưa khả dụng và hướng dẫn `sky_none`/`subject_none` không báo lỗi. `i18n:check` 0 lỗi, `guide:lint` 0 lỗi (`#mask-ai`, `#mask-ai-tao-lai`). `ui/e2e/develop/seg.spec.ts` chờ chạy Chromium trên CI (máy cục bộ thiếu `libnspr4.so`). |
 
 ## 2. Ngân sách (p95)
 | Chỉ số | Tier A | Tier B | Tier C | CPU | Đạt |
@@ -72,7 +72,7 @@ Lát cắt trời: xanh, mây dày, hoàng hôn, sương, đêm, tán cây, dây
 | Chênh max (gate ≤ 5, mục tiêu ≤ 3 điểm %) | | … | … |
 
 ## 5. i18n / Tooltip / Guide / A11y
-- [ ] vi/en `edit.mask.{subject,sky,background,person_all}` + trạng thái `common.mask.*` (spec §6)  - [ ] tooltip ngắn ≤ 80, mô tả đúng đường cổ điển  - [ ] guide `#mask-ai`, `#mask-ai-tao-lai`  - [ ] aria-live
+- [x] vi/en `edit.mask.{subject,sky,background,person_all}` + trạng thái `common.mask.*` (spec §6)  - [x] tooltip ngắn ≤ 80, mô tả đúng đường cổ điển  - [x] guide `#mask-ai`, `#mask-ai-tao-lai`  - [x] aria-live
 
 ## 6. Hiến chương
 - [ ] 1 không mạng/log  - [ ] 4.2 tham chiếu CPU  - [ ] 7.4 bias  - [ ] 8 không model YELLOW ship thiếu approval  - [ ] 9 clean-room (bài báo)  - [ ] 12 hạ cấp/fallback
