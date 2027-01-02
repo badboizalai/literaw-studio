@@ -2,7 +2,8 @@
 <script lang="ts">
   import { help } from "../help/help.action";
   import { t, tTool } from "../i18n";
-  import type { PresetGroup, PresetSummary_Serialize } from "../ipc/bindings";
+  import { commands, type PresetGroup, type PresetSummary_Serialize } from "../ipc/bindings";
+  import { unwrap } from "../ipc/client";
   import GroupPicker from "./GroupPicker.svelte";
 
   let { preset, name, amount, detached, groups = $bindable(), onamount, onapply, onfavorite, onuninstall }: {
@@ -18,6 +19,27 @@
   } = $props();
 
   const uid = $props.id();
+  const isXmp = $derived(preset.id.startsWith("x_"));
+  let xmpNotice = $state(false);
+
+  $effect(() => {
+    xmpNotice = false;
+    if (!isXmp) return;
+    let active = true;
+    const id = preset.id;
+    unwrap(commands.presetGet(id))
+      .then((res) => {
+        if (!active) return;
+        const extra = (res.preset as { extra?: Record<string, unknown> } | undefined)?.extra;
+        const low = extra?.xmp_accuracy === "low";
+        const unsupported = Number(extra?.xmp_unsupported_count ?? 0) > 0;
+        xmpNotice = low || unsupported;
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  });
 
   function onkeydown(event: KeyboardEvent) {
     const step = { ArrowUp: 5, ArrowRight: 5, ArrowDown: -5, ArrowLeft: -5 }[event.key];
@@ -29,6 +51,20 @@
 
 <section aria-labelledby={uid}>
   <h3 id={uid}>{name}</h3>
+  {#if isXmp}
+    <p class="xmp-badge">
+      <span data-help-key="preset.import.badge_xmp" use:help={"preset.import.badge_xmp"}>
+        {tTool("preset.import.badge_xmp", "label")}
+      </span>
+      {#if xmpNotice}
+        <span
+          role="img"
+          aria-label={tTool("preset.import.badge_xmp", "tooltip_short")}
+          title={tTool("preset.import.badge_xmp", "tooltip_short")}
+        >ⓘ</span>
+      {/if}
+    </p>
+  {/if}
   {#if preset.source === "pack"}
     <p>{t(preset.verified ? "common.preset.pack_verified" : "common.preset.pack_unverified")}</p>
   {/if}

@@ -109,6 +109,10 @@ fn mount_thumbnails(app: &tauri::App, library: &Library) {
 }
 
 fn maybe_run_child_mode() {
+    let mut args = std::env::args_os().skip(1);
+    if args.next().is_some_and(|arg| arg == "--smoke-test") {
+        std::process::exit(literaw_app::smoke::run(args.next().as_deref()));
+    }
     // Run the isolated thumbnail decoder child before logging or Tauri start (ADR-014, DEC-018).
     if std::env::args_os()
         .nth(1)

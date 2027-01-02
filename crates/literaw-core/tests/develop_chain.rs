@@ -5150,3 +5150,723 @@ fn dcp_and_lrprofile_match_reference_parity_and_cache_invalidation() {
         assert!(max_lsb <= 1, "16-bit tile diff {max_lsb} > 1 LSB");
     }
 }
+
+// TC-GOLD-BLM-002, TC-GOLD-SKIN-041, TC-INT-PIPE-010 (T-R02-15):
+// R02 blemish + dark_circle in N15 alongside R01 skin_smooth across the 512 px tile boundary:
+// spot toggle & amount-50 midpoint, freckle/protect preservation, dark_circle ΔE00/chroma/P
+// thresholds, missing-cheek no-op, DEC-074 order with R01 & upstream EV, tiled vs full export
+// (ΔE00 max ≤ 0.1, 16-bit ≤ 1 LSB), and L2 preview vs L0 export parity (ΔE00 p95 ≤ 1.0, SSIM ≥ 0.98).
+#[test]
+#[allow(clippy::too_many_lines)]
+fn n15_r02_blemish_and_dark_circle_cross_tile_order_and_thresholds() {
+    use std::collections::BTreeMap;
+
+    use literaw_ai::{
+        face::{
+            Affine2, AnalysisSpace, Face, FaceId, FaceQuality, FaceSet, FaceTimings, Keypoints6,
+            LANDMARK_COUNT, Point3N, PointN, Pose, RectN,
+            regions::{SKIN_PATCH_LEFT, SKIN_PATCH_RIGHT},
+        },
+        parsing::{Capability, FaceMasks, MaskClass, MaskPlane, MaskSet, MaskSource},
+        runtime::{Precision, ProviderClass},
+    };
+    use literaw_color::{
+        measure::{Mt0, delta_e_2000},
+        oklab::OklabWork,
+    };
+    use literaw_core::{
+        graph::develop::FeatureAnalysis,
+        mask::{
+            coord::{CoordMap, RenderRegion},
+            stroke::GuideSource,
+        },
+        params::mask::MaskError,
+    };
+    use literaw_retouch::skin::gauss::fine_gaussian;
+
+    const W: u32 = 1152;
+    const H: u32 = 256;
+    const WF: f32 = 384.0;
+
+    struct Grid;
+    impl CoordMap for Grid {
+        fn s_to_o(&self, level: u8, [x, y]: [f32; 2]) -> [f32; 2] {
+            let s = 2_f32.powi(i32::from(level));
+            [x * s / W as f32, y * s / H as f32]
+        }
+        fn o_pixel_size(&self) -> [u32; 2] {
+            [W, H]
+        }
+        fn o_to_s_l0(&self, [u, v]: [f32; 2]) -> Option<[f64; 2]> {
+            Some([f64::from(u) * f64::from(W), f64::from(v) * f64::from(H)])
+        }
+    }
+    impl GuideSource for Grid {
+        fn oklab(&self, _: RenderRegion) -> Result<Vec<[f32; 3]>, MaskError> {
+            Ok(Vec::new())
+        }
+    }
+
+    let mut lm1 = Box::new(
+        [Point3N {
+            x: 0.0,
+            y: 0.0,
+            z: 0.0,
+        }; LANDMARK_COUNT],
+    );
+    let set_patch = |lm: &mut [Point3N; LANDMARK_COUNT], ids: &[u16], x0: f32, x1: f32| {
+        let corners = [
+            (x0 / W as f32, 134.0 / H as f32),
+            (x1 / W as f32, 134.0 / H as f32),
+            (x1 / W as f32, 174.0 / H as f32),
+            (x0 / W as f32, 174.0 / H as f32),
+        ];
+        for (idx, &id) in ids.iter().enumerate() {
+            let (x, y) = corners[idx.min(corners.len() - 1)];
+            lm[usize::from(id)] = Point3N { x, y, z: 0.0 };
+        }
+    };
+    set_patch(&mut lm1, SKIN_PATCH_LEFT, 404.0, 460.0);
+    set_patch(&mut lm1, SKIN_PATCH_RIGHT, 564.0, 620.0);
+
+    // Face 2 has landmarks pointing OUTSIDE its FaceSkin so both cheeks are unreliable -> no-op.
+    let mut lm2 = Box::new(
+        [Point3N {
+            x: 0.0,
+            y: 0.0,
+            z: 0.0,
+        }; LANDMARK_COUNT],
+    );
+    set_patch(&mut lm2, SKIN_PATCH_LEFT, 16.0, 48.0);
+    set_patch(&mut lm2, SKIN_PATCH_RIGHT, 64.0, 96.0);
+
+    let make_face =
+        |id: u64, x0: f32, fw: f32, landmarks: Option<Box<[Point3N; LANDMARK_COUNT]>>| Face {
+            face_id: FaceId(id),
+            bbox: RectN {
+                x: x0 / W as f32,
+                y: 32.0 / H as f32,
+                w: fw / W as f32,
+                h: 192.0 / H as f32,
+            },
+            score: 1.0,
+            presence: Some(1.0),
+            keypoints: Keypoints6([PointN { x: 0.0, y: 0.0 }; 6]),
+            landmarks,
+            iod_px: fw / 2.0,
+            face_w_px: fw,
+            face_h_px: 192.0,
+            pose: Pose {
+                yaw_deg: 0.0,
+                pitch_deg: 0.0,
+                roll_deg: 0.0,
+            },
+            quality: FaceQuality::default(),
+            roi_passes: 1,
+        };
+    let faces = Arc::new(FaceSet {
+        faces: vec![
+            make_face(1, 320.0, WF, Some(lm1)),
+            make_face(2, 800.0, 256.0, Some(lm2)),
+        ],
+        space: AnalysisSpace {
+            width_px_full: W,
+            height_px_full: H,
+            orientation: 1,
+            lens_profile_hash: [0; 32],
+        },
+        rejected_count: 0,
+        models: vec!["fixture@1".into()],
+        precision: Precision::Fp32,
+        provider_class: ProviderClass::Cpu,
+        impl_version: 1,
+        timings_ms: FaceTimings::default(),
+    });
+
+    let make_plane = |data: Vec<u8>| {
+        MaskPlane::new(
+            W,
+            H,
+            Affine2 {
+                m: [[1.0 / W as f32, 0.0, 0.0], [0.0, 1.0 / H as f32, 0.0]],
+            },
+            data.into(),
+            1.0,
+            MaskSource::Polygon,
+        )
+    };
+    let mut f1_skin = vec![0u8; (W * H) as usize];
+    let mut f1_protect = vec![0u8; (W * H) as usize];
+    let mut f1_ue_l = vec![0u8; (W * H) as usize];
+    let mut f1_ue_r = vec![0u8; (W * H) as usize];
+    let mut f2_skin = vec![0u8; (W * H) as usize];
+    let mut f2_ue_l = vec![0u8; (W * H) as usize];
+    let mut owner = vec![255u8; (W * H) as usize];
+    for y in 40..216 {
+        for x in 336..688 {
+            let i = (y * W + x) as usize;
+            f1_skin[i] = 255;
+            owner[i] = 0;
+        }
+        for x in 816..1040 {
+            let i = (y * W + x) as usize;
+            f2_skin[i] = 255;
+            owner[i] = 1;
+        }
+    }
+    // Protect patch overlapping the left edge of spot A (x = 512, r_px ≈ 6.1, disk ≈ 9.8).
+    for y in 140..164 {
+        for x in 502..508 {
+            f1_protect[(y * W + x) as usize] = 255;
+        }
+    }
+    for y in 92..120 {
+        for x in 412..460 {
+            f1_ue_l[(y * W + x) as usize] = 255;
+        }
+        for x in 564..612 {
+            f1_ue_r[(y * W + x) as usize] = 255;
+        }
+        for x in 864..912 {
+            f2_ue_l[(y * W + x) as usize] = 255;
+        }
+    }
+
+    let analysis = FeatureAnalysis {
+        key: *blake3::hash(b"t-r02-15-blemish-dark-circle").as_bytes(),
+        source_size_l0: [W, H],
+        coords: Arc::new(Grid),
+        guide: Arc::new(Grid),
+        masks: Arc::new(MaskSet {
+            capability: Capability::Reduced,
+            faceset_hash: [11; 32],
+            mask_w: W,
+            mask_h: H,
+            global: BTreeMap::default(),
+            faces: vec![
+                FaceMasks {
+                    face_id: FaceId(1),
+                    planes: [
+                        (MaskClass::FaceSkin, make_plane(f1_skin)),
+                        (MaskClass::Protect, make_plane(f1_protect)),
+                        (MaskClass::UnderEyeL, make_plane(f1_ue_l.clone())),
+                        (MaskClass::UnderEyeR, make_plane(f1_ue_r.clone())),
+                    ]
+                    .into(),
+                },
+                FaceMasks {
+                    face_id: FaceId(2),
+                    planes: [
+                        (MaskClass::FaceSkin, make_plane(f2_skin)),
+                        (MaskClass::UnderEyeL, make_plane(f2_ue_l)),
+                    ]
+                    .into(),
+                },
+            ],
+            face_owner: Some(make_plane(owner)),
+            models: Vec::new(),
+            impl_version: 1,
+        }),
+        faces: Vec::new(),
+    };
+
+    // Synthetic portrait: warm skin with gentle P texture, two spots near x = 512,
+    // a freckle at (380, 168), and darkened under-eye circles on Face 1 & Face 2.
+    let data: Vec<[f32; 4]> = (0..H)
+        .flat_map(|y| (0..W).map(move |x| (x, y)))
+        .map(|(x, y)| {
+            let fx = x as f32;
+            let fy = y as f32;
+            let tex = 0.024 * (fx * 0.85 + fy * 0.65).sin()
+                + 0.004 * (fx * 0.06).sin() * (fy * 0.05).cos();
+            let mut r = 0.34 + tex;
+            let mut g = 0.25 + tex;
+            let mut b = 0.19 + tex;
+            // Spot A crossing x = 512 (acne: darker + redder).
+            let da = (fx - 512.0).hypot(fy - 152.0);
+            let a_w = (-0.5 * (da / 3.5).powi(2)).exp();
+            r -= 0.04 * a_w;
+            g -= 0.11 * a_w;
+            b -= 0.09 * a_w;
+            // Spot B near x = 486 (dark_spot).
+            let db = (fx - 486.0).hypot(fy - 168.0);
+            let b_w = (-0.5 * (db / 3.5).powi(2)).exp();
+            r -= 0.09 * b_w;
+            g -= 0.08 * b_w;
+            b -= 0.07 * b_w;
+            // Freckle C at (380, 168) — protected by default (selected = false).
+            let dc = (fx - 380.0).hypot(fy - 168.0);
+            let c_w = (-0.5 * (dc / 2.2).powi(2)).exp();
+            r -= 0.07 * c_w;
+            g -= 0.06 * c_w;
+            b -= 0.05 * c_w;
+            // Under-eye dark circles (Face 1 L/R and Face 2 L) with flat interior plateau.
+            let ue_drop = |cx: f32, cy: f32| {
+                let d = ((fx - cx) / 22.0).hypot((fy - cy) / 12.0);
+                if d <= 0.75 {
+                    1.0
+                } else {
+                    (-0.5 * ((d - 0.75) / 0.35).powi(2)).exp()
+                }
+            };
+            let ue = ue_drop(436.0, 106.0)
+                .max(ue_drop(588.0, 106.0))
+                .max(ue_drop(888.0, 106.0));
+            r -= 0.11 * ue;
+            g -= 0.085 * ue;
+            b -= 0.055 * ue;
+            [r.max(0.01), g.max(0.01), b.max(0.01), 0.0]
+        })
+        .collect();
+    let l0 = Arc::new(LinearImage { w: W, h: H, data });
+    let mut pyramid = PreviewPyramid::new(W, H);
+    pyramid.build_from(0, &l0).unwrap();
+    let l0_map = identity((W, H));
+    let l1_map = identity(pyramid.dims(1));
+    let l2_map = identity(pyramid.dims(2));
+    let ctx = render_ctx("b3:t-r02-15-exec");
+    let cancel = CancellationToken::new();
+
+    let exec = Arc::new(
+        DevelopExecutor::new(
+            DevelopConfig {
+                color: SourceColor::WorkingRgb,
+                long_edge_l0: W,
+                noise_model: None,
+                cfa: None,
+                lut_loader: None,
+            },
+            cache(),
+        )
+        .unwrap()
+        .with_feature_analysis(analysis)
+        .with_face_set(faces),
+    );
+    let mut base_params = DevelopParams::default();
+    base_params.denoise.chroma = 0;
+    base_params.sharpen.amount = 0;
+
+    let norm = |x: f32, y: f32| ((x + 0.5) / W as f32, (y + 0.5) / H as f32);
+    let (ax, ay) = norm(512.0, 152.0);
+    let (asx, asy) = norm(542.0, 152.0);
+    let (bx, by) = norm(486.0, 168.0);
+    let (bsx, bsy) = norm(456.0, 168.0);
+    let (cx, cy) = norm(380.0, 168.0);
+
+    let blemish_layer = |amount: u8, b_selected: bool| {
+        json!({
+            "id": "r_blem",
+            "type": "blemish",
+            "enabled": true,
+            "opacity": 100,
+            "face_ref": {"faceId": "0000000000000001"},
+            "ai": {"task": "face_parts", "classes": ["face_skin", "protect"]},
+            "params": {
+                "amount": amount,
+                "sensitivity": 50,
+                "keep_moles": true,
+                "keep_freckles": true,
+                "spots": [
+                    {
+                        "id": "000000000001",
+                        "x": ax, "y": ay, "r": 0.016,
+                        "kind": "acne", "selected": true,
+                        "src": {"x": asx, "y": asy}
+                    },
+                    {
+                        "id": "000000000002",
+                        "x": bx, "y": by, "r": 0.016,
+                        "kind": "dark_spot", "selected": b_selected,
+                        "src": {"x": bsx, "y": bsy}
+                    },
+                    {
+                        "id": "000000000003",
+                        "x": cx, "y": cy, "r": 0.007,
+                        "kind": "freckle_field", "selected": false
+                    }
+                ]
+            }
+        })
+    };
+    let dark_circle_layer = |face_id: &str, amount: u8| {
+        json!({
+            "id": format!("r_dc_{face_id}"),
+            "type": "dark_circle",
+            "enabled": true,
+            "opacity": 100,
+            "face_ref": {"faceId": face_id},
+            "ai": {"task": "face_parts", "classes": ["under_eye_l", "under_eye_r"]},
+            "params": {"amount": amount}
+        })
+    };
+
+    let no_dither = Arc::new(
+        OutputTransform::new(
+            OutputTarget {
+                kind: TargetKind::Srgb,
+                icc_hash: None,
+                bits: BitDepth::U8,
+                dither: false,
+            },
+            None,
+        )
+        .unwrap(),
+    );
+    let (w1, _h1) = pyramid.dims(1);
+    let render_l1 = |params: &DevelopParams| {
+        exec.render_preview(
+            &pyramid,
+            &PreviewRequest {
+                params,
+                map: &l1_map,
+                ctx: &ctx,
+                session: "r02-l1",
+                level: 1,
+                quality: Quality::Settled,
+                pyramid_gen: 0,
+                output: Some(Arc::clone(&no_dither)),
+                cancel: &cancel,
+            },
+        )
+        .unwrap()
+        .rgba8
+    };
+    let render_l2 = |params: &DevelopParams| {
+        exec.render_preview(
+            &pyramid,
+            &PreviewRequest {
+                params,
+                map: &l2_map,
+                ctx: &ctx,
+                session: "r02-l2",
+                level: 2,
+                quality: Quality::Settled,
+                pyramid_gen: 0,
+                output: None,
+                cancel: &cancel,
+            },
+        )
+        .unwrap()
+        .rgba8
+    };
+
+    // 1. Neutral blemish & dark_circle (amount = 0) are bit-identical to baseline.
+    let base_l1 = render_l1(&base_params);
+    let mut neutral = base_params.clone();
+    neutral.retouch.layers.push(blemish_layer(0, true));
+    neutral
+        .retouch
+        .layers
+        .push(dark_circle_layer("0000000000000001", 0));
+    assert_eq!(render_l1(&neutral), base_l1);
+
+    // 2. Blemish heal (amount 100 & 50), spot toggle, protect mask, and freckle preservation.
+    let mut p_blem100 = base_params.clone();
+    p_blem100.retouch.layers.push(blemish_layer(100, true));
+    let blem100 = render_l1(&p_blem100);
+    let px_rgb = |buf: &[u8], x: u32, y: u32| -> [u8; 3] {
+        let i = (y * w1 + x) as usize * 4;
+        [buf[i], buf[i + 1], buf[i + 2]]
+    };
+    assert_ne!(
+        px_rgb(&blem100, 256, 76),
+        px_rgb(&base_l1, 256, 76),
+        "blemish spot A at L0 x=512 (L1 x=256) must be healed through DevelopExecutor"
+    );
+    // Protected pixels (L0 502..508 -> L1 251..254, L0 140..164 -> L1 70..82) and freckle C (190, 84) stay bit-identical.
+    for y in 70..82 {
+        for x in 251..254 {
+            assert_eq!(
+                px_rgb(&blem100, x, y),
+                px_rgb(&base_l1, x, y),
+                "protect mask at L1 ({x},{y}) must not change"
+            );
+        }
+    }
+    assert_eq!(
+        px_rgb(&blem100, 190, 84),
+        px_rgb(&base_l1, 190, 84),
+        "unselected freckle_field spot must stay bit-identical"
+    );
+
+    // Spot toggle: turning spot B off matches a layer without spot B (ΔE00 max ≤ 0.1).
+    let mut p_b_off = base_params.clone();
+    p_b_off.retouch.layers.push(blemish_layer(100, false));
+    let mut p_no_b = base_params.clone();
+    let mut layer_no_b = blemish_layer(100, false);
+    layer_no_b["params"]["spots"]
+        .as_array_mut()
+        .unwrap()
+        .retain(|s| s["id"] != "000000000002");
+    p_no_b.retouch.layers.push(layer_no_b);
+    let (toggle_max, _, _) = delta_e_stats(&render_l1(&p_b_off), 4, &render_l1(&p_no_b), 4);
+    assert!(toggle_max <= 0.1, "toggled spot max ΔE00 = {toggle_max}");
+
+    // TC-GOLD-BLM-002: blemish amount 50 is midpoint between amount 0 and 100 in linear working
+    // space (ΔE00 ≤ 0.5).
+    let mut p_blem50 = base_params.clone();
+    p_blem50.retouch.layers.push(blemish_layer(50, true));
+    let blem50 = render_l1(&p_blem50);
+    let srgb_to_lin = |c: u8| {
+        let u = f64::from(c) / 255.0;
+        if u <= 0.04045 {
+            u / 12.92
+        } else {
+            ((u + 0.055) / 1.055).powf(2.4)
+        }
+    };
+    let srgb_to_rec2020 = |rgb: [u8; 3]| -> [f32; 3] {
+        let [sr, sg, sb] = rgb.map(srgb_to_lin);
+        let cx = 0.412_456_4 * sr + 0.357_576_1 * sg + 0.180_437_5 * sb;
+        let cy = 0.212_672_9 * sr + 0.715_152_2 * sg + 0.072_175_0 * sb;
+        let cz = 0.019_333_9 * sr + 0.119_192_0 * sg + 0.950_304_1 * sb;
+        let r20 = 1.716_651_2 * cx - 0.355_670_8 * cy - 0.253_366_3 * cz;
+        let g20 = -0.666_684_4 * cx + 1.616_481_2 * cy + 0.015_768_5 * cz;
+        let b20 = 0.017_639_9 * cx - 0.042_770_6 * cy + 0.942_103_1 * cz;
+        [r20 as f32, g20 as f32, b20 as f32]
+    };
+    let mt = Mt0::new().unwrap();
+    let mid_max = base_l1
+        .chunks_exact(4)
+        .zip(blem100.chunks_exact(4))
+        .zip(blem50.chunks_exact(4))
+        .map(|((a, b), m)| {
+            let sa = literaw_color::drt::inverse(
+                srgb_to_rec2020([a[0], a[1], a[2]]),
+                &literaw_color::drt::DRT_V1,
+            );
+            let sb = literaw_color::drt::inverse(
+                srgb_to_rec2020([b[0], b[1], b[2]]),
+                &literaw_color::drt::DRT_V1,
+            );
+            let sm = literaw_color::drt::inverse(
+                srgb_to_rec2020([m[0], m[1], m[2]]),
+                &literaw_color::drt::DRT_V1,
+            );
+            let expected = [
+                0.5 * (sa[0] + sb[0]),
+                0.5 * (sa[1] + sb[1]),
+                0.5 * (sa[2] + sb[2]),
+            ];
+            delta_e_2000(mt.lab(sm, 1.0), mt.lab(expected, 1.0))
+        })
+        .fold(0.0_f64, f64::max);
+    eprintln!("T-R02-15 blemish amount=50 midpoint max ΔE00 = {mid_max:.4}");
+    assert!(mid_max <= 0.5, "blemish midpoint max ΔE00 = {mid_max}");
+
+    // 3. TC-GOLD-SKIN-041: dark_circle amount 50 & 100 on Face 1 + missing cheek no-op on Face 2.
+    let mut p_dc50 = base_params.clone();
+    p_dc50
+        .retouch
+        .layers
+        .push(dark_circle_layer("0000000000000001", 50));
+    p_dc50
+        .retouch
+        .layers
+        .push(dark_circle_layer("0000000000000002", 100));
+    let mut p_dc100 = base_params.clone();
+    p_dc100
+        .retouch
+        .layers
+        .push(dark_circle_layer("0000000000000001", 100));
+    p_dc100
+        .retouch
+        .layers
+        .push(dark_circle_layer("0000000000000002", 100));
+    let dc50 = render_l1(&p_dc50);
+    let dc100 = render_l1(&p_dc100);
+    // Face 2 (missing cheek) must stay bit-identical even with dark_circle amount=100.
+    for y in 44..62 {
+        for x in 430..458 {
+            assert_eq!(
+                px_rgb(&dc100, x, y),
+                px_rgb(&base_l1, x, y),
+                "Face 2 without reliable cheek must be a bit-identical no-op"
+            );
+        }
+    }
+    // Measure under-eye ΔE00 reduction, chroma preservation, and P texture energy change.
+    let oklab = OklabWork::new().unwrap();
+    let srgb_lab = |rgb: [u8; 3]| mt.lab(srgb_to_rec2020(rgb), 1.0);
+    let mean_lab = |buf: &[u8], xs: std::ops::Range<u32>, ys: std::ops::Range<u32>| {
+        let mut sum = [0.0f64; 3];
+        let mut n = 0.0;
+        for y in ys {
+            for x in xs.clone() {
+                let lab = srgb_lab(px_rgb(buf, x, y));
+                for k in 0..3 {
+                    sum[k] += lab[k];
+                }
+                n += 1.0;
+            }
+        }
+        sum.map(|v| v / n)
+    };
+    let cheek_lab = mean_lab(&base_l1, 206..228, 69..84);
+    let ue_de = |buf: &[u8]| {
+        let mut sum = 0.0;
+        let mut n = 0.0;
+        for y in 49..57 {
+            for x in 210..226 {
+                sum += delta_e_2000(srgb_lab(px_rgb(buf, x, y)), cheek_lab);
+                n += 1.0;
+            }
+        }
+        sum / n
+    };
+    let delta_base = ue_de(&base_l1);
+    let delta_half = ue_de(&dc50);
+    let delta_full = ue_de(&dc100);
+    let red50 = (delta_base - delta_half) / delta_base;
+    let red100 = (delta_base - delta_full) / delta_base;
+    let ue100_lab = mean_lab(&dc100, 210..226, 49..57);
+    let chroma_ratio = ue100_lab[1].hypot(ue100_lab[2]) / cheek_lab[1].hypot(cheek_lab[2]);
+    let p_energy = |buf: &[u8]| {
+        let (rw, rh) = (16_u32, 8_u32);
+        let l: Vec<f32> = (49..57)
+            .flat_map(|y| (210..226).map(move |x| (x, y)))
+            .map(|(x, y)| {
+                let scene = literaw_color::drt::inverse(
+                    srgb_to_rec2020(px_rgb(buf, x, y)),
+                    &literaw_color::drt::DRT_V1,
+                );
+                oklab.from_work(scene.map(f64::from))[0] as f32
+            })
+            .collect();
+        let ones = vec![1.0_f32; (rw * rh) as usize];
+        let b0 = fine_gaussian(&l, &ones, rw, rh, 0.006 * (WF * 0.5));
+        l.iter()
+            .zip(b0)
+            .map(|(&lv, bv)| f64::from(lv - bv).powi(2))
+            .sum::<f64>()
+    };
+    let p_change = (p_energy(&dc100) - p_energy(&base_l1)).abs() / p_energy(&base_l1).max(1e-12);
+    eprintln!(
+        "T-R02-15 dark_circle: de0={delta_base:.3} red50={:.1}% red100={:.1}% chroma_ratio={chroma_ratio:.3} p_change={:.2}%",
+        red50 * 100.0,
+        red100 * 100.0,
+        p_change * 100.0
+    );
+    assert!(red50 >= 0.25, "dark_circle 50 reduction {red50:.3} < 0.25");
+    assert!(
+        red100 >= 0.40,
+        "dark_circle 100 reduction {red100:.3} < 0.40"
+    );
+    assert!(
+        chroma_ratio >= 0.80,
+        "dark_circle chroma ratio {chroma_ratio:.3} < 0.80"
+    );
+    assert!(
+        p_change <= 0.03,
+        "dark_circle P energy change {p_change:.4} > 0.03"
+    );
+
+    // 4. Combined R02 (blemish + dark_circle) + R01 (skin_smooth) on Face 1 + upstream EV order.
+    let make_combo = |blem_amount: u8, dc_amount: u8, ev: f32| {
+        let mut p = base_params.clone();
+        p.exposure.ev = ev;
+        // Deliberately place skin_smooth BEFORE R02 in JSON to prove DEC-074 order is enforced.
+        p.retouch.layers.push(json!({
+            "id": "r_smooth",
+            "type": "skin_smooth",
+            "enabled": true,
+            "opacity": 100,
+            "face_ref": {"faceId": "0000000000000001"},
+            "ai": {"task": "face_parts", "classes": ["face_skin"]},
+            "params": {"mode": "highpass", "amount": 55, "texture": 65, "dnb": 25}
+        }));
+        p.retouch.layers.push(blemish_layer(blem_amount, true));
+        p.retouch
+            .layers
+            .push(dark_circle_layer("0000000000000001", dc_amount));
+        p
+    };
+    let combo = make_combo(100, 60, 0.0);
+    let combo_l2 = render_l2(&combo);
+    let combo_ev_l2 = render_l2(&make_combo(100, 60, 0.35));
+    assert_ne!(
+        combo_l2, combo_ev_l2,
+        "upstream EV must invalidate N15 R02 cache"
+    );
+    assert_ne!(
+        combo_l2,
+        render_l2(&make_combo(40, 20, 0.0)),
+        "R02 strength change must update preview"
+    );
+
+    // 5. Export tiled (512 & 1024) vs full-frame + 16-bit LSB + L2 preview vs L0 export parity.
+    if let Some((device, queue)) = gpu() {
+        let exporter = TileExporter::new(&device, &queue);
+        let run_export = |bits: BitDepth, tile: u32| {
+            let output = OutputTransform::new(
+                OutputTarget {
+                    kind: TargetKind::Srgb,
+                    icc_hash: None,
+                    bits,
+                    dither: false,
+                },
+                None,
+            )
+            .unwrap();
+            let mut src = exec
+                .tile_source(
+                    ExportSource::Linear(Arc::clone(&l0)),
+                    combo.clone(),
+                    ctx.clone(),
+                    "r02-export",
+                    0,
+                    false,
+                    cancel.clone(),
+                )
+                .with_geometry(&l0_map);
+            let mut sink = RecordingSink::default();
+            let req = ExportRender {
+                session: "r02-export",
+                map: &l0_map,
+                output: &output,
+                lut: None,
+                pre_n17_halo: src.pre_n17_halo(),
+                heal_ops: &[],
+                post: None,
+                tile,
+            };
+            exporter
+                .export(&req, &mut src, &mut sink, &cancel, &|_, _| {})
+                .unwrap();
+            sink.pixels
+        };
+        let u8_512 = run_export(BitDepth::U8, 512);
+        let u8_1024 = run_export(BitDepth::U8, 1024);
+        let full_u8 = run_export(BitDepth::U8, 2048);
+        let (max_512, _, _) = delta_e_stats(&full_u8, 3, &u8_512, 3);
+        let (max_1024, _, _) = delta_e_stats(&full_u8, 3, &u8_1024, 3);
+        eprintln!("T-R02-15 tiled export vs full U8: 512 max={max_512:.4} 1024 max={max_1024:.4}");
+        assert!(max_512 <= 0.1 && max_1024 <= 0.1);
+        assert_eq!(u8_512, u8_1024, "U8 512 vs 1024 tile export must match");
+
+        let u16_512 = run_export(BitDepth::U16, 512);
+        let u16_1024 = run_export(BitDepth::U16, 1024);
+        let max_lsb = u16_512
+            .chunks_exact(2)
+            .zip(u16_1024.chunks_exact(2))
+            .map(|(a, b)| {
+                u16::from_le_bytes([a[0], a[1]]).abs_diff(u16::from_le_bytes([b[0], b[1]]))
+            })
+            .max()
+            .unwrap_or(0);
+        eprintln!("T-R02-15 tiled export U16 512 vs 1024 max LSB diff = {max_lsb}");
+        assert!(max_lsb <= 1, "16-bit tile diff {max_lsb} > 1 LSB");
+
+        // L2 settled preview vs box-shrunk L0 export parity.
+        let shrunk = linear_to_srgb_rgb8(&downsample2x(&downsample2x(&srgb_u8_to_linear_image(
+            &full_u8, 3, W, H,
+        ))));
+        let (max_de, p95, p99) = delta_e_stats(&combo_l2, 4, &shrunk, 3);
+        let ssim = ssim_luma(&combo_l2, 4, &shrunk, 3);
+        eprintln!(
+            "T-R02-15 L2 preview vs L0 export: max={max_de:.4} p95={p95:.4} p99={p99:.4} ssim={ssim:.4}"
+        );
+        assert!(p95 <= 1.0, "L2 vs export ΔE00 p95 = {p95:.4}");
+        assert!(ssim >= 0.98, "L2 vs export SSIM = {ssim:.4}");
+    }
+}

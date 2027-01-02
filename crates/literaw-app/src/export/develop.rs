@@ -545,7 +545,7 @@ mod tests {
             ("/effects", json!({"effects": {"glow": {"amount": 10}}})),
             (
                 "/retouch",
-                json!({"retouch": {"layers": [{"id": "b1", "type": "blemish"}]}}),
+                json!({"retouch": {"layers": [{"id": "t1", "type": "skin_even"}]}}),
             ),
         ] {
             assert_eq!(check(patch), Some(path));
@@ -582,5 +582,21 @@ mod tests {
         }));
         assert_eq!(unsupported_edit(&skin, false), Some("/retouch"));
         assert_eq!(unsupported_edit(&skin, true), None);
+
+        let mut r02 = DevelopParams::default();
+        r02.retouch.layers.push(json!({
+            "id": "b1",
+            "type": "blemish",
+            "face_ref": {"faceId": "0000000000000001"},
+            "params": {"amount": 100, "spots": []}
+        }));
+        r02.retouch.layers.push(json!({
+            "id": "dc1",
+            "type": "dark_circle",
+            "face_ref": {"faceId": "0000000000000001"},
+            "params": {"amount": 50}
+        }));
+        assert_eq!(unsupported_edit(&r02, false), Some("/retouch"));
+        assert_eq!(unsupported_edit(&r02, true), None);
     }
 }

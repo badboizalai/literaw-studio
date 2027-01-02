@@ -60,10 +60,12 @@ impl BatchHistory {
             targets,
             None,
             DEFAULT_RETOUCH_SCALE,
+            false,
         )
     }
 
-    /// Applies a batch with optional retouch face resolution and Amount scaling.
+    /// Applies a batch with optional retouch face resolution, Amount scaling, and liquify
+    /// confirmation.
     #[allow(clippy::too_many_arguments)]
     pub(crate) fn apply_sync_retouch(
         &mut self,
@@ -75,6 +77,7 @@ impl BatchHistory {
         targets: &[BatchTarget],
         analysis: Option<&RetouchAnalysisStore>,
         retouch_scale: f32,
+        liquify_confirmed: bool,
     ) -> SyncReport {
         let images = self.images.entry(batch_id.into()).or_default();
         apply_sync_recording(
@@ -87,6 +90,7 @@ impl BatchHistory {
             Some(images),
             analysis,
             retouch_scale,
+            liquify_confirmed,
         )
     }
 
@@ -146,6 +150,7 @@ pub fn apply_sync(
         None,
         None,
         DEFAULT_RETOUCH_SCALE,
+        false,
     )
 }
 
@@ -160,6 +165,7 @@ fn apply_sync_recording(
     images: Option<&mut Vec<ImageId>>,
     analysis: Option<&RetouchAnalysisStore>,
     retouch_scale: f32,
+    liquify_confirmed: bool,
 ) -> SyncReport {
     let started = Instant::now();
     let mut seen = HashSet::new();
@@ -180,6 +186,7 @@ fn apply_sync_recording(
             session,
             analysis,
             retouch_scale,
+            liquify_confirmed,
         )
     });
     if let Some(images) = images {
@@ -354,6 +361,7 @@ fn apply_one(
     session: Option<&EditSession>,
     analysis: Option<&RetouchAnalysisStore>,
     retouch_scale: f32,
+    liquify_confirmed: bool,
 ) -> Result<ImageResult, ErrorCode> {
     let (params, kind, context_id) = if let Some(session) = session {
         let (params, kind) = session.batch_params().map_err(|e| e.code)?;
@@ -375,21 +383,25 @@ fn apply_one(
             ),
         }
     };
+    let analysis_entry;
     let target_faces;
     let target_context;
-    let retouch_target = if groups.contains(&CopyGroup::Retouch) {
-        target_faces = analysis
-            .and_then(|store| store.get(&target.image_id))
-            .map(|result| faces_from_set(&result.faces));
-        target_context = resolve_context(context_id.as_deref());
-        Some(RetouchTarget {
-            faces: target_faces.as_deref(),
-            context: &target_context,
-            scale: retouch_scale,
-        })
-    } else {
-        None
-    };
+    let retouch_target =
+        if groups.contains(&CopyGroup::Retouch) || groups.contains(&CopyGroup::Liquify) {
+            analysis_entry = analysis.and_then(|store| store.get(&target.image_id));
+            target_faces = analysis_entry
+                .as_ref()
+                .map(|result| faces_from_set(&result.faces));
+            target_context = resolve_context(context_id.as_deref());
+            Some(RetouchTarget {
+                faces: target_faces.as_deref(),
+                face_set: analysis_entry.as_ref().map(|result| result.faces.as_ref()),
+                context: &target_context,
+                scale: retouch_scale,
+            })
+        } else {
+            None
+        };
     let plan = plan_sync_with_retouch(
         clipboard,
         groups,
@@ -400,6 +412,7 @@ fn apply_one(
             same_orientation: target.same_orientation,
         },
         retouch_target,
+        liquify_confirmed,
     )
     .map_err(|err| match err {
         PlanError::InvalidGroups | PlanError::InvalidRetouchScale => ErrorCode::InvalidArg,
