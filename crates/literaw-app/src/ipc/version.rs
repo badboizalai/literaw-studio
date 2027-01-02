@@ -16,7 +16,7 @@ use std::sync::{Arc, Mutex, MutexGuard, OnceLock, PoisonError, Weak};
 
 /// Semver of the IPC contract. Bump the minor when `ipc-schema.json` gains something, the major
 /// on a breaking change (pre-1.0: minor). `UI_API_VERSION` in `client.ts` must match.
-pub const API_VERSION: &str = "0.58.0";
+pub const API_VERSION: &str = "0.59.0";
 
 #[derive(Debug, Clone, Serialize, Deserialize, Type)]
 #[serde(rename_all = "camelCase")]
@@ -273,7 +273,7 @@ mod tests {
     // TC-UNIT-IPC-007 (bump check): the wire surface cannot change silently.
     #[test]
     fn schema_change_requires_api_version_bump() {
-        const SNAPSHOT: (&str, u64) = ("0.58.0", 2_726_354_405_934_218_333);
+        const SNAPSHOT: (&str, u64) = ("0.59.0", 2_726_354_405_934_218_333);
         let schema =
             include_str!("../../../../specs/features/SPEC-F04-typed-ipc/contracts/ipc-schema.json");
         // FNV-1a, ignoring CR so a Windows checkout hashes the same.
