@@ -97,8 +97,8 @@ Ngoài spec: T-L01-01 → 02; T-L01-03, T-L03-01 → 04; T-L01-06, T-F04-06 → 
 - **Routing:** model=haiku · effort=medium · agent=test-writer (người duyệt: Imaging + Legal)
 - **Test trước:** TC-GOLD-XMP-001
 - **DoD:**
-  - [ ] Test chạy/skip đúng; không commit bản tham chiếu
-- **Trạng thái:** Todo
+  - [x] Test chạy/skip đúng; không commit bản tham chiếu
+- **Trạng thái:** Done (PR #790)
 
 ## T-L02-08 — Perf lô 100 tệp + UI không chặn
 - **Refs:** REQ-L02-23, AC-L02-12

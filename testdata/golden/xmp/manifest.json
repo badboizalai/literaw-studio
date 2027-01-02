@@ -1,0 +1,33 @@
+{
+  "schema_version": 1,
+  "spec": "SPEC-L02",
+  "nfr": "NFR-036",
+  "decision": "DEC-094",
+  "threshold_delta_e_mean": 3.0,
+  "min_images": 10,
+  "min_presets": 10,
+  "legal_approval": {
+    "blocker": "BLK-005",
+    "approved": false,
+    "approved_by": null,
+    "approved_date": null,
+    "evidence_ref": null
+  },
+  "slider_groups": [
+    "tone",
+    "wb",
+    "curve",
+    "hsl",
+    "grading",
+    "detail",
+    "effects",
+    "lens"
+  ],
+  "reference_source": {
+    "env_dir": "LITERAW_XMP_REF_DIR",
+    "env_url": "LITERAW_XMP_REF_URL",
+    "note": "Reference Lightroom exports are never committed to this repo. Populate LITERAW_XMP_REF_DIR via tools/xmp-ref/fetch.sh only after written Legal approval for BLK-005."
+  },
+  "files": [],
+  "pairs": []
+}
