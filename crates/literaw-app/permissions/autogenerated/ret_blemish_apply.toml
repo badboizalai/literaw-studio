@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-ret-blemish-apply"
+description = "Enables the ret_blemish_apply command without any pre-configured scope."
+commands.allow = ["ret_blemish_apply"]
+
+[[permission]]
+identifier = "deny-ret-blemish-apply"
+description = "Denies the ret_blemish_apply command without any pre-configured scope."
+commands.deny = ["ret_blemish_apply"]
