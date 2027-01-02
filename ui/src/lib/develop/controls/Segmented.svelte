@@ -15,6 +15,7 @@
   }
   let { d, value, committer, disabled = false, disabledReasonKey }: Props = $props();
 
+  // Widened to string in the option label: the ToolKey union times the template exceeds what TypeScript can compare.
   const toolKey = $derived(d.toolKey!);
   const label = $derived(tTool(toolKey, "label"));
   const options = $derived(d.options ?? []);
@@ -54,7 +55,7 @@
         tabindex={i === selected ? 0 : -1}
         data-help-key={toolKey}
         onclick={() => choose(i)}
-        onkeydown={(e) => onkeydown(e, i)}>{t(`${toolKey}.option.${option}`)}</button
+        onkeydown={(e) => onkeydown(e, i)}>{t(`${toolKey as string}.option.${option}`)}</button
       >
     {/each}
   </div>

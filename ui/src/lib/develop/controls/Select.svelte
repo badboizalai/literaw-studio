@@ -15,6 +15,7 @@
   }
   let { d, value, committer, disabled = false, disabledReasonKey }: Props = $props();
 
+  // Widened to string in the option label: the ToolKey union times the template exceeds what TypeScript can compare.
   const toolKey = $derived(d.toolKey!);
   const label = $derived(tTool(toolKey, "label"));
   const options = $derived(d.options ?? []);
@@ -46,7 +47,7 @@
       onchange={(e) => committer.push(d.path, options[e.currentTarget.selectedIndex])}
     >
       {#each options as option (option)}
-        <option selected={option === value}>{t(`${toolKey}.option.${option}`)}</option>
+        <option selected={option === value}>{t(`${toolKey as string}.option.${option}`)}</option>
       {/each}
     </select>
   </span>
