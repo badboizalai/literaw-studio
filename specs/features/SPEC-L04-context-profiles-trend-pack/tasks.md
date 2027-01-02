@@ -71,7 +71,7 @@ flowchart LR
 - **Routing:** model=sonnet · effort=medium · agent=implementer-ui
 - **Test trước:** TC-E2E-CTX-001, TC-E2E-CTX-002; không có pack, avoid, thứ tự ổn định, pseudo-locale và focus.
 - **DoD:** Axe sạch; +40 % không cắt chữ; dùng help key F05.
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #817)
 
 ## T-L04-07 — Gợi ý preset theo nội dung ảnh (hoãn sau v1)
 - **Refs:** REQ-L04-14, AC-L04-07
