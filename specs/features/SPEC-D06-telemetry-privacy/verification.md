@@ -13,7 +13,7 @@ date:
 | AC-D06-02 | REQ-D06-03, -04, -06 | TC-E2E-TEL-001, TC-UNIT-TEL-002 | Chưa chạy | |
 | AC-D06-03 | REQ-D06-05 | TC-INT-TEL-002 | Chưa chạy | |
 | AC-D06-04 | REQ-D06-07, -11 | TC-UNIT-TEL-003, TC-UNIT-TEL-004, TC-INT-TEL-008 | Hoãn sau v1 (CHG-0110) | |
-| AC-D06-05 | REQ-D06-08, -09 | TC-UNIT-TEL-005 | Đạt phần schema; chờ T-D06-04 cho guard và minidump | `cargo test -p literaw-telemetry`: `privacy_no_pii` có 1 đạt, 4 bỏ qua. Chạy riêng `--ignored`: 4 lỗi đúng dự kiến vì guard chặn mọi báo cáo, chưa ghi cảnh báo và chưa che minidump. |
+| AC-D06-05 | REQ-D06-08, -09 | TC-UNIT-TEL-005 | Đạt phần guard, minidump và schema; chờ T-D06-07 (thay mã băm `<h:0>`, mock 0 request, `pii_blocked`). Chưa có mã sản phẩm nào gọi `PiiGuard` | `cargo test -p literaw-telemetry --no-fail-fast`: `privacy_no_pii` 6 đạt, 0 bỏ qua (30 chặn, 30 qua, proptest 10 000, che UTF-8 + UTF-16LE); test gói chẩn đoán `bundle` 3 đạt, không sửa. |
 | AC-D06-06 | REQ-D06-10 | TC-UNIT-TEL-006 | Hoãn sau v1 (CHG-0110) | |
 | AC-D06-07 | REQ-D06-12, -19 | TC-INT-TEL-003 | Chưa chạy | |
 | AC-D06-08 | REQ-D06-13, -14, -15 | TC-INT-TEL-004 | Chưa chạy | |

@@ -49,7 +49,6 @@ fn report(log: &str, driver: &str) -> Value {
 
 // TC-UNIT-TEL-005
 #[test]
-#[ignore = "T-D06-04"]
 fn guard_blocks_30_injected_reports_without_logging_pii() {
     let guard = guard();
     let cases: Vec<_> = corpus()
@@ -90,7 +89,6 @@ fn guard_blocks_30_injected_reports_without_logging_pii() {
 
 // TC-UNIT-TEL-005
 #[test]
-#[ignore = "T-D06-04"]
 fn guard_accepts_30_clean_reports_with_numeric_versions() {
     let guard = guard();
     let logs = [
@@ -130,7 +128,6 @@ proptest! {
 
     // TC-UNIT-TEL-005
     #[test]
-    #[ignore = "T-D06-04"]
     fn f06_redacted_reports_are_clean(
         (tag, secret) in redacted_groups(),
         (runtime_tag, runtime_secret) in prop::sample::select(
@@ -184,7 +181,6 @@ fn utf16le(text: &str) -> Vec<u8> {
 
 // TC-UNIT-TEL-005
 #[test]
-#[ignore = "T-D06-04"]
 fn minidump_scrubs_every_encoding_in_place() {
     let secret = sample("host");
     let lowercase = secret.to_ascii_lowercase();
@@ -217,6 +213,37 @@ fn minidump_scrubs_every_encoding_in_place() {
         assert!(!copy.windows(pattern.len()).any(|bytes| bytes == pattern));
     }
     assert_eq!(&copy[..4], b"MDMP");
+}
+
+// TC-UNIT-TEL-005
+#[test]
+fn runtime_values_are_case_insensitive_overlap_safe_and_at_least_3_chars() {
+    let guard = PiiGuard::new(RuntimeSensitive {
+        username: Some("abcd".into()),
+        computer_name: Some("cdef".into()),
+        home: Some("AB".into()),
+        // Upper-case non-ASCII whose UTF-16LE low byte is an ASCII capital.
+        recent_file_stems: vec!["\u{141}an".into()],
+        ..Default::default()
+    });
+    assert!(matches!(
+        guard.check(&json!({"log": ["x ABCD y"]})),
+        GuardVerdict::Blocked {
+            category: "username"
+        }
+    ));
+    // Keys are not scanned, and "AB" is too short to count.
+    assert!(matches!(
+        guard.check(&json!({"abcd": "ab"})),
+        GuardVerdict::Clean
+    ));
+
+    let mut dump = b"ab-abcdef-ab".to_vec();
+    guard.scrub_minidump(&mut dump);
+    assert_eq!(dump, b"ab-******-ab");
+    let mut dump = utf16le("\u{141}AN");
+    guard.scrub_minidump(&mut dump);
+    assert_eq!(dump, b"******");
 }
 
 // TC-UNIT-TEL-005
