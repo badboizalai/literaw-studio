@@ -14,6 +14,7 @@ pub mod look;
 pub mod mask;
 pub mod mask_ai;
 pub mod mask_overlay;
+pub mod retouch_blemish;
 pub mod retouch_faces;
 pub mod retouch_liquify;
 pub mod retouch_skin;
@@ -88,6 +89,8 @@ pub fn commands() -> Commands<tauri::Wry> {
         ai::ai_cache_purge,
         retouch_faces::ret_analyze_faces,
         retouch_faces::ret_face_landmarks_stream,
+        retouch_blemish::ret_blemish_detect,
+        retouch_blemish::ret_blemish_apply,
         retouch_skin::ret_apply_auto,
         retouch_skin::ret_layer_upsert,
         retouch_skin::ret_layer_delete,

@@ -28,6 +28,11 @@ use literaw_core::settings::{GpuBackend, GpuSettings, PendingSwitch, SettingsSto
 use literaw_gpu::adapters::{AdapterEntry, Api, Tier, WARP_ID};
 use literaw_io::sidecar::{SidecarWriter, SourceInfo, sidecar_path};
 use serde_json::json;
+use tauri::WebviewWindowBuilder;
+use tauri::http::HeaderMap;
+use tauri::ipc::{CallbackFn, InvokeBody};
+use tauri::test::{INVOKE_KEY, get_ipc_response, mock_builder, mock_context, noop_assets};
+use tauri::webview::InvokeRequest;
 use tempfile::TempDir;
 
 const IGPU_ID: &str = "8086:1234:0";
@@ -224,6 +229,7 @@ struct MockDriver {
     delay_create: Mutex<Option<(String, Duration)>>,
     gate_barrier: Mutex<Option<Arc<Barrier>>>,
     rerender_count: AtomicUsize,
+    detect_count: AtomicUsize,
     rolled_back_before_failed: AtomicBool,
 }
 
@@ -235,12 +241,18 @@ impl Default for MockDriver {
             delay_create: Mutex::default(),
             gate_barrier: Mutex::default(),
             rerender_count: AtomicUsize::new(0),
+            detect_count: AtomicUsize::new(0),
             rolled_back_before_failed: AtomicBool::new(false),
         }
     }
 }
 
 impl GpuSwitchDriver for MockDriver {
+    fn detect(&self, gpu: &GpuSettings) -> Option<ActivatedGpu> {
+        self.detect_count.fetch_add(1, Ordering::SeqCst);
+        (gpu.adapter != "auto").then(|| activated_for(&gpu.adapter, gpu.backend))
+    }
+
     fn create_context(
         &self,
         adapter_id: &str,
@@ -747,6 +759,53 @@ fn rerender_failure_after_device_creation_rolls_back_gpu_and_ai() {
         ai.runtime().adapter.as_ref().map(|a| a.name.as_str()),
         Some("Intel Iris Xe Graphics")
     );
+}
+
+// TC-INT-SET-003: without a switch, `app_get_info` names the GPU the preview renders on.
+#[test]
+fn app_get_info_reports_the_gpu_before_any_switch() {
+    for (adapter, expected) in [
+        (DGPU_ID, json!("NVIDIA GeForce RTX 3060")),
+        ("auto", json!(null)),
+    ] {
+        let dir = TempDir::new().unwrap();
+        let driver = Arc::new(MockDriver::default());
+        let app = mock_builder()
+            .manage(Arc::new(GpuSwitchState::with_driver(
+                driver.clone(),
+                mock_adapters(),
+                None,
+                Duration::from_secs(5),
+            )))
+            .manage(base_store(&dir, adapter, "follow_pipeline"))
+            .invoke_handler(tauri::generate_handler![
+                literaw_app::ipc::version::app_get_info
+            ])
+            .build(mock_context(noop_assets()))
+            .unwrap();
+        let view = WebviewWindowBuilder::new(&app, "main", tauri::WebviewUrl::default())
+            .build()
+            .unwrap();
+        for _ in 0..2 {
+            let info: serde_json::Value = get_ipc_response(
+                &view,
+                InvokeRequest {
+                    cmd: "app_get_info".into(),
+                    callback: CallbackFn(0),
+                    error: CallbackFn(1),
+                    url: "tauri://localhost".parse().unwrap(),
+                    body: InvokeBody::default(),
+                    headers: HeaderMap::default(),
+                    invoke_key: INVOKE_KEY.into(),
+                },
+            )
+            .unwrap()
+            .deserialize()
+            .unwrap();
+            assert_eq!(info["gpu"]["name"], expected);
+        }
+        assert_eq!(driver.detect_count.load(Ordering::SeqCst), 1);
+    }
 }
 
 // TC-INT-SET-003: the production driver on whatever adapter this machine has, if any.

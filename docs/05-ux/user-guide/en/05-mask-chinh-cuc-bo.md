@@ -36,6 +36,37 @@ LiteRAW provides four one-click mask buttons that run entirely on your device (n
 - When you reopen a photo with an empty cache or after an algorithm/model update, the app regenerates the mask in the background while **preserving** all manual brush strokes, refinements, and slider edits, and notifies you once if the version changed.
 - Cancelling a new mask job leaves no empty mask or History entry. When the person segmenter is unavailable, **Select sky** remains fully usable.
 
+## Person part masks {#mask-bo-phan-nguoi}
+On portraits, AI separates individual parts so you can edit them locally without spilling into neighbouring features (for example, smoothing facial skin while always protecting eyes, eyebrows, lips and hair):
+
+| Class | Use it for | Supported tiers |
+|---|---|---|
+| Face skin (`face_skin`) | Smooth or even facial skin (automatically excludes eyes/brows/lips/hair) | Full, Reduced, Basic |
+| Body skin (`body_skin`) | Match neck, shoulder and arm skin to the face | Full, Reduced |
+| All skin (`skin_all`) | Adjust face and body skin together | Full, Reduced, Basic |
+| Hair (`hair`) | Add shine, deepen tone or reduce yellow cast in hair | Full |
+| Clothes (`clothes`) | Adjust clothing brightness or saturation without shifting skin | Full |
+| Eyes (`eyes`) & Iris (`iris`) | Enhance eye clarity or brighten the iris | Full, Reduced, Basic |
+| Eyebrows (`brows`) | Deepen or define eyebrows | Full, Reduced, Basic |
+| Lips (`lips`) & Teeth (`teeth`) | Enhance lip colour, tame shine or gently brighten teeth | Full, Reduced, Basic |
+| Under-eye (`under_eye`) | Soften dark circles with a wide, gentle feather | Full, Reduced, Basic |
+
+> **Synthetic example:** On a test portrait, select **Face skin** to lower Texture −12 while keeping eyes and lips crisp, then create a separate **Lips** mask to lift Saturation +8.
+
+## When a mask is uncertain {#khi-mask-chua-chinh-xac}
+When a face is partially covered (hand, mask, heavy frames), turned strongly in profile or shot in very low light, the app marks the affected mask class with a **Low confidence** notice:
+- Automatic adjustments are **not applied automatically** to low-confidence masks to prevent spillover.
+- Press `O` to inspect the overlay at 100%, then refine the edge with **Add** or **Subtract** brush strokes before making edits.
+
+## Basic mode and AI capability tiers {#che-do-co-ban}
+Available person mask classes depend on which local AI models are installed and licensed on your device:
+- **Full:** all person and face part classes are available, including Hair and Clothes.
+- **Reduced:** Face skin, Body skin, All skin and facial parts are available; **Hair and Clothes separation is unavailable** (shown disabled with a reason).
+- **Basic:** uses facial landmarks with a skin colour model sampled from the face itself; only Face skin and facial parts are available (no Body skin, Hair or Clothes).
+- **Unavailable:** no parsing model is available and no face was detected.
+
+Learn more about offline processing and local models in [AI models](13-ai-va-quyen-rieng-tu.md#mo-hinh-ai).
+
 ## Mask recipes {#cong-thuc-mask}
 A mask combines a base component with up to 15 additional components in order from top to bottom:
 - **Add (`a + b − a·b`):** combines two selections; overlapping soft strokes build up smoothly.

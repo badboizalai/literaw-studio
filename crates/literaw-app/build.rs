@@ -100,6 +100,8 @@ fn main() {
         "ai_cache_purge",
         "ret_analyze_faces",
         "ret_face_landmarks_stream",
+        "ret_blemish_detect",
+        "ret_blemish_apply",
         "ret_apply_auto",
         "ret_layer_upsert",
         "ret_layer_delete",

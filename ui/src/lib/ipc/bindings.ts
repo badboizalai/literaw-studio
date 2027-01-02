@@ -16,7 +16,8 @@ export const commands = {
 	 */
 	appPing: (options?: InvokeOptions) => typedError<string, IpcError_Serialize>(__TAURI_INVOKE("app_ping", undefined, options)),
 	/**
-	 * Version and machine info, the first call of the UI bootstrap.
+	 * Version and machine info, the first call of the UI bootstrap. Waits for the GPU detection that
+	 * `setup` started.
 	 * 
 	 * # Errors
 	 * Never fails today; the `IpcError` type fixes the wire contract.
@@ -435,6 +436,16 @@ export const commands = {
 	 * `E_NOT_FOUND` for unknown session/faceId; `E_INVALID_STATE` when `FaceSet` is not yet computed.
 	 */
 	retFaceLandmarksStream: (sessionId: string, faceIds: string[], channel: Channel<Bin>, options?: InvokeOptions) => typedError<null, IpcError_Serialize>(__TAURI_INVOKE("ret_face_landmarks_stream", { sessionId, faceIds, channel }, options)),
+	/**
+	 * # Errors
+	 * As `require_faces` (SPEC-M03) and [`EditSession::blemish_detect`].
+	 */
+	retBlemishDetect: (sessionId: string, sensitivity: number, keepMoles: boolean, keepFreckles: boolean | null, faceIds: string[] | null, options?: InvokeOptions) => typedError<BlemishDetectResponse, IpcError_Serialize>(__TAURI_INVOKE("ret_blemish_detect", { sessionId, sensitivity, keepMoles, keepFreckles, faceIds }, options)),
+	/**
+	 * # Errors
+	 * See [`EditSession::blemish_apply`].
+	 */
+	retBlemishApply: (sessionId: string, detectionId: string, proposalIds: ProposalIds, deselectedIds: string[] | null, options?: InvokeOptions) => typedError<BlemishApplied_Serialize, IpcError_Serialize>(__TAURI_INVOKE("ret_blemish_apply", { sessionId, detectionId, proposalIds, deselectedIds }, options)),
 	/**
 	 * # Errors
 	 * As `require_faces` (SPEC-M03) and
@@ -1394,6 +1405,8 @@ export type AiSettings_Serialize = {
 	force_fp32: boolean,
 };
 
+export type AllProposals = "all";
+
 /**
  *  Preset Amount interpolation rule (`x-literaw.amount`, REQ-P02-42, CHG-007).
  *  Legacy `"none"` deserializes as [`AmountRule::Discrete`] and serializes back as `"discrete"`.
@@ -1589,6 +1602,48 @@ export type BatchStarted = {
 export type Bin = any;
 
 export type Bits = "8" | "16";
+
+export type BlemishApplied = BlemishApplied_Serialize | BlemishApplied_Deserialize;
+
+export type BlemishApplied_Deserialize = {
+	layerIds: string[],
+	paramsVersion: number,
+	applied: number,
+	skippedSpots: SkippedSpot[],
+	metrics: SkinMetricsDto_Deserialize[],
+};
+
+export type BlemishApplied_Serialize = {
+	layerIds: string[],
+	paramsVersion: number,
+	applied: number,
+	skippedSpots: SkippedSpot[],
+	metrics: SkinMetricsDto_Serialize[],
+};
+
+/**  The payload on a cache hit, else the `JobKind::Ai` job whose summary is the payload. */
+export type BlemishDetectResponse = BlemishDetection | { jobId: JobId };
+
+export type BlemishDetection = {
+	detectionId: string,
+	proposals: BlemishProposalDto[],
+	skipped: SkippedFace[],
+};
+
+export type BlemishKindDto = "acne" | "dark_spot" | "mole" | "scar" | "freckle_field";
+
+/**  Wire copy of [`BlemishProposal`] (literaw-retouch has no specta). */
+export type BlemishProposalDto = {
+	id: string,
+	faceId: string,
+	x: number | null,
+	y: number | null,
+	r: number | null,
+	kind: BlemishKindDto,
+	score: number | null,
+	keepDefault: boolean,
+	selected: boolean,
+};
 
 export type CacheKind = "thumbs" | "ai" | "temp";
 
@@ -3747,6 +3802,9 @@ export type ProfileInfo_Serialize = {
 	hasLook: boolean,
 };
 
+/**  `proposalIds`: `'all'` means every proposal the detection selected. */
+export type ProposalIds = AllProposals | string[];
+
 /**  Queue entry snapshot matching `SPEC-U08` `batch_types.rs` (camelCase on the IPC wire). */
 export type QueuedJob = QueuedJob_Serialize | QueuedJob_Deserialize;
 
@@ -4092,17 +4150,24 @@ export type SkipItem_Serialize = {
 	group: CopyGroup | null,
 };
 
-export type SkipReason = "readonly" | "newer_schema" | "locked" | "edited_after_batch" | "orientation_mismatch" | "too_many_masks" | "no_face" | "ambiguous_face" | "clipped" | "extreme" | "no_neutral";
+export type SkipReason = "readonly" | "newer_schema" | "locked" | "edited_after_batch" | "orientation_mismatch" | "too_many_masks" | "no_face" | "face_analysis_unavailable" | "blemish_unsupported" | "ambiguous_face" | "clipped" | "extreme" | "no_neutral";
 
 export type SkippedFace = {
 	faceId: string,
 	reason: SkinSkipReason,
 };
 
+export type SkippedSpot = {
+	id: string,
+	reason: SpotSkipReason,
+};
+
 export type SortBy = "name" | "captureTime" | "modifiedTime";
 
 /**  Source kind decides which defaults apply (REQ-P02-22, Q-P02-09). */
 export type SourceKind = "raw" | "rgb";
+
+export type SpotSkipReason = "no_source";
 
 export type StrokeStarted = {
 	strokeId: string,

@@ -133,8 +133,8 @@ flowchart LR
 - **Mô tả:** Chọn lớp (bàn phím), nhóm Mắt/Môi, thông báo cấp, nhãn low_confidence; key `edit.mask.person_*` đủ 4 trường; chuỗi trạng thái `common.mask.ai_*`; thêm 3 anchor guide của spec §6.
 - **Routing:** UI model=sonnet · effort=medium · agent=implementer-ui; i18n model=haiku · effort=low · agent=i18n-translator (Opus review thuật ngữ)
 - **Test trước:** Vitest (lớp không có ở cấp hiện tại bị vô hiệu kèm lý do); TC-E2E-PARSE-001
-- **DoD:** [ ] parity vi/en · [ ] tooltip ≤ 80 · [ ] AA, không chỉ dựa màu
-- **Trạng thái:** Todo
+- **DoD:** [x] parity vi/en · [x] tooltip ≤ 80 · [x] AA, không chỉ dựa màu
+- **Trạng thái:** Done (PR #760)
 
 ## T-M04-12 — Harness eval `literaw-eval parse` (IoU, soft-IoU, Boundary-F, leakage, trimap tóc, bias bootstrap)
 - **Refs:** REQ-M04-14, REQ-M04-15, plan §5.3

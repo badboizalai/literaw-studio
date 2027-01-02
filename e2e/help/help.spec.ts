@@ -21,6 +21,7 @@ test.beforeEach(async ({ page }) => {
   errors = [];
   page.on("pageerror", (e) => errors.push(e.message));
   await page.goto("/");
+  await page.waitForLoadState("networkidle"); // long tooltip strings load after startup
 });
 test.afterEach(() => expect(errors).toEqual([]));
 

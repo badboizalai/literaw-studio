@@ -1176,6 +1176,27 @@
     {
       "args": [
         "sessionId",
+        "detectionId",
+        "proposalIds",
+        "deselectedIds"
+      ],
+      "name": "ret_blemish_apply",
+      "returns": true
+    },
+    {
+      "args": [
+        "sessionId",
+        "sensitivity",
+        "keepMoles",
+        "keepFreckles",
+        "faceIds"
+      ],
+      "name": "ret_blemish_detect",
+      "returns": true
+    },
+    {
+      "args": [
+        "sessionId",
         "faceIds",
         "channel"
       ],
