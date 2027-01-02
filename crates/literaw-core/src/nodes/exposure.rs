@@ -36,6 +36,28 @@ impl BaseEv {
     pub fn total(&self) -> f32 {
         self.dng_baseline + self.dcp_offset + self.profile_offset + self.camera_table
     }
+
+    /// Returns a copy with the DCP and `.lrprofile.json` EV offsets replaced while preserving
+    /// `dng_baseline` and `camera_table` (REQ-P05-08).
+    #[must_use]
+    pub const fn with_profile_offsets(self, dcp_offset: f32, profile_offset: f32) -> Self {
+        Self {
+            dcp_offset,
+            profile_offset,
+            ..self
+        }
+    }
+
+    /// Canonical 16-byte cache key extension for N07.
+    #[must_use]
+    pub fn key_bytes(self) -> [u8; 16] {
+        let mut out = [0u8; 16];
+        out[0..4].copy_from_slice(&self.dng_baseline.to_le_bytes());
+        out[4..8].copy_from_slice(&self.dcp_offset.to_le_bytes());
+        out[8..12].copy_from_slice(&self.profile_offset.to_le_bytes());
+        out[12..16].copy_from_slice(&self.camera_table.to_le_bytes());
+        out
+    }
 }
 
 /// Kết quả giải Exposure (N07, fused vào `color_base`).

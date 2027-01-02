@@ -86,7 +86,7 @@ export const commands = {
 	 * Built-in and user export presets (REQ-P12-24).
 	 * 
 	 * # Errors
-	 * `E_UNKNOWN` without `APPDATA`; `E_PRESET_INVALID` for a malformed built-in; I/O errors.
+	 * `E_UNKNOWN` if the app paths cannot be resolved; `E_PRESET_INVALID` for a malformed built-in; I/O errors.
 	 */
 	expPresetList: (options?: InvokeOptions) => typedError<PresetEntry_Serialize[], IpcError_Serialize>(__TAURI_INVOKE("exp_preset_list", undefined, options)),
 	/**
@@ -185,7 +185,7 @@ export const commands = {
 	 * Lists LUTs in the library.
 	 * 
 	 * # Errors
-	 * `E_UNKNOWN` without `APPDATA`; I/O errors.
+	 * `E_UNKNOWN` if the app paths cannot be resolved; I/O errors.
 	 */
 	lookList: (options?: InvokeOptions) => typedError<LutRecord_Serialize[], IpcError_Serialize>(__TAURI_INVOKE("look_list", undefined, options)),
 	/**
@@ -1438,6 +1438,7 @@ export type ApplyAutoResult_Deserialize = {
 	paramsVersion: number,
 	metrics: SkinMetricsDto_Deserialize[],
 	skipped: SkippedFace[],
+	featureNotices: FeatureNoticeDto[],
 };
 
 export type ApplyAutoResult_Serialize = {
@@ -1445,6 +1446,7 @@ export type ApplyAutoResult_Serialize = {
 	paramsVersion: number,
 	metrics: SkinMetricsDto_Serialize[],
 	skipped: SkippedFace[],
+	featureNotices: FeatureNoticeDto[],
 };
 
 export type ApplyReport = ApplyReport_Serialize | ApplyReport_Deserialize;
@@ -1531,6 +1533,9 @@ export type CanvasPx = {
 	w: number,
 	h: number,
 };
+
+/**  Wire copy of [`CapHit`] (literaw-retouch has no specta). */
+export type CapHitDto = "sclera_l_max" | "sclera_c_floor" | "iris_contrast" | "teeth_l_max" | "teeth_b_floor" | "gamut";
 
 export type CapabilityReason = "license_gate" | "model_absent" | "runtime";
 
@@ -2016,6 +2021,60 @@ export type FailedItem = {
 	imageId: string,
 	code: ErrorCode,
 };
+
+/**  Wire copy of [`FeatureLayer`] (literaw-retouch has no specta). */
+export type FeatureLayerDto = "eye_enhance" | "teeth_whiten" | "lip_color";
+
+/**  `FeatureMetrics` of feature-color-math.md §6. */
+export type FeatureMetricsDto = FeatureMetricsDto_Serialize | FeatureMetricsDto_Deserialize;
+
+/**  `FeatureMetrics` of feature-color-math.md §6. */
+export type FeatureMetricsDto_Deserialize = {
+	faceId: string,
+	scleraLStar?: [(number | null), (number | null)] | null,
+	scleraDlStar?: number | null,
+	scleraCRatio?: number | null,
+	rednessReduction?: number | null,
+	irisDlStar?: number | null,
+	irisContrastRatio?: number | null,
+	teethLStar?: [(number | null), (number | null)] | null,
+	teethL95?: number | null,
+	teethBStar?: [(number | null), (number | null)] | null,
+	yellowReduction?: number | null,
+	teethVsScleraDl?: number | null,
+	lipDh?: number | null,
+	lipCRatio?: number | null,
+	capHits: CapHitDto[],
+};
+
+/**  `FeatureMetrics` of feature-color-math.md §6. */
+export type FeatureMetricsDto_Serialize = {
+	faceId: string,
+	scleraLStar: [(number | null), (number | null)] | null,
+	scleraDlStar: number | null,
+	scleraCRatio: number | null,
+	rednessReduction: number | null,
+	irisDlStar: number | null,
+	irisContrastRatio: number | null,
+	teethLStar: [(number | null), (number | null)] | null,
+	teethL95: number | null,
+	teethBStar: [(number | null), (number | null)] | null,
+	yellowReduction: number | null,
+	teethVsScleraDl: number | null,
+	lipDh: number | null,
+	lipCRatio: number | null,
+	capHits: CapHitDto[],
+};
+
+/**  Info notice of one R04 layer of one face. */
+export type FeatureNoticeDto = {
+	faceId: string,
+	type: FeatureLayerDto,
+	reason: FeatureSkipDto,
+};
+
+/**  Wire copy of [`FeatureSkip`] (literaw-retouch has no specta). */
+export type FeatureSkipDto = "teeth_not_visible" | "ai_low_confidence" | "face_profile" | "face_too_small";
 
 export type Flag = "pick" | "reject";
 
@@ -2611,6 +2670,7 @@ export type LayerUpserted_Deserialize = {
 	paramsVersion: number,
 	metrics: SkinMetricsDto_Deserialize[],
 	scaleFallback: boolean,
+	featureNotices: FeatureNoticeDto[],
 };
 
 export type LayerUpserted_Serialize = {
@@ -2618,6 +2678,7 @@ export type LayerUpserted_Serialize = {
 	paramsVersion: number,
 	metrics: SkinMetricsDto_Serialize[],
 	scaleFallback: boolean,
+	featureNotices: FeatureNoticeDto[],
 };
 
 /**  Result of `lib_cache_info` (`contracts/library_ipc.rs`, REQ-U02-09). */
@@ -3700,11 +3761,13 @@ export type SkinMetricsResp = SkinMetricsResp_Serialize | SkinMetricsResp_Deseri
 export type SkinMetricsResp_Deserialize = {
 	trs?: number | null,
 	faces: SkinMetricsDto_Deserialize[],
+	features: FeatureMetricsDto_Deserialize[],
 };
 
 export type SkinMetricsResp_Serialize = {
 	trs: number | null,
 	faces: SkinMetricsDto_Serialize[],
+	features: FeatureMetricsDto_Serialize[],
 };
 
 export type SkinModeDto = "highpass" | "freqsep" | "neutral_gray" | "ai";

@@ -47,7 +47,7 @@ status: Active
 - **Routing:** model=sonnet · effort=medium · agent=implementer-rust
 - **Test trước:** TC-UNIT-PKG-003 (resolver và khởi động bằng thư mục chạy thử chưa đóng gói)
 - **DoD:** DoD chung + các test ở mục "Test trước" xanh.
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #753)
 
 ## T-D01-05 — Cấu hình bundle NSIS release + offline override
 - **Refs:** REQ-D01-01, REQ-D01-02, REQ-D01-07, REQ-D01-09, REQ-D01-20, `contracts/tauri.bundle.conf.json`

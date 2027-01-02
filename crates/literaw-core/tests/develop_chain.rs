@@ -2824,6 +2824,637 @@ fn auto_wb_without_usable_pixels_is_as_shot() {
     );
 }
 
+// TC-INT-SKIN-004, TC-INT-SKIN-005, TC-INT-PIPE-010 (T-R01-14): R01 skin_smooth + dnb_manual
+// must run through DevelopExecutor (not pass through unchanged).
+#[test]
+fn n15_skin_retouch_runs_through_executor() {
+    use literaw_core::mask::stroke_codec::{StrokePoint, encode as encode_stroke};
+    let (w, h) = (320_u32, 160_u32);
+    let data = (0..h)
+        .flat_map(|y| (0..w).map(move |x| (x, y)))
+        .map(|(x, y)| {
+            let l = 0.25
+                + 0.02 * (x as f32 * 0.31).sin() * (y as f32 * 0.27).cos()
+                + 0.03 * (x as f32 * 0.09 + y as f32 * 0.07).sin();
+            [l + 0.045, l, l - 0.02, 0.0]
+        })
+        .collect();
+    let l0 = Arc::new(LinearImage { w, h, data });
+    let mut pyramid = PreviewPyramid::new(w, h);
+    pyramid.build_from(0, &l0).unwrap();
+    let map = identity(pyramid.dims(1));
+    let ctx = render_ctx("b3:n15-skin-red");
+    let cancel = CancellationToken::new();
+    let exec = make_executor(w, cache(), false);
+
+    let mut base_params = DevelopParams::default();
+    base_params.denoise.chroma = 0;
+    base_params.sharpen.amount = 0;
+    let baseline = exec
+        .render_preview(
+            &pyramid,
+            &PreviewRequest {
+                params: &base_params,
+                map: &map,
+                ctx: &ctx,
+                session: "n15-skin",
+                level: 1,
+                quality: Quality::Settled,
+                pyramid_gen: 0,
+                output: None,
+                cancel: &cancel,
+            },
+        )
+        .unwrap()
+        .rgba8;
+
+    let mut params = base_params;
+    params.masks.push(json!({
+        "id": "m1",
+        "type": "radial",
+        "c": [0.35, 0.5],
+        "rx": 0.25,
+        "ry": 0.35,
+        "angle_deg": 0.0,
+        "edge": 0.8,
+        "feather": 10
+    }));
+    let pts = encode_stroke(
+        &[
+            StrokePoint {
+                u: [0.25, 0.5],
+                pressure: 1.0,
+            },
+            StrokePoint {
+                u: [0.45, 0.5],
+                pressure: 1.0,
+            },
+        ],
+        false,
+        (w as f32, h as f32),
+    )
+    .unwrap();
+    params.retouch.layers.push(json!({
+        "id": "r_smooth",
+        "type": "skin_smooth",
+        "enabled": true,
+        "opacity": 100,
+        "mask": {"ref": "m1"},
+        "params": {"mode": "highpass", "amount": 80, "texture": 50, "dnb": 40}
+    }));
+    params.retouch.layers.push(json!({
+        "id": "r_dnb",
+        "type": "dnb_manual",
+        "enabled": true,
+        "opacity": 100,
+        "params": {
+            "skin_only": false,
+            "strokes": [{"sign": "dodge", "flow_pct": 10.0, "radius": 0.08, "feather": 80, "pts": pts}]
+        }
+    }));
+    let edited = exec
+        .render_preview(
+            &pyramid,
+            &PreviewRequest {
+                params: &params,
+                map: &map,
+                ctx: &ctx,
+                session: "n15-skin",
+                level: 1,
+                quality: Quality::Settled,
+                pyramid_gen: 0,
+                output: None,
+                cancel: &cancel,
+            },
+        )
+        .unwrap()
+        .rgba8;
+    assert_ne!(
+        edited, baseline,
+        "N15 R01 skin_smooth + dnb_manual must modify pixels through DevelopExecutor"
+    );
+}
+
+// TC-INT-SKIN-004, TC-INT-SKIN-005, TC-INT-PIPE-010 (T-R01-14):
+// Two faces crossing the 512 px tile boundary, modes A/B/C + combined D&B + dnb_manual with brush
+// mask, neutral identity, face isolation, strength change (no stale cache), upstream edit order,
+// tiled vs full-frame export (ΔE00 max ≤ 0.1), and L2 preview vs L0 export parity.
+#[test]
+fn n15_skin_two_faces_modes_dnb_tile_and_preview_export_parity() {
+    use std::collections::BTreeMap;
+
+    use literaw_ai::{
+        face::{
+            Affine2, AnalysisSpace, Face, FaceId, FaceQuality, FaceSet, FaceTimings, Keypoints6,
+            PointN, Pose, RectN,
+        },
+        parsing::{Capability, FaceMasks, MaskClass, MaskPlane, MaskSet, MaskSource},
+        runtime::{Precision, ProviderClass},
+    };
+    use literaw_core::{
+        graph::develop::FeatureAnalysis,
+        mask::{
+            coord::{CoordMap, RenderRegion},
+            stroke::GuideSource,
+            stroke_codec::{StrokePoint, encode as encode_stroke},
+        },
+        params::mask::MaskError,
+    };
+
+    const W: u32 = 1152;
+    const H: u32 = 256;
+
+    struct Grid;
+    impl CoordMap for Grid {
+        fn s_to_o(&self, level: u8, [x, y]: [f32; 2]) -> [f32; 2] {
+            let s = 2_f32.powi(i32::from(level));
+            [x * s / W as f32, y * s / H as f32]
+        }
+        fn o_pixel_size(&self) -> [u32; 2] {
+            [W, H]
+        }
+        fn o_to_s_l0(&self, [u, v]: [f32; 2]) -> Option<[f64; 2]> {
+            Some([f64::from(u) * f64::from(W), f64::from(v) * f64::from(H)])
+        }
+    }
+    impl GuideSource for Grid {
+        fn oklab(&self, _: RenderRegion) -> Result<Vec<[f32; 3]>, MaskError> {
+            Ok(Vec::new())
+        }
+    }
+
+    // Two faces: Face 1 crosses x = 512 (320..704, W_f = 384), Face 2 is on the right (800..1056).
+    let make_face = |id: u64, x0: f32, fw: f32| Face {
+        face_id: FaceId(id),
+        bbox: RectN {
+            x: x0 / W as f32,
+            y: 32.0 / H as f32,
+            w: fw / W as f32,
+            h: 192.0 / H as f32,
+        },
+        score: 1.0,
+        presence: Some(1.0),
+        keypoints: Keypoints6([PointN { x: 0.0, y: 0.0 }; 6]),
+        landmarks: None,
+        iod_px: fw / 2.0,
+        face_w_px: fw,
+        face_h_px: 192.0,
+        pose: Pose {
+            yaw_deg: 0.0,
+            pitch_deg: 0.0,
+            roll_deg: 0.0,
+        },
+        quality: FaceQuality::default(),
+        roi_passes: 1,
+    };
+    let faces = Arc::new(FaceSet {
+        faces: vec![make_face(1, 320.0, 384.0), make_face(2, 800.0, 256.0)],
+        space: AnalysisSpace {
+            width_px_full: W,
+            height_px_full: H,
+            orientation: 1,
+            lens_profile_hash: [0; 32],
+        },
+        rejected_count: 0,
+        models: vec!["fixture@1".into()],
+        precision: Precision::Fp32,
+        provider_class: ProviderClass::Cpu,
+        impl_version: 1,
+        timings_ms: FaceTimings::default(),
+    });
+
+    let make_plane = |data: Vec<u8>| {
+        MaskPlane::new(
+            W,
+            H,
+            Affine2 {
+                m: [[1.0 / W as f32, 0.0, 0.0], [0.0, 1.0 / H as f32, 0.0]],
+            },
+            data.into(),
+            1.0,
+            MaskSource::Polygon,
+        )
+    };
+    let mut f1_mask = vec![0u8; (W * H) as usize];
+    let mut f2_mask = vec![0u8; (W * H) as usize];
+    let mut owner = vec![255u8; (W * H) as usize];
+    for y in 40..216 {
+        for x in 336..688 {
+            let i = (y * W + x) as usize;
+            f1_mask[i] = 255;
+            owner[i] = 0;
+        }
+        for x in 816..1040 {
+            let i = (y * W + x) as usize;
+            f2_mask[i] = 255;
+            owner[i] = 1;
+        }
+    }
+    let analysis = FeatureAnalysis {
+        key: *blake3::hash(b"t-r01-14-two-faces").as_bytes(),
+        source_size_l0: [W, H],
+        coords: Arc::new(Grid),
+        guide: Arc::new(Grid),
+        masks: Arc::new(MaskSet {
+            capability: Capability::Reduced,
+            faceset_hash: [7; 32],
+            mask_w: W,
+            mask_h: H,
+            global: BTreeMap::default(),
+            faces: vec![
+                FaceMasks {
+                    face_id: FaceId(1),
+                    planes: [(MaskClass::FaceSkin, make_plane(f1_mask))].into(),
+                },
+                FaceMasks {
+                    face_id: FaceId(2),
+                    planes: [(MaskClass::FaceSkin, make_plane(f2_mask))].into(),
+                },
+            ],
+            face_owner: Some(make_plane(owner)),
+            models: Vec::new(),
+            impl_version: 1,
+        }),
+        faces: Vec::new(),
+    };
+
+    // Gentle skin-tone scene with medium-frequency texture well below L2 Nyquist for clean parity.
+    let data = (0..H)
+        .flat_map(|y| (0..W).map(move |x| (x, y)))
+        .map(|(x, y)| {
+            let l = 0.28
+                + 0.014 * (x as f32 * 0.08).sin() * (y as f32 * 0.07).cos()
+                + 0.022 * (x as f32 * 0.035 + y as f32 * 0.025).sin();
+            [l + 0.04, l, l - 0.02, 0.0]
+        })
+        .collect();
+    let l0 = Arc::new(LinearImage { w: W, h: H, data });
+    let mut pyramid = PreviewPyramid::new(W, H);
+    pyramid.build_from(0, &l0).unwrap();
+    let l2_map = identity(pyramid.dims(2));
+    let ctx = render_ctx("b3:n15-skin-two-faces");
+    let cancel = CancellationToken::new();
+
+    let make_exec = |with_ai: bool| {
+        let mut e = DevelopExecutor::new(
+            DevelopConfig {
+                color: SourceColor::WorkingRgb,
+                long_edge_l0: W,
+                noise_model: None,
+                cfa: None,
+                lut_loader: None,
+            },
+            cache(),
+        )
+        .unwrap();
+        if with_ai {
+            e.set_feature_analysis(analysis.clone());
+            e.set_face_set(Arc::clone(&faces));
+        }
+        Arc::new(e)
+    };
+
+    let render_l2 = |exec: &DevelopExecutor, params: &DevelopParams| {
+        exec.render_preview(
+            &pyramid,
+            &PreviewRequest {
+                params,
+                map: &l2_map,
+                ctx: &ctx,
+                session: "r01-14",
+                level: 2,
+                quality: Quality::Settled,
+                pyramid_gen: 0,
+                output: None,
+                cancel: &cancel,
+            },
+        )
+        .unwrap()
+        .rgba8
+    };
+
+    let mut base_params = DevelopParams::default();
+    base_params.denoise.chroma = 0;
+    base_params.sharpen.amount = 0;
+
+    let exec = make_exec(true);
+    let baseline = render_l2(&exec, &base_params);
+
+    // 1. Missing analysis warns once and leaves baseline unchanged.
+    let no_ai_exec = make_exec(false);
+    let mut ai_only = base_params.clone();
+    ai_only.retouch.layers.push(json!({
+        "id": "r_a",
+        "type": "skin_smooth",
+        "enabled": true,
+        "opacity": 100,
+        "face_ref": {"faceId": "0000000000000001"},
+        "ai": {"task": "face_parts", "classes": ["face_skin"]},
+        "params": {"mode": "highpass", "amount": 60, "texture": 70, "dnb": 30}
+    }));
+    let (missing_out, warns) = capture_warns(|| render_l2(&no_ai_exec, &ai_only));
+    assert_eq!(missing_out, baseline);
+    assert!(warns.iter().any(|w| w.contains("node=N15")), "{warns:?}");
+
+    // 2. Neutral layer (amount=0, dnb=0) is bit-identical to baseline.
+    let mut neutral = base_params.clone();
+    neutral.retouch.layers.push(json!({
+        "id": "r_zero",
+        "type": "skin_smooth",
+        "enabled": true,
+        "opacity": 100,
+        "face_ref": {"faceId": "0000000000000001"},
+        "ai": {"task": "face_parts", "classes": ["face_skin"]},
+        "params": {"mode": "highpass", "amount": 0, "texture": 100, "dnb": 0}
+    }));
+    assert_eq!(render_l2(&exec, &neutral), baseline);
+
+    // 3. Modes A (highpass), B (freqsep), C (neutral_gray) on Face 1 leave Face 2 bit-identical.
+    let (l2_w, l2_h) = pyramid.dims(2);
+    let face_slice = |rgba: &[u8], x0: u32, x1: u32| -> Vec<u8> {
+        let mut out = Vec::new();
+        for y in 12..l2_h - 12 {
+            for x in x0..x1 {
+                let i = (y * l2_w + x) as usize * 4;
+                out.extend_from_slice(&rgba[i..i + 4]);
+            }
+        }
+        out
+    };
+    let f1_base = face_slice(&baseline, 88, 168);
+    let f2_base = face_slice(&baseline, 208, 256);
+    let mut modes = Vec::new();
+    for (mode, params_json) in [
+        (
+            "highpass",
+            json!({"mode": "highpass", "amount": 75, "texture": 50, "dnb": 0}),
+        ),
+        (
+            "freqsep",
+            json!({"mode": "freqsep", "amount": 75, "texture": 50, "fs_low": 80, "fs_high": 60, "dnb": 30}),
+        ),
+        (
+            "neutral_gray",
+            json!({"mode": "neutral_gray", "amount": 50, "texture": 80, "dnb": 70}),
+        ),
+    ] {
+        let mut p = base_params.clone();
+        p.retouch.layers.push(json!({
+            "id": format!("r_{mode}"),
+            "type": "skin_smooth",
+            "enabled": true,
+            "opacity": 100,
+            "face_ref": {"faceId": "0000000000000001"},
+            "ai": {"task": "face_parts", "classes": ["face_skin"]},
+            "params": params_json
+        }));
+        let out = render_l2(&exec, &p);
+        assert_ne!(
+            face_slice(&out, 88, 168),
+            f1_base,
+            "mode {mode} must change Face 1"
+        );
+        assert_eq!(
+            face_slice(&out, 208, 256),
+            f2_base,
+            "mode {mode} must leave Face 2 bit-identical"
+        );
+        modes.push((mode, p, out));
+    }
+
+    // 4. Combined A+C + dnb_manual with brush mask crossing x = 512, strength change & upstream EV.
+    let pts = encode_stroke(
+        &[
+            StrokePoint {
+                u: [460.0 / W as f32, 0.5],
+                pressure: 1.0,
+            },
+            StrokePoint {
+                u: [564.0 / W as f32, 0.5],
+                pressure: 1.0,
+            },
+        ],
+        false,
+        (W as f32, H as f32),
+    )
+    .unwrap();
+    let make_combo = |amount: u8, ev: f32| {
+        let mut p = base_params.clone();
+        p.exposure.ev = ev;
+        p.masks.push(json!({
+            "id": "m1",
+            "type": "brush",
+            "strokes": [n14_stroke(
+                &[[460.0 / W as f32, 0.5], [564.0 / W as f32, 0.5]],
+                &json!({}),
+            )]
+        }));
+        p.retouch.layers.push(json!({
+            "id": "r_ac",
+            "type": "skin_smooth",
+            "enabled": true,
+            "opacity": 100,
+            "face_ref": {"faceId": "0000000000000001"},
+            "ai": {"task": "face_parts", "classes": ["face_skin"]},
+            "params": {"mode": "highpass", "amount": amount, "texture": 60, "dnb": 40}
+        }));
+        p.retouch.layers.push(json!({
+            "id": "r_dnb",
+            "type": "dnb_manual",
+            "enabled": true,
+            "opacity": 100,
+            "face_ref": {"faceId": "0000000000000001"},
+            "mask": {"ref": "m1"},
+            "params": {
+                "skin_only": true,
+                "strokes": [{"sign": "dodge", "flow_pct": 8.0, "radius": 0.05, "feather": 80, "pts": pts}]
+            }
+        }));
+        p
+    };
+
+    let p35 = make_combo(35, 0.0);
+    let p75 = make_combo(75, 0.0);
+    let out35 = render_l2(&exec, &p35);
+    let out75 = render_l2(&exec, &p75);
+    assert_ne!(out35, out75, "strength change must update output");
+    let mut smooth_only = p75.clone();
+    smooth_only.retouch.layers.pop();
+    assert!(
+        face_slice(&render_l2(&exec, &smooth_only), 88, 168) != face_slice(&out75, 88, 168),
+        "masked manual D&B must change the smoothed face"
+    );
+    assert_eq!(
+        out75,
+        render_l2(&make_exec(true), &p75),
+        "warm cache must match fresh executor"
+    );
+    let p75_ev = make_combo(75, 0.5);
+    let out_ev = render_l2(&exec, &p75_ev);
+    assert_ne!(out_ev, out75, "upstream exposure must feed N15");
+    assert_eq!(out_ev, render_l2(&make_exec(true), &p75_ev));
+
+    // 5. Export tiled (512²) vs full-frame (1536) and L2 preview vs shrunk L0 export parity.
+    let Some((device, queue)) = gpu() else {
+        eprintln!("SKIP N15 R01 export parity: no wgpu adapter");
+        return;
+    };
+    let output = OutputTransform::new(
+        OutputTarget {
+            kind: TargetKind::Srgb,
+            icc_hash: None,
+            bits: BitDepth::U8,
+            dither: false,
+        },
+        None,
+    )
+    .unwrap();
+    let l0_map = identity((W, H));
+    let run_export = |params: &DevelopParams, tile: u32, output: &OutputTransform| -> Vec<u8> {
+        let export_exec = make_exec(true);
+        let mut source = export_exec
+            .tile_source(
+                ExportSource::Linear(Arc::clone(&l0)),
+                params.clone(),
+                ctx.clone(),
+                "r01-export",
+                0,
+                false,
+                cancel.clone(),
+            )
+            .with_geometry(&l0_map);
+        let req = ExportRender {
+            session: "r01-export",
+            map: &l0_map,
+            output,
+            lut: None,
+            pre_n17_halo: source.pre_n17_halo(),
+            heal_ops: &[],
+            post: None,
+            tile,
+        };
+        let mut sink = RecordingSink::default();
+        TileExporter::new(&device, &queue)
+            .export(&req, &mut source, &mut sink, &cancel, &|_, _| {})
+            .unwrap();
+        sink.pixels
+    };
+    let tiled = run_export(&p75, 512, &output);
+    let tiled_1024 = run_export(&p75, 1024, &output);
+    let full = run_export(&p75, 1536, &output);
+    let (t_mean, t_p95, t_max) = delta_e_stats(&tiled, 3, &full, 3);
+    eprintln!("N15 R01 tile(512) vs full: ΔE00 mean={t_mean:.6} p95={t_p95:.6} max={t_max:.6}");
+    assert!(t_max <= 0.1, "tile vs full ΔE00 max={t_max:.6} > 0.1");
+    assert_eq!(tiled, tiled_1024, "512 and 1024 tiles must match in 8-bit");
+    let output16 = OutputTransform::new(
+        OutputTarget {
+            kind: TargetKind::Srgb,
+            icc_hash: None,
+            bits: BitDepth::U16,
+            dither: false,
+        },
+        None,
+    )
+    .unwrap();
+    let a = run_export(&p75, 512, &output16);
+    let b = run_export(&p75, 1024, &output16);
+    assert_eq!(a.len(), (W * H * 6) as usize);
+    assert_eq!(a.len(), b.len());
+    let lsb = a
+        .as_chunks::<2>()
+        .0
+        .iter()
+        .zip(b.as_chunks::<2>().0)
+        .map(|(&x, &y)| u16::from_le_bytes(x).abs_diff(u16::from_le_bytes(y)))
+        .max()
+        .unwrap();
+    eprintln!("N15 R01 512 vs 1024: {lsb} LSB (sRGB 16-bit)");
+    assert!(lsb <= 1);
+
+    // For the 384 px synthetic face, recover scene-linear pixels from the
+    // 16-bit in-gamut export and measure P over two interior cheek rectangles.
+    let mut natural = p35.clone();
+    natural.retouch.layers.truncate(1);
+    natural.retouch.layers[0]["params"] =
+        serde_json::to_value(literaw_retouch::skin::SkinSmoothParams::default()).unwrap();
+    let input = run_export(&base_params, 512, &output16);
+    let natural = run_export(&natural, 512, &output16);
+    let to_work = mat_mul(
+        &literaw_color::primaries::REC2020.xyz_to_rgb().unwrap(),
+        &SRGB.rgb_to_xyz().unwrap(),
+    );
+    let oklab = literaw_color::oklab::OklabWork::new().unwrap();
+    let load_l = |pixels: &[u8]| {
+        (32..224)
+            .flat_map(|y| (320..704).map(move |x| (y * W + x) as usize * 6))
+            .map(|i| {
+                let rgb = [0, 2, 4].map(|c| {
+                    let code = u16::from_le_bytes([pixels[i + c], pixels[i + c + 1]]);
+                    Transfer::Srgb.decode(f64::from(code) / 65_535.0)
+                });
+                let work = mat_vec(&to_work, rgb).map(|c| c as f32);
+                let scene = literaw_color::drt::inverse(work, &literaw_color::drt::DRT_V1);
+                oklab.from_work(scene.map(f64::from))[0] as f32
+            })
+            .collect::<Vec<_>>()
+    };
+    let support = |x, y| (16..368).contains(&x) && (8..184).contains(&y);
+    let cheek =
+        |x, y| ((60..150).contains(&x) || (235..325).contains(&x)) && (95..156).contains(&y);
+    let weights = |inside: fn(u32, u32) -> bool| {
+        (0..192)
+            .flat_map(|y| (0..384).map(move |x| f32::from(u8::from(inside(x, y)))))
+            .collect::<Vec<_>>()
+    };
+    let support = weights(support);
+    let pores = |l: &[f32]| {
+        let b0 = literaw_retouch::skin::gauss::normalized_gaussian(l, &support, 384, 192, 2.3);
+        l.iter().zip(b0).map(|(l, b)| l - b).collect::<Vec<_>>()
+    };
+    let before = load_l(&input);
+    let after = load_l(&natural);
+    let trs = literaw_retouch::skin::metrics::trs(&pores(&before), &pores(&after), &weights(cheek))
+        .unwrap();
+    eprintln!("N15 R01 natural on synthetic cheeks: TRS={trs:.6}");
+    assert!(trs >= literaw_retouch::skin::TRS_MIN[2]);
+    let edge = weights(|x, y| {
+        ((14..18).contains(&x) || (366..370).contains(&x)) && (6..186).contains(&y)
+            || ((6..10).contains(&y) || (182..186).contains(&y)) && (14..370).contains(&x)
+    });
+    let edge_dl = before
+        .iter()
+        .zip(&after)
+        .zip(edge)
+        .fold(0.0_f32, |max_dl, ((before, after), weight)| {
+            max_dl.max(weight * (before - after).abs())
+        });
+    eprintln!("N15 R01 boundary: max |ΔL|={edge_dl:.6}");
+    assert!(edge_dl <= 0.01);
+
+    let shrunk = linear_to_srgb_rgb8(&downsample2x(&downsample2x(&srgb_u8_to_linear_image(
+        &tiled, 3, W, H,
+    ))));
+    let (p_mean, p_p95, _) = delta_e_stats(&out75, 4, &shrunk, 3);
+    let ssim = ssim_luma(&out75, 4, &shrunk, 3);
+    eprintln!(
+        "N15 R01 preview L2 vs export L0: ΔE00 mean={p_mean:.4} p95={p_p95:.4} SSIM={ssim:.5}"
+    );
+    assert!(
+        p_p95 <= 1.0 && p_mean <= 1.0 && ssim >= 0.98,
+        "preview/export parity failed: mean={p_mean:.4} p95={p_p95:.4} ssim={ssim:.5}"
+    );
+    for (mode, params, preview) in modes {
+        let export = run_export(&params, 512, &output);
+        let reduced = linear_to_srgb_rgb8(&downsample2x(&downsample2x(&srgb_u8_to_linear_image(
+            &export, 3, W, H,
+        ))));
+        let (mean, p95, _) = delta_e_stats(&preview, 4, &reduced, 3);
+        let ssim = ssim_luma(&preview, 4, &reduced, 3);
+        eprintln!("N15 R01 {mode}: ΔE00 mean={mean:.4} p95={p95:.4}, SSIM={ssim:.5}");
+        assert!(mean <= 1.0 && p95 <= 1.0 && ssim >= 0.98);
+    }
+}
+
 // TC-UNIT-DEMOS-004: prep is keyed by the resolved algorithm, H and the N02 calibration.
 #[test]
 fn n04_prep_key_tracks_resolved_algorithm_and_highlight_mode() {
@@ -3550,5 +4181,498 @@ fn n16_light_effects_share_l3_field_across_preview_and_export() {
             prev_exp_ssim >= 0.98,
             "{label}: preview vs export SSIM={prev_exp_ssim}"
         );
+    }
+}
+
+fn synth_hsm_table(dims: [u16; 3], srgb_gamma_v: bool, phase: f32) -> literaw_color::dcp::HsmTable {
+    let [hue_divs, sat_divs, val_divs] = dims;
+    let mut data =
+        Vec::with_capacity(usize::from(hue_divs) * usize::from(sat_divs) * usize::from(val_divs));
+    for v in 0..val_divs {
+        for h in 0..hue_divs {
+            let a = f32::from(h) / f32::from(hue_divs) * std::f32::consts::TAU + phase;
+            for s in 0..sat_divs {
+                let k = f32::from(s) / f32::from(sat_divs - 1);
+                let dv = 0.08 * k * (a.cos() + f32::from(v) / f32::from(val_divs));
+                data.push([18.0 * k * a.sin(), 1.0 + 0.25 * k * a.cos(), 1.0 + dv]);
+            }
+        }
+    }
+    literaw_color::dcp::HsmTable {
+        hue_divs,
+        sat_divs,
+        val_divs,
+        srgb_gamma_v,
+        data,
+    }
+}
+
+fn encode_b64(bytes: &[u8]) -> String {
+    const TABLE: &[u8; 64] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+    let mut out = String::with_capacity(bytes.len().div_ceil(3) * 4);
+    for chunk in bytes.chunks(3) {
+        let b0 = u32::from(chunk[0]);
+        let b1 = u32::from(*chunk.get(1).unwrap_or(&0));
+        let b2 = u32::from(*chunk.get(2).unwrap_or(&0));
+        let n = (b0 << 16) | (b1 << 8) | b2;
+        out.push(TABLE[((n >> 18) & 63) as usize] as char);
+        out.push(TABLE[((n >> 12) & 63) as usize] as char);
+        out.push(if chunk.len() > 1 {
+            TABLE[((n >> 6) & 63) as usize] as char
+        } else {
+            '='
+        });
+        out.push(if chunk.len() > 2 {
+            TABLE[(n & 63) as usize] as char
+        } else {
+            '='
+        });
+    }
+    out
+}
+
+fn sample_dcp_profile(with_tables: bool) -> literaw_core::nodes::color_base::ResolvedProfile {
+    use literaw_color::dcp::Dcp;
+    use literaw_core::nodes::color_base::ResolvedProfile;
+
+    let dcp = Dcp {
+        unique_camera_model: "LiteRAW Synthetic".into(),
+        profile_name: "Dual Non-Neutral".into(),
+        copyright: None,
+        mats: DngMatrices {
+            cm: [
+                Some([
+                    [0.71, -0.10, -0.06],
+                    [-0.40, 1.21, 0.21],
+                    [-0.07, 0.19, 0.61],
+                ]),
+                Some([
+                    [0.64, -0.05, -0.11],
+                    [-0.44, 1.26, 0.19],
+                    [-0.10, 0.23, 0.54],
+                ]),
+            ],
+            fm: [
+                Some([
+                    [0.54, 0.30, 0.1242],
+                    [0.24, 0.68, 0.08],
+                    [0.03, 0.12, 0.6749],
+                ]),
+                Some([
+                    [0.51, 0.33, 0.1242],
+                    [0.22, 0.70, 0.08],
+                    [0.02, 0.13, 0.6749],
+                ]),
+            ],
+            illum_cct: [Some(2856.0), Some(6504.0)],
+        },
+        hsm: if with_tables {
+            [
+                Some(synth_hsm_table([18, 8, 2], false, 0.2)),
+                Some(synth_hsm_table([18, 8, 2], false, 0.9)),
+            ]
+        } else {
+            [None, None]
+        },
+        look: with_tables.then(|| synth_hsm_table([12, 6, 4], true, 1.1)),
+        embed_policy: 2,
+        baseline_exposure_offset: 0.35,
+        file_hash: *blake3::hash(if with_tables {
+            b"dcp-with-tables"
+        } else {
+            b"dcp-matrix-only"
+        })
+        .as_bytes(),
+    };
+    ResolvedProfile::from_dcp(&dcp).unwrap()
+}
+
+fn sample_lr_profile(ev_offset: f32) -> literaw_core::nodes::color_base::ResolvedProfile {
+    use literaw_color::lrprofile::{LrProfile, Matrices, ProfileSource, Table, TableEncoding};
+    use literaw_core::nodes::color_base::ResolvedProfile;
+
+    let hsm_table = synth_hsm_table([12, 4, 2], true, 0.5);
+    let raw_bytes: Vec<u8> = hsm_table
+        .data
+        .iter()
+        .flat_map(|e| e.iter().flat_map(|v| v.to_le_bytes()))
+        .collect();
+    let profile = LrProfile {
+        schema_version: 1,
+        id: "camera_warm_lr".into(),
+        name_key: "edit.profile.name.camera_warm_lr".into(),
+        source: ProfileSource::Lrprofile,
+        camera_match: Vec::new(),
+        matrices: Some(Matrices {
+            cm1: Some([
+                [0.65, -0.04, -0.08],
+                [-0.41, 1.23, 0.20],
+                [-0.08, 0.20, 0.58],
+            ]),
+            cm2: None,
+            fm1: None,
+            fm2: None,
+            illum1_cct: Some(6504.0),
+            illum2_cct: None,
+        }),
+        hsm: Some(Table {
+            hue_divs: 12,
+            sat_divs: 4,
+            val_divs: 2,
+            encoding: TableEncoding::SrgbGamma,
+            data_b64: encode_b64(&raw_bytes),
+        }),
+        look: None,
+        base_ev_offset: ev_offset,
+        license: "LicenseRef-LiteRAW-Project".into(),
+        provenance: "Synthetic test fixture for T-P04-22".into(),
+    };
+    ResolvedProfile::from_lrprofile(&profile).unwrap()
+}
+
+// TC-GOLD-COLOR-003, TC-INT-PIPE-010: DCP and LrProfile resolve matrices, white point, HSM/Look,
+// intensity 0/100/200 and BaseEv offset identically across CPU reference, GPU preview, tiled
+// export (512/1024 tiles), and cache invalidation.
+#[test]
+fn dcp_and_lrprofile_match_reference_parity_and_cache_invalidation() {
+    use literaw_core::nodes::color_base::{ProfileLoader, ProfileResolveError, color_base_px};
+    use literaw_core::nodes::wb;
+
+    let dcp_full = sample_dcp_profile(true);
+    let dcp_mat_only = sample_dcp_profile(false);
+    let lr_v1 = sample_lr_profile(0.40);
+    let lr_v2 = sample_lr_profile(-0.25);
+
+    let active_lr = Arc::new(Mutex::new(lr_v1.clone()));
+    let dcp_id = "dcp:0123456789abcdef0123456789abcdef";
+    let dcp_mat_id = "dcp:fedcba9876543210fedcba9876543210";
+    let loader: ProfileLoader = {
+        let dcp_full = dcp_full.clone();
+        let dcp_mat_only = dcp_mat_only.clone();
+        let active_lr = Arc::clone(&active_lr);
+        Arc::new(move |id| match id {
+            x if x == dcp_id => Ok(dcp_full.clone()),
+            x if x == dcp_mat_id => Ok(dcp_mat_only.clone()),
+            "camera_warm_lr" => Ok(active_lr.lock().unwrap().clone()),
+            other => Err(ProfileResolveError::NotFound(other.to_owned())),
+        })
+    };
+
+    let node_cache = Arc::new(CancelOnNodeCache {
+        inner: MemoryNodeCache::new(CacheBudget {
+            gpu_bytes: 0,
+            cpu_bytes: 256 << 20,
+        }),
+        trigger: NodeId("NEVER"),
+        cancel: CancellationToken::new(),
+        inserted: Mutex::new(Vec::new()),
+    });
+    let color_src = camera_source();
+    let exec = Arc::new(
+        DevelopExecutor::new(
+            DevelopConfig {
+                color: SourceColor::Raw(Arc::clone(&color_src)),
+                long_edge_l0: 128,
+                noise_model: None,
+                cfa: Some(CfaKind::Bayer),
+                lut_loader: None,
+            },
+            Arc::clone(&node_cache) as Arc<dyn NodeCache>,
+        )
+        .unwrap()
+        .with_profile_loader(loader),
+    );
+
+    let img = synthetic_camera_image(64, 48);
+    let map = identity((64, 48));
+    let ctx = render_ctx("b3:t-p04-22-ref");
+    let cancel = CancellationToken::new();
+    let no_dither = Arc::new(
+        OutputTransform::new(
+            OutputTarget {
+                kind: TargetKind::Srgb,
+                icc_hash: None,
+                bits: BitDepth::U8,
+                dither: false,
+            },
+            None,
+        )
+        .unwrap(),
+    );
+
+    let render = |params: &DevelopParams| {
+        exec.render_linear(
+            &img,
+            &PreviewRequest {
+                params,
+                map: &map,
+                ctx: &ctx,
+                session: "p04-22",
+                level: 0,
+                quality: Quality::Export,
+                pyramid_gen: 1,
+                output: Some(Arc::clone(&no_dither)),
+                cancel: &cancel,
+            },
+        )
+        .unwrap()
+        .rgba8
+    };
+
+    let reference_rgba =
+        |params: &DevelopParams,
+         profile: Option<&literaw_core::nodes::color_base::ResolvedProfile>| {
+            let mut source = ColorBaseSource::clone(&color_src);
+            if let Some(profile) = profile {
+                source.model = profile.model.unwrap_or(source.model);
+                source.base_ev.dcp_offset = profile.dcp_ev_offset;
+                source.base_ev.profile_offset = profile.profile_ev_offset;
+            }
+            let mut uniforms = source.resolve(params).unwrap();
+            let gain = uniforms.exposure_gain;
+            uniforms.exposure_gain = 1.0;
+            let wb = wb::resolve(&params.wb, source.wb_as_shot, &source.model, None);
+            let intensity = f32::from(params.profile.intensity) / 100.0;
+            let tables = profile
+                .and_then(|p| p.tables.as_deref())
+                .filter(|_| intensity != 0.0);
+            let mut out = Vec::with_capacity(img.data.len() * 4);
+            for (i, px) in img.data.iter().enumerate() {
+                let work = color_base_px([px[0], px[1], px[2]], &uniforms);
+                let work = tables.map_or(work, |tables| {
+                    tables.apply(work, tables.hsm_blend(wb.temp_k), intensity)
+                });
+                let q = no_dither.quantize(
+                    no_dither.encode(work.map(|v| v * gain)),
+                    (i as u32) % img.w,
+                    (i as u32) / img.w,
+                );
+                out.extend_from_slice(&[q[0] as u8, q[1] as u8, q[2] as u8, 255]);
+            }
+            out
+        };
+
+    let mut base_params = DevelopParams::default();
+    base_params.denoise.chroma = 0;
+    base_params.sharpen.amount = 0;
+    base_params.wb.mode = WbMode::Custom;
+    base_params.wb.temp_k = 4200;
+    base_params.wb.tint = 8;
+
+    let neutral = render(&base_params);
+    assert_eq!(neutral, reference_rgba(&base_params, None));
+
+    // Intensity 0 is bit-identical to matrix-only DCP (tables skipped, matrices + EV kept).
+    let mut p_dcp0 = base_params.clone();
+    p_dcp0.profile.id = dcp_id.into();
+    p_dcp0.profile.intensity = 0;
+    let mut p_mat = base_params.clone();
+    p_mat.profile.id = dcp_mat_id.into();
+    p_mat.profile.intensity = 100;
+    let got_dcp0 = render(&p_dcp0);
+    let got_mat = render(&p_mat);
+    assert_eq!(
+        got_dcp0, got_mat,
+        "intensity 0 must be bit-identical to matrix-only DCP"
+    );
+    assert_eq!(got_dcp0, reference_rgba(&p_dcp0, Some(&dcp_full)));
+    assert_ne!(got_dcp0, neutral);
+
+    // Intensity 100 and 200 match exact CPU reference (HSM dual-illuminant + Look + EV offset).
+    for intensity in [100, 200] {
+        let mut p = base_params.clone();
+        p.profile.id = dcp_id.into();
+        p.profile.intensity = intensity;
+        let got = render(&p);
+        let want = reference_rgba(&p, Some(&dcp_full));
+        let (max_de, p95_de, _) = delta_e_stats(&got, 4, &want, 4);
+        eprintln!("DCP intensity={intensity} vs ref ΔE00 max={max_de:.4} p95={p95_de:.4}");
+        assert!(
+            max_de <= 0.1,
+            "DCP intensity={intensity} vs ref ΔE00 max={max_de:.4} p95={p95_de:.4}"
+        );
+        assert_ne!(
+            got, got_dcp0,
+            "tables must change output at intensity={intensity}"
+        );
+    }
+
+    // LrProfile matches reference, and changing content hash under same ID invalidates cache.
+    let mut p_lr = base_params.clone();
+    p_lr.profile.id = "camera_warm_lr".into();
+    p_lr.profile.intensity = 100;
+    node_cache.inserted.lock().unwrap().clear();
+    let got_lr1 = render(&p_lr);
+    assert_eq!(got_lr1, reference_rgba(&p_lr, Some(&lr_v1)));
+    assert!(
+        node_cache.inserted.lock().unwrap().contains(&NodeId("N06")),
+        "switching to LrProfile must miss N06 cache"
+    );
+    assert!(
+        node_cache.inserted.lock().unwrap().contains(&NodeId("N07")),
+        "non-zero base_ev_offset must run N07 even at exposure.ev=0"
+    );
+
+    // Re-rendering the exact same profile hits cache (0 new N06 inserts).
+    node_cache.inserted.lock().unwrap().clear();
+    assert_eq!(render(&p_lr), got_lr1);
+    assert!(
+        !node_cache.inserted.lock().unwrap().contains(&NodeId("N06")),
+        "unchanged profile must hit N06 cache"
+    );
+
+    // Changing resolved profile data_hash (same ID) invalidates N06 and N07 cache.
+    *active_lr.lock().unwrap() = lr_v2.clone();
+    node_cache.inserted.lock().unwrap().clear();
+    let got_lr2 = render(&p_lr);
+    assert_eq!(got_lr2, reference_rgba(&p_lr, Some(&lr_v2)));
+    assert_ne!(got_lr2, got_lr1);
+    assert!(
+        node_cache.inserted.lock().unwrap().contains(&NodeId("N06")),
+        "changed profile content hash must miss N06 cache"
+    );
+
+    // Combination with downstream edits (tone + HSL) + GPU preview parity (when adapter exists).
+    let mut combo = base_params.clone();
+    combo.profile.id = dcp_id.into();
+    combo.profile.intensity = 100;
+    combo.exposure.ev = 0.2;
+    combo.tone.shadows = 25;
+    combo.hsl.orange.s = 15;
+    let combo_req = PreviewRequest {
+        params: &combo,
+        map: &map,
+        ctx: &ctx,
+        session: "p04-22-gpu",
+        level: 0,
+        quality: Quality::Settled,
+        pyramid_gen: 1,
+        output: Some(Arc::clone(&no_dither)),
+        cancel: &cancel,
+    };
+    let cpu_combo = exec.render_linear(&img, &combo_req).unwrap().rgba8;
+    let gpu_frame = exec
+        .gpu_frame(&combo_req)
+        .unwrap()
+        .expect("resolved DCP profile must stay on GPU path");
+    assert!(gpu_frame.dcp.is_some());
+    if let Some((device, queue)) = gpu() {
+        let mut dev_gpu = DevelopGpu::new(device.clone(), queue.clone());
+        let src = DevelopSource {
+            key: 42,
+            width: img.w,
+            height: img.h,
+            rgba: &img.data,
+        };
+        let rendered = dev_gpu.render(&src, &gpu_frame, false).unwrap();
+        let (max_de, p95_de, _) = delta_e_stats(&cpu_combo, 4, &rendered.rgba8, 4);
+        let ssim = ssim_luma(&cpu_combo, 4, &rendered.rgba8, 4);
+        let mut matrix_combo = combo.clone();
+        matrix_combo.profile.intensity = 0;
+        let matrix_req = PreviewRequest {
+            params: &matrix_combo,
+            ..combo_req
+        };
+        let matrix_frame = exec.gpu_frame(&matrix_req).unwrap().unwrap();
+        let matrix_preview = dev_gpu.render(&src, &matrix_frame, false).unwrap();
+        let matrix_cpu = exec.render_linear(&img, &matrix_req).unwrap();
+        let (matrix_max, matrix_p95, _) =
+            delta_e_stats(&matrix_cpu.rgba8, 4, &matrix_preview.rgba8, 4);
+        eprintln!("Matrix-only combo CPU vs GPU: ΔE00 p95={matrix_p95:.4} max={matrix_max:.4}");
+        eprintln!("DCP+combo CPU vs GPU: ΔE00 p95={p95_de:.4} max={max_de:.4} SSIM={ssim:.5}");
+        assert_ne!(matrix_preview.rgba8, rendered.rgba8);
+        // This compares full 8-bit renders with tone and HSL (CHG-0095), including
+        // quantization at the GPU stage boundaries. The isolated N06 gate is in color_base.rs.
+        assert!(p95_de <= 1.0 && ssim >= 0.999);
+
+        // Tiled export 512 vs 1024 across boundaries (1056×64), U8 ΔE00 max ≤ 0.1 & U16 ≤ 1 LSB.
+        let wide = Arc::new(synthetic_camera_image(1056, 64));
+        let wide_map = identity((1056, 64));
+        let wide_exec = Arc::new(
+            DevelopExecutor::new(
+                DevelopConfig {
+                    color: SourceColor::Raw(Arc::clone(&color_src)),
+                    long_edge_l0: 1056,
+                    noise_model: None,
+                    cfa: Some(CfaKind::Bayer),
+                    lut_loader: None,
+                },
+                cache(),
+            )
+            .unwrap()
+            .with_profile_loader(Arc::new({
+                let dcp_full = dcp_full.clone();
+                move |id| {
+                    if id == dcp_id {
+                        Ok(dcp_full.clone())
+                    } else {
+                        Err(ProfileResolveError::NotFound(id.to_owned()))
+                    }
+                }
+            })),
+        );
+        let exporter = TileExporter::new(&device, &queue);
+        let mut tile_params = base_params.clone();
+        tile_params.profile.id = dcp_id.into();
+        tile_params.profile.intensity = 100;
+        let run_export = |bits: BitDepth, tile: u32| -> Vec<u8> {
+            let output = OutputTransform::new(
+                OutputTarget {
+                    kind: TargetKind::Srgb,
+                    icc_hash: None,
+                    bits,
+                    dither: false,
+                },
+                None,
+            )
+            .unwrap();
+            let mut src = wide_exec
+                .tile_source(
+                    ExportSource::Linear(Arc::clone(&wide)),
+                    tile_params.clone(),
+                    render_ctx("b3:t-p04-22-tiles"),
+                    "tiles",
+                    0,
+                    false,
+                    cancel.clone(),
+                )
+                .with_geometry(&wide_map);
+            let mut sink = RecordingSink::default();
+            let req = ExportRender {
+                session: "tiles",
+                map: &wide_map,
+                output: &output,
+                lut: None,
+                pre_n17_halo: src.pre_n17_halo(),
+                heal_ops: &[],
+                post: None,
+                tile,
+            };
+            exporter
+                .export(&req, &mut src, &mut sink, &cancel, &|_, _| {})
+                .unwrap();
+            sink.pixels
+        };
+        let u8_512 = run_export(BitDepth::U8, 512);
+        let u8_1024 = run_export(BitDepth::U8, 1024);
+        let full_u8 = run_export(BitDepth::U8, 2048);
+        let (max_512, _, _) = delta_e_stats(&full_u8, 3, &u8_512, 3);
+        let (max_1024, _, _) = delta_e_stats(&full_u8, 3, &u8_1024, 3);
+        eprintln!("DCP tiled export vs full U8: 512 max={max_512:.4} 1024 max={max_1024:.4}");
+        assert!(max_512 <= 0.1 && max_1024 <= 0.1);
+        assert_eq!(u8_512, u8_1024, "U8 512 vs 1024 tile export must match");
+
+        let u16_512 = run_export(BitDepth::U16, 512);
+        let u16_1024 = run_export(BitDepth::U16, 1024);
+        let max_lsb = u16_512
+            .chunks_exact(2)
+            .zip(u16_1024.chunks_exact(2))
+            .map(|(a, b)| {
+                u16::from_le_bytes([a[0], a[1]]).abs_diff(u16::from_le_bytes([b[0], b[1]]))
+            })
+            .max()
+            .unwrap_or(0);
+        eprintln!("DCP tiled export U16 512 vs 1024 max LSB diff = {max_lsb}");
+        assert!(max_lsb <= 1, "16-bit tile diff {max_lsb} > 1 LSB");
     }
 }

@@ -35,11 +35,21 @@ date:
 | Chỉ số | Mục tiêu | Thực đo | Máy | Đạt |
 |---|---|---|---|---|
 | Spike T-U04-01: upload + present (B SharedBuffer / C3 Channel — ADR-012) | (tham khảo) | Chưa đo: harness `spikes/u04-present` sẵn sàng, cần chạy trên WebView2 Tier B/C | Tier B/C | — |
-| Giữ `\` → Trước p95 | ≤ 100 ms (chuẩn bị) / ≤ 300 ms | | Tier B | |
-| Pan/zoom/thanh chia FPS p5 | ≥ 55 | | Tier B | |
-| Tile L0 đầu tiên p95 | ≤ 200 ms | | Tier B | |
-| Nhận khung → present p95 | ≤ 6 ms | | Tier B | |
-| VRAM khung Trước | ≤ 64 MB | | Tier B | |
+| Giữ `\` → Trước p95 | ≤ 100 ms (chuẩn bị) / ≤ 300 ms | Cold 24MP: 123,2 ms (canvas 1960×1220), 128,7 ms (2574×1424), 50 lần mỗi lượt; nhả phím p95 3,7 ms. Warm: không có mẫu hợp lệ (không thấy khung Trước nhận trước khi nhấn) | A (tham khảo) | Chưa (chưa đo Tier B) |
+| Pan/zoom/thanh chia FPS p5 (lệnh vẽ, không phải PresentMon) | ≥ 55 | 61MP, canvas 1960×1220: 98 / 69 / 93; canvas 2574×1424: 143 / 92 / 270 | A (tham khảo) | Chưa (chưa đo Tier B, chưa có PresentMon) |
+| Tile L0 đầu tiên p95 | ≤ 200 ms | Không có mẫu: app không phát ROI tile L0 | A | — |
+| Nhận khung → present p95 | ≤ 6 ms | Chi phí UI 5,7 ms; nhận → vẽ 7,1 ms; 300 khung 3000×2000 (lớn hơn khung 2560×1440 của AC-U04-17; app không phát khung cỡ đó) | A (tham khảo) | Chưa |
+| VRAM khung Trước | ≤ 64 MB | Không đo được: app chạy CPU, ledger `vramUsedMb` = 0; chưa đo texture WebView2 | A | — |
+
+Điều kiện đo 2027-01-02: Ryzen 9 9950X3D, 32 GB RAM, RTX 5070 Ti driver 32.0.16.2124,
+màn hình 2560×1440 (GPU rời báo 280 Hz; màn phụ 1920×1080 240 Hz), Windows 10.0.26300,
+WebView2 159.0.4402.78, DPR 1, bản release từ e31e1625, profile tạm, DNG tổng hợp
+6000×4000 và 9504×6336, Exposure khác mặc định ở các ca peek/present/FPS 2574×1424
+(ba ca FPS 1960×1220 chạy với Exposure mặc định). App báo **GPU: CPU**
+("Không tìm thấy card đồ họa phù hợp"), nên đây không phải số đo đường GPU;
+chưa điều tra nguyên nhân. Đây là máy Tier A, không thay được Tier B/C.
+Mở thư mục bằng cách trả lời IPC `lib_pick_folder` từ harness (không qua hộp thoại native).
+Chi phí present đo bằng probe của harness trong vòng lặp riêng vì ca `ui` từ chối khung 3000×2000.
 
 ## 3. Golden/Ảnh
 - TC-GOLD-VIEW-001: khung Trước (original, pre_retouch) vs render tham chiếu — người duyệt: Imaging Lead ___

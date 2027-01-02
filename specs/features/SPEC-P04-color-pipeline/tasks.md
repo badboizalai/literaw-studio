@@ -241,4 +241,4 @@ status: Draft
 - **Routing:** model=sonnet · effort=high · agent=implementer-rust
 - **Test trước:** TC-GOLD-COLOR-003, TC-INT-COLOR-002 và TC-INT-PIPE-010 qua executor preview + export. RAW với DCP có bảng không trung tính và LrProfile có override được hỗ trợ, kiểm đổi ID, intensity 0/100/200 và tái mở từ sidecar. Đo thay đổi đúng tham chiếu profile, parity của từng ca và cache miss sau đổi profile.
 - **DoD:** Các test đỏ trước khi nối và xanh sau khi nối. Đạt mục Nghiệm thu chung của CHG-0095, fmt/clippy/test xanh và ghi kết quả thực đo vào verification.
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #756)
