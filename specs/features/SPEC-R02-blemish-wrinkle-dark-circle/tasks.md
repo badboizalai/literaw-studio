@@ -110,9 +110,9 @@ flowchart LR
 - **Routing:** model=sonnet · effort=medium · agent=implementer-ui; i18n: model=haiku · effort=low · agent=i18n-translator
 - **Test trước:** TC-E2E-BLM-001, TC-E2E-BLM-002
 - **DoD:**
-  - [ ] `pnpm check`, `pnpm test`, `pnpm i18n:check` xanh
-  - [ ] i18n vi+en, tooltip key
-- **Trạng thái:** Todo
+  - [x] `pnpm check`, `pnpm test`, `pnpm i18n:check` xanh
+  - [x] i18n vi+en, tooltip key
+- **Trạng thái:** Done
 
 ## T-R02-10 — Lớp `dark_circle` (tham chiếu má, kẹp, chroma)
 - **Refs:** REQ-R02-14, AC-R02-08, contracts/blemish-rules.md §7

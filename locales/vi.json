@@ -1533,8 +1533,26 @@
       },
       "auto_detect": {
         "label": "Tự tìm khuyết điểm",
-        "tooltip_short": "Tự quét ra mụn, vết trên da để bạn duyệt.",
-        "tooltip_long": "AI phát hiện các đốm nhỏ không phải đặc điểm tự nhiên. Khi nào dùng: Chân dung cần dọn da nhanh. Giá trị thường dùng: Độ nhạy 40–60. Lưu ý: Có thể nhầm nốt ruồi hay duyên; hãy bỏ chọn nếu muốn giữ.",
+        "tooltip_short": "Quét tìm khuyết điểm tạm thời trên da để bạn duyệt trước khi áp.",
+        "tooltip_long": "Phát hiện theo tương phản đa thang trên vùng da mặt, giữ mặc định nốt ruồi, sẹo và tàn nhang. Khi nào dùng: Chân dung cần dọn khuyết điểm tạm thời. Giá trị thường dùng: Độ nhạy 40–60. Lưu ý: Duyệt từng điểm rồi bấm Áp dụng.",
+        "guide_anchor": "06-retouch-da#xoa-vat-the"
+      },
+      "sensitivity": {
+        "label": "Độ nhạy dò khuyết điểm",
+        "tooltip_short": "Chỉnh ngưỡng phát hiện khuyết điểm từ 0 đến 100.",
+        "tooltip_long": "Tăng độ nhạy để tìm thêm đốm có tương phản nhẹ; giảm để chỉ giữ điểm rõ nét. Giá trị thường dùng: 40–60, mặc định 50. Lưu ý: Đổi độ nhạy cần bấm Tự tìm khuyết điểm lại.",
+        "guide_anchor": "06-retouch-da#xoa-vat-the"
+      },
+      "blemish_amount": {
+        "label": "Cường độ xóa khuyết điểm",
+        "tooltip_short": "Hòa trộn vùng đã vá khuyết điểm từ 0 đến 100.",
+        "tooltip_long": "Điều chỉnh mức hòa trộn giữa vùng đã vá và ảnh gốc sau khi áp. Giá trị thường dùng: 70–100 để giữ độ tự nhiên. Lưu ý: Dùng mũi tên đổi 1, giữ Shift đổi 10.",
+        "guide_anchor": "06-retouch-da#xoa-vat-the"
+      },
+      "apply": {
+        "label": "Áp dụng khuyết điểm",
+        "tooltip_short": "Xác nhận áp các điểm đã chọn vào một bước Lịch sử.",
+        "tooltip_long": "Vá các điểm đang chọn và lưu danh sách điểm đã duyệt thành một bước hoàn tác. Khi nào dùng: Sau khi duyệt xong đề xuất bằng chuột hoặc Tab/Space. Lưu ý: Nốt ruồi, sẹo và tàn nhang luôn giữ mặc định trừ khi bạn chọn.",
         "guide_anchor": "06-retouch-da#xoa-vat-the"
       },
       "sample_source": {
@@ -1589,9 +1607,9 @@
       },
       "acne": {
         "label": "Xóa mụn",
-        "tooltip_short": "Tự phát hiện và xóa mụn, tạo da sạch.",
-        "tooltip_long": "Phát hiện mụn rồi thay bằng kết cấu da sạch. Khi nào dùng: Da có mụn viêm, mụn đầu đen. Giá trị thường dùng: Độ nhạy 50; xem kỹ từng điểm. Lưu ý: Nên duyệt để không xóa nhầm nốt ruồi duyên.",
-        "guide_anchor": "06-retouch-da#lam-min-da"
+        "tooltip_short": "Dò heuristic và duyệt từng khuyết điểm tạm thời trước khi vá.",
+        "tooltip_long": "Dò đốm tạm thời theo tương phản cục bộ, giữ nốt ruồi và tàn nhang mặc định rồi vá giữ kết cấu da. Khi nào dùng: Da có mụn hoặc vết thâm tạm thời. Giá trị thường dùng: Độ nhạy 50; duyệt từng điểm rồi xác nhận.",
+        "guide_anchor": "06-retouch-da#xoa-vat-the"
       },
       "wrinkle": {
         "label": "Xóa nếp nhăn",
@@ -1601,9 +1619,15 @@
       },
       "dark_circle": {
         "label": "Quầng thâm mắt",
-        "tooltip_short": "Làm sáng và bớt thâm vùng dưới mắt.",
-        "tooltip_long": "Làm sáng và đổi sắc thâm sang màu da. Khi nào dùng: Người ngủ ít, ánh sáng chiếu từ trên. Giá trị thường dùng: Lượng 40–60. Lưu ý: Làm sáng quá thành vệt trắng.",
-        "guide_anchor": "06-retouch-da#lam-min-da"
+        "tooltip_short": "Giảm quầng thâm dưới mắt theo màu má của chính khuôn mặt.",
+        "tooltip_long": "Nâng sáng có trần và hồi sắc vùng dưới mắt về gần màu má cùng người, giữ nguyên kết cấu da. Khi nào dùng: Vùng dưới mắt tối do thiếu ngủ hoặc ánh sáng trên cao. Giá trị thường dùng: 30–50. Lưu ý: Nếu hai má không đủ tham chiếu, lớp tự bỏ qua.",
+        "guide_anchor": "06-retouch-da#da-nang-cao"
+      },
+      "dark_circle_amount": {
+        "label": "Mức giảm quầng thâm",
+        "tooltip_short": "Chỉnh mức giảm quầng thâm dưới mắt từ 0 đến 100.",
+        "tooltip_long": "Điều chỉnh mức nâng sáng và hồi sắc vùng dưới mắt theo màu má cùng khuôn mặt. Giá trị thường dùng: 30 (Vừa) đến 50 (Cao). Lưu ý: Không làm sáng vượt màu má tham chiếu.",
+        "guide_anchor": "06-retouch-da#da-nang-cao"
       },
       "even_tone": {
         "label": "Đều màu da",
@@ -3364,11 +3388,30 @@
       "info_ai_unavailable": "Chế độ AI đã lưu đang dùng Tách tần số thay thế.",
       "info_face_too_small": "Bỏ qua khuôn mặt quá nhỏ.",
       "info_low_confidence": "Bỏ qua khuôn mặt có mặt nạ da chưa đủ tin cậy.",
+      "info_no_reference": "Không đủ vùng má tham chiếu để giảm quầng thâm.",
       "info_scale_fallback": "Kích thước hiệu ứng dựa trên cạnh ngắn của ảnh.",
       "observation_on": "Đang hiển thị lớp quan sát D&B.",
       "scale_fine": "Mịn",
       "scale_medium": "Vừa",
       "scale_coarse": "Thô"
+    },
+    "blemish": {
+      "kind_acne": "Mụn",
+      "kind_dark_spot": "Vết thâm",
+      "kind_mole": "Nốt ruồi",
+      "kind_scar": "Sẹo",
+      "kind_freckle_field": "Vùng tàn nhang",
+      "info_no_source": "Bỏ qua {count} điểm vì không tìm thấy vùng da nguồn phù hợp.",
+      "state_selected": "đã chọn",
+      "state_unselected": "chưa chọn",
+      "state_keep": "giữ mặc định",
+      "item_label": "{kind}, độ tin cậy {score}%, {state}",
+      "list_label": "Danh sách đề xuất khuyết điểm",
+      "detecting": "Đang dò khuyết điểm...",
+      "no_proposals": "Không tìm thấy khuyết điểm nào.",
+      "summary": "Đã chọn {selected}/{total} điểm.",
+      "applied": "Đã áp dụng {count} điểm.",
+      "stale_hint": "Kết quả dò đã cũ; bấm Tự tìm khuyết điểm để dò lại."
     },
     "context": {
       "goal": {
