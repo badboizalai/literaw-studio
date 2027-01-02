@@ -13,6 +13,7 @@ crash-handler = "0.8"
 crossbeam-channel = "0.5"
 minidumper = "0.11"
 regex = "1"
+sentry = { version = "0.49", default-features = false }
 serde = { workspace = true }
 serde_json = { workspace = true }
 # T-F06-10: diagnostics zip, 01_OSS_CATALOG §16
