@@ -47,7 +47,8 @@ WebView2 159.0.4402.78, DPR 1, bản release từ e31e1625, profile tạm, DNG t
 6000×4000 và 9504×6336, Exposure khác mặc định ở các ca peek/present/FPS 2574×1424
 (ba ca FPS 1960×1220 chạy với Exposure mặc định). App báo **GPU: CPU**
 ("Không tìm thấy card đồ họa phù hợp"), nên đây không phải số đo đường GPU;
-chưa điều tra nguyên nhân. Đây là máy Tier A, không thay được Tier B/C.
+nhãn này sai: khung vẫn dựng trên GPU (SPEC-P11 verification §6.3), nên cần đo lại.
+Đây là máy Tier A, không thay được Tier B/C.
 Mở thư mục bằng cách trả lời IPC `lib_pick_folder` từ harness (không qua hộp thoại native).
 Chi phí present đo bằng probe của harness trong vòng lặp riêng vì ca `ui` từ chối khung 3000×2000.
 
