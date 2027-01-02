@@ -28,7 +28,7 @@ pub(crate) struct Active {
     pending: bool,
 }
 
-pub(super) struct Preset {
+pub(crate) struct Preset {
     loaded: LoadedPreset,
     hash: String,
     pub(super) digest: [u8; 32],
@@ -37,7 +37,7 @@ pub(super) struct Preset {
 
 impl Preset {
     /// Run library I/O before taking the session lock.
-    pub(super) fn new(loaded: LoadedPreset) -> Result<Self, IpcError> {
+    pub(crate) fn new(loaded: LoadedPreset) -> Result<Self, IpcError> {
         let file = &loaded.file;
         let hash = ParamChange::preset_hash(&serde_json::to_value(file).map_err(|_| invalid())?);
         let missing_lut = match file.params.pointer("/look/lut_id").and_then(Value::as_str) {
@@ -64,6 +64,23 @@ impl Preset {
         let mut store = store.clone();
         active.apply(&mut store, amount)?;
         Ok(store.get().clone())
+    }
+
+    /// Applies the default groups at `amount_default` to `store` (REQ-L04-05).
+    ///
+    /// # Errors
+    /// `E_INVALID_STATE` if this build would skip a part of the preset.
+    pub(crate) fn apply_default(
+        &self,
+        session: &EditSession,
+        store: &mut ParamStore,
+    ) -> Result<(), IpcError> {
+        let (mut active, report) = self.build(session, store.get(), None)?;
+        if !report.skipped.is_empty() {
+            return Err(IpcError::new(ErrorCode::InvalidState));
+        }
+        active.apply(store, self.loaded.file.amount_default)?;
+        Ok(())
     }
 
     pub(super) fn build(
@@ -438,4 +455,48 @@ fn restore(
     active.amount = u8::try_from(amount).map_err(|_| Truncated)?;
     active.pending = false;
     Ok(active)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use literaw_core::graph::Roi;
+    use literaw_core::params::SourceKind;
+
+    // TC-INT-CTX-002: a preset this build can only apply in part is refused before any commit.
+    #[test]
+    #[allow(clippy::unwrap_used)]
+    fn apply_default_refuses_a_preset_with_a_missing_lut() {
+        let preset = |params: Value| {
+            let file = json!({
+                "schema_version": 1, "id": "p", "version": "1.0.0", "name": {"vi": "p"},
+                "amount_default": 80, "groups": ["tone", "look"], "params_schema_version": 2,
+                "params": params,
+            });
+            let loaded = literaw_preset::load_preset(&serde_json::to_vec(&file).unwrap());
+            Preset::new(loaded.unwrap()).unwrap()
+        };
+        let mut store = ParamStore::new(
+            DevelopParams::defaults_for(SourceKind::Raw),
+            SourceKind::Raw,
+        );
+        let (history, _changes) = std::sync::mpsc::channel();
+        let roi = Roi {
+            x: 0,
+            y: 0,
+            w: 1,
+            h: 1,
+        };
+        let session = EditSession::new("s", "i", store.clone(), (roi, 0), history, |_| {});
+        let missing = preset(json!({
+            "tone": {"contrast": 50}, "look": {"lut_id": "no_such_lut", "amount": 100}
+        }));
+        let error = missing.apply_default(&session, &mut store).unwrap_err();
+        assert_eq!(error.code, ErrorCode::InvalidState);
+        assert_eq!(store.rev(), 0);
+        preset(json!({"tone": {"contrast": 50}}))
+            .apply_default(&session, &mut store)
+            .unwrap();
+        assert_eq!(store.get().tone.contrast, 40);
+    }
 }

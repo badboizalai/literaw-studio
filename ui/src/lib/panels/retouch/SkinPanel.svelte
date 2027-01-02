@@ -71,16 +71,17 @@
   import { help, type HelpParams } from "../../help/help.action";
   import { locale, t, tTool } from "../../i18n";
   import type { ToolKey } from "../../i18n/keys.gen";
-  import { commands, type FaceSummaryDto, type FeatureNoticeDto, type IpcError, type LayerInput_Deserialize, type SkinLevel, type SkinSkipReason } from "../../ipc/bindings";
+  import { commands, type FaceSummaryDto, type FeatureNoticeDto, type IpcError, type LayerInput_Deserialize, type SkinLevel, type SkinSkipReason, type ToneNoticeDto } from "../../ipc/bindings";
   import { LiteRawError, normalizeError, unwrap } from "../../ipc/client";
   import BlemishReview from "./BlemishReview.svelte";
   import FacePicker from "./FacePicker.svelte";
   import FeaturesPanel from "./FeaturesPanel.svelte";
   import LiquifyPanel from "./LiquifyPanel.svelte";
+  import SkinTone from "./SkinTone.svelte";
 
   type Dict = Record<string, unknown>;
   type Layer = {
-    id: string; type: "skin_smooth" | "dnb_manual" | "eye_enhance" | "teeth_whiten" | "blemish" | "dark_circle"; params: Dict; auto?: boolean;
+    id: string; type: "skin_smooth" | "dnb_manual" | "eye_enhance" | "teeth_whiten" | "blemish" | "dark_circle" | "skin_even" | "skin_redness" | "skin_tone"; params: Dict; auto?: boolean;
     face_ref?: { faceId: string; bboxNorm?: number[] }; ai?: unknown; mask?: { ref: string };
     opacity?: number; enabled?: boolean; algo?: unknown;
   };
@@ -118,6 +119,7 @@
   let observe = $state(false);
   let observing = $state(false);
   let featureNotices = $state.raw<FeatureNoticeDto[]>([]);
+  let toneNotices = $state.raw<ToneNoticeDto[]>([]);
   let skips = $state<SkinSkipReason[]>([]);
   let scaleFallback = $state(false);
   let error = $state<IpcError>();
@@ -129,7 +131,8 @@
       !!layer && typeof layer.id === "string" && !!layer.params &&
       (layer.type === "skin_smooth" || layer.type === "dnb_manual" ||
         layer.type === "eye_enhance" || layer.type === "teeth_whiten" ||
-        layer.type === "blemish" || layer.type === "dark_circle")) : [];
+        layer.type === "blemish" || layer.type === "dark_circle" ||
+        layer.type === "skin_even" || layer.type === "skin_redness" || layer.type === "skin_tone")) : [];
   };
   const selectedLayer = $derived(currentLayers().find((layer) =>
     layer.type === "skin_smooth" && (!faceId || layer.face_ref?.faceId === faceId)));
@@ -168,11 +171,15 @@
   function apply(level: SkinLevel) {
     const target = faceId;
     change(async () => {
-      const result = await unwrap(commands.retApplyAuto(store.sessionId, level, target ? [target] : null, null));
+      const result = await unwrap(commands.retApplyAuto(store.sessionId, level, target ? [target] : null, null, null));
       skips = [...new Set(result.skipped.map(({ reason }) => reason))];
       featureNotices = [
         ...featureNotices.filter((notice) => notice.type === "lip_color" || (target && notice.faceId !== target)),
         ...result.featureNotices,
+      ];
+      toneNotices = [
+        ...toneNotices.filter((notice) => target && notice.faceId !== target),
+        ...(result.toneNotices ?? []),
       ];
       scaleFallback = false;
     });
@@ -183,10 +190,12 @@
     change(async () => {
       const ids = currentLayers().filter((layer) =>
         (layer.type === "skin_smooth" || layer.type === "eye_enhance" || layer.type === "teeth_whiten" ||
-          layer.type === "blemish" || layer.type === "dark_circle") &&
+          layer.type === "blemish" || layer.type === "dark_circle" ||
+          layer.type === "skin_even" || layer.type === "skin_redness" || layer.type === "skin_tone") &&
         layer.auto && (!target || layer.face_ref?.faceId === target)).map(({ id }) => id);
       if (ids.length) await unwrap(commands.retLayerDelete(store.sessionId, ids));
       featureNotices = featureNotices.filter((notice) => notice.type === "lip_color" || (target && notice.faceId !== target));
+      toneNotices = toneNotices.filter((notice) => target && notice.faceId !== target);
       skips = [];
       scaleFallback = false;
     });
@@ -337,6 +346,7 @@
     {/each}
   </div>
   <BlemishReview {store} {face} {setSkinTool} />
+  <SkinTone {store} {face} bind:notices={toneNotices} />
   <FeaturesPanel {store} {face} bind:notices={featureNotices} />
   <LiquifyPanel {store} {face} {imageSize} {setSkinTool} />
   {#if selectedLayer && settings}
