@@ -4183,3 +4183,496 @@ fn n16_light_effects_share_l3_field_across_preview_and_export() {
         );
     }
 }
+
+fn synth_hsm_table(dims: [u16; 3], srgb_gamma_v: bool, phase: f32) -> literaw_color::dcp::HsmTable {
+    let [hue_divs, sat_divs, val_divs] = dims;
+    let mut data =
+        Vec::with_capacity(usize::from(hue_divs) * usize::from(sat_divs) * usize::from(val_divs));
+    for v in 0..val_divs {
+        for h in 0..hue_divs {
+            let a = f32::from(h) / f32::from(hue_divs) * std::f32::consts::TAU + phase;
+            for s in 0..sat_divs {
+                let k = f32::from(s) / f32::from(sat_divs - 1);
+                let dv = 0.08 * k * (a.cos() + f32::from(v) / f32::from(val_divs));
+                data.push([18.0 * k * a.sin(), 1.0 + 0.25 * k * a.cos(), 1.0 + dv]);
+            }
+        }
+    }
+    literaw_color::dcp::HsmTable {
+        hue_divs,
+        sat_divs,
+        val_divs,
+        srgb_gamma_v,
+        data,
+    }
+}
+
+fn encode_b64(bytes: &[u8]) -> String {
+    const TABLE: &[u8; 64] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+    let mut out = String::with_capacity(bytes.len().div_ceil(3) * 4);
+    for chunk in bytes.chunks(3) {
+        let b0 = u32::from(chunk[0]);
+        let b1 = u32::from(*chunk.get(1).unwrap_or(&0));
+        let b2 = u32::from(*chunk.get(2).unwrap_or(&0));
+        let n = (b0 << 16) | (b1 << 8) | b2;
+        out.push(TABLE[((n >> 18) & 63) as usize] as char);
+        out.push(TABLE[((n >> 12) & 63) as usize] as char);
+        out.push(if chunk.len() > 1 {
+            TABLE[((n >> 6) & 63) as usize] as char
+        } else {
+            '='
+        });
+        out.push(if chunk.len() > 2 {
+            TABLE[(n & 63) as usize] as char
+        } else {
+            '='
+        });
+    }
+    out
+}
+
+fn sample_dcp_profile(with_tables: bool) -> literaw_core::nodes::color_base::ResolvedProfile {
+    use literaw_color::dcp::Dcp;
+    use literaw_core::nodes::color_base::ResolvedProfile;
+
+    let dcp = Dcp {
+        unique_camera_model: "LiteRAW Synthetic".into(),
+        profile_name: "Dual Non-Neutral".into(),
+        copyright: None,
+        mats: DngMatrices {
+            cm: [
+                Some([
+                    [0.71, -0.10, -0.06],
+                    [-0.40, 1.21, 0.21],
+                    [-0.07, 0.19, 0.61],
+                ]),
+                Some([
+                    [0.64, -0.05, -0.11],
+                    [-0.44, 1.26, 0.19],
+                    [-0.10, 0.23, 0.54],
+                ]),
+            ],
+            fm: [
+                Some([
+                    [0.54, 0.30, 0.1242],
+                    [0.24, 0.68, 0.08],
+                    [0.03, 0.12, 0.6749],
+                ]),
+                Some([
+                    [0.51, 0.33, 0.1242],
+                    [0.22, 0.70, 0.08],
+                    [0.02, 0.13, 0.6749],
+                ]),
+            ],
+            illum_cct: [Some(2856.0), Some(6504.0)],
+        },
+        hsm: if with_tables {
+            [
+                Some(synth_hsm_table([18, 8, 2], false, 0.2)),
+                Some(synth_hsm_table([18, 8, 2], false, 0.9)),
+            ]
+        } else {
+            [None, None]
+        },
+        look: with_tables.then(|| synth_hsm_table([12, 6, 4], true, 1.1)),
+        embed_policy: 2,
+        baseline_exposure_offset: 0.35,
+        file_hash: *blake3::hash(if with_tables {
+            b"dcp-with-tables"
+        } else {
+            b"dcp-matrix-only"
+        })
+        .as_bytes(),
+    };
+    ResolvedProfile::from_dcp(&dcp).unwrap()
+}
+
+fn sample_lr_profile(ev_offset: f32) -> literaw_core::nodes::color_base::ResolvedProfile {
+    use literaw_color::lrprofile::{LrProfile, Matrices, ProfileSource, Table, TableEncoding};
+    use literaw_core::nodes::color_base::ResolvedProfile;
+
+    let hsm_table = synth_hsm_table([12, 4, 2], true, 0.5);
+    let raw_bytes: Vec<u8> = hsm_table
+        .data
+        .iter()
+        .flat_map(|e| e.iter().flat_map(|v| v.to_le_bytes()))
+        .collect();
+    let profile = LrProfile {
+        schema_version: 1,
+        id: "camera_warm_lr".into(),
+        name_key: "edit.profile.name.camera_warm_lr".into(),
+        source: ProfileSource::Lrprofile,
+        camera_match: Vec::new(),
+        matrices: Some(Matrices {
+            cm1: Some([
+                [0.65, -0.04, -0.08],
+                [-0.41, 1.23, 0.20],
+                [-0.08, 0.20, 0.58],
+            ]),
+            cm2: None,
+            fm1: None,
+            fm2: None,
+            illum1_cct: Some(6504.0),
+            illum2_cct: None,
+        }),
+        hsm: Some(Table {
+            hue_divs: 12,
+            sat_divs: 4,
+            val_divs: 2,
+            encoding: TableEncoding::SrgbGamma,
+            data_b64: encode_b64(&raw_bytes),
+        }),
+        look: None,
+        base_ev_offset: ev_offset,
+        license: "LicenseRef-LiteRAW-Project".into(),
+        provenance: "Synthetic test fixture for T-P04-22".into(),
+    };
+    ResolvedProfile::from_lrprofile(&profile).unwrap()
+}
+
+// TC-GOLD-COLOR-003, TC-INT-PIPE-010: DCP and LrProfile resolve matrices, white point, HSM/Look,
+// intensity 0/100/200 and BaseEv offset identically across CPU reference, GPU preview, tiled
+// export (512/1024 tiles), and cache invalidation.
+#[test]
+fn dcp_and_lrprofile_match_reference_parity_and_cache_invalidation() {
+    use literaw_core::nodes::color_base::{ProfileLoader, ProfileResolveError, color_base_px};
+    use literaw_core::nodes::wb;
+
+    let dcp_full = sample_dcp_profile(true);
+    let dcp_mat_only = sample_dcp_profile(false);
+    let lr_v1 = sample_lr_profile(0.40);
+    let lr_v2 = sample_lr_profile(-0.25);
+
+    let active_lr = Arc::new(Mutex::new(lr_v1.clone()));
+    let dcp_id = "dcp:0123456789abcdef0123456789abcdef";
+    let dcp_mat_id = "dcp:fedcba9876543210fedcba9876543210";
+    let loader: ProfileLoader = {
+        let dcp_full = dcp_full.clone();
+        let dcp_mat_only = dcp_mat_only.clone();
+        let active_lr = Arc::clone(&active_lr);
+        Arc::new(move |id| match id {
+            x if x == dcp_id => Ok(dcp_full.clone()),
+            x if x == dcp_mat_id => Ok(dcp_mat_only.clone()),
+            "camera_warm_lr" => Ok(active_lr.lock().unwrap().clone()),
+            other => Err(ProfileResolveError::NotFound(other.to_owned())),
+        })
+    };
+
+    let node_cache = Arc::new(CancelOnNodeCache {
+        inner: MemoryNodeCache::new(CacheBudget {
+            gpu_bytes: 0,
+            cpu_bytes: 256 << 20,
+        }),
+        trigger: NodeId("NEVER"),
+        cancel: CancellationToken::new(),
+        inserted: Mutex::new(Vec::new()),
+    });
+    let color_src = camera_source();
+    let exec = Arc::new(
+        DevelopExecutor::new(
+            DevelopConfig {
+                color: SourceColor::Raw(Arc::clone(&color_src)),
+                long_edge_l0: 128,
+                noise_model: None,
+                cfa: Some(CfaKind::Bayer),
+                lut_loader: None,
+            },
+            Arc::clone(&node_cache) as Arc<dyn NodeCache>,
+        )
+        .unwrap()
+        .with_profile_loader(loader),
+    );
+
+    let img = synthetic_camera_image(64, 48);
+    let map = identity((64, 48));
+    let ctx = render_ctx("b3:t-p04-22-ref");
+    let cancel = CancellationToken::new();
+    let no_dither = Arc::new(
+        OutputTransform::new(
+            OutputTarget {
+                kind: TargetKind::Srgb,
+                icc_hash: None,
+                bits: BitDepth::U8,
+                dither: false,
+            },
+            None,
+        )
+        .unwrap(),
+    );
+
+    let render = |params: &DevelopParams| {
+        exec.render_linear(
+            &img,
+            &PreviewRequest {
+                params,
+                map: &map,
+                ctx: &ctx,
+                session: "p04-22",
+                level: 0,
+                quality: Quality::Export,
+                pyramid_gen: 1,
+                output: Some(Arc::clone(&no_dither)),
+                cancel: &cancel,
+            },
+        )
+        .unwrap()
+        .rgba8
+    };
+
+    let reference_rgba =
+        |params: &DevelopParams,
+         profile: Option<&literaw_core::nodes::color_base::ResolvedProfile>| {
+            let mut source = ColorBaseSource::clone(&color_src);
+            if let Some(profile) = profile {
+                source.model = profile.model.unwrap_or(source.model);
+                source.base_ev.dcp_offset = profile.dcp_ev_offset;
+                source.base_ev.profile_offset = profile.profile_ev_offset;
+            }
+            let mut uniforms = source.resolve(params).unwrap();
+            let gain = uniforms.exposure_gain;
+            uniforms.exposure_gain = 1.0;
+            let wb = wb::resolve(&params.wb, source.wb_as_shot, &source.model, None);
+            let intensity = f32::from(params.profile.intensity) / 100.0;
+            let tables = profile
+                .and_then(|p| p.tables.as_deref())
+                .filter(|_| intensity != 0.0);
+            let mut out = Vec::with_capacity(img.data.len() * 4);
+            for (i, px) in img.data.iter().enumerate() {
+                let work = color_base_px([px[0], px[1], px[2]], &uniforms);
+                let work = tables.map_or(work, |tables| {
+                    tables.apply(work, tables.hsm_blend(wb.temp_k), intensity)
+                });
+                let q = no_dither.quantize(
+                    no_dither.encode(work.map(|v| v * gain)),
+                    (i as u32) % img.w,
+                    (i as u32) / img.w,
+                );
+                out.extend_from_slice(&[q[0] as u8, q[1] as u8, q[2] as u8, 255]);
+            }
+            out
+        };
+
+    let mut base_params = DevelopParams::default();
+    base_params.denoise.chroma = 0;
+    base_params.sharpen.amount = 0;
+    base_params.wb.mode = WbMode::Custom;
+    base_params.wb.temp_k = 4200;
+    base_params.wb.tint = 8;
+
+    let neutral = render(&base_params);
+    assert_eq!(neutral, reference_rgba(&base_params, None));
+
+    // Intensity 0 is bit-identical to matrix-only DCP (tables skipped, matrices + EV kept).
+    let mut p_dcp0 = base_params.clone();
+    p_dcp0.profile.id = dcp_id.into();
+    p_dcp0.profile.intensity = 0;
+    let mut p_mat = base_params.clone();
+    p_mat.profile.id = dcp_mat_id.into();
+    p_mat.profile.intensity = 100;
+    let got_dcp0 = render(&p_dcp0);
+    let got_mat = render(&p_mat);
+    assert_eq!(
+        got_dcp0, got_mat,
+        "intensity 0 must be bit-identical to matrix-only DCP"
+    );
+    assert_eq!(got_dcp0, reference_rgba(&p_dcp0, Some(&dcp_full)));
+    assert_ne!(got_dcp0, neutral);
+
+    // Intensity 100 and 200 match exact CPU reference (HSM dual-illuminant + Look + EV offset).
+    for intensity in [100, 200] {
+        let mut p = base_params.clone();
+        p.profile.id = dcp_id.into();
+        p.profile.intensity = intensity;
+        let got = render(&p);
+        let want = reference_rgba(&p, Some(&dcp_full));
+        let (max_de, p95_de, _) = delta_e_stats(&got, 4, &want, 4);
+        eprintln!("DCP intensity={intensity} vs ref ΔE00 max={max_de:.4} p95={p95_de:.4}");
+        assert!(
+            max_de <= 0.1,
+            "DCP intensity={intensity} vs ref ΔE00 max={max_de:.4} p95={p95_de:.4}"
+        );
+        assert_ne!(
+            got, got_dcp0,
+            "tables must change output at intensity={intensity}"
+        );
+    }
+
+    // LrProfile matches reference, and changing content hash under same ID invalidates cache.
+    let mut p_lr = base_params.clone();
+    p_lr.profile.id = "camera_warm_lr".into();
+    p_lr.profile.intensity = 100;
+    node_cache.inserted.lock().unwrap().clear();
+    let got_lr1 = render(&p_lr);
+    assert_eq!(got_lr1, reference_rgba(&p_lr, Some(&lr_v1)));
+    assert!(
+        node_cache.inserted.lock().unwrap().contains(&NodeId("N06")),
+        "switching to LrProfile must miss N06 cache"
+    );
+    assert!(
+        node_cache.inserted.lock().unwrap().contains(&NodeId("N07")),
+        "non-zero base_ev_offset must run N07 even at exposure.ev=0"
+    );
+
+    // Re-rendering the exact same profile hits cache (0 new N06 inserts).
+    node_cache.inserted.lock().unwrap().clear();
+    assert_eq!(render(&p_lr), got_lr1);
+    assert!(
+        !node_cache.inserted.lock().unwrap().contains(&NodeId("N06")),
+        "unchanged profile must hit N06 cache"
+    );
+
+    // Changing resolved profile data_hash (same ID) invalidates N06 and N07 cache.
+    *active_lr.lock().unwrap() = lr_v2.clone();
+    node_cache.inserted.lock().unwrap().clear();
+    let got_lr2 = render(&p_lr);
+    assert_eq!(got_lr2, reference_rgba(&p_lr, Some(&lr_v2)));
+    assert_ne!(got_lr2, got_lr1);
+    assert!(
+        node_cache.inserted.lock().unwrap().contains(&NodeId("N06")),
+        "changed profile content hash must miss N06 cache"
+    );
+
+    // Combination with downstream edits (tone + HSL) + GPU preview parity (when adapter exists).
+    let mut combo = base_params.clone();
+    combo.profile.id = dcp_id.into();
+    combo.profile.intensity = 100;
+    combo.exposure.ev = 0.2;
+    combo.tone.shadows = 25;
+    combo.hsl.orange.s = 15;
+    let combo_req = PreviewRequest {
+        params: &combo,
+        map: &map,
+        ctx: &ctx,
+        session: "p04-22-gpu",
+        level: 0,
+        quality: Quality::Settled,
+        pyramid_gen: 1,
+        output: Some(Arc::clone(&no_dither)),
+        cancel: &cancel,
+    };
+    let cpu_combo = exec.render_linear(&img, &combo_req).unwrap().rgba8;
+    let gpu_frame = exec
+        .gpu_frame(&combo_req)
+        .unwrap()
+        .expect("resolved DCP profile must stay on GPU path");
+    assert!(gpu_frame.dcp.is_some());
+    if let Some((device, queue)) = gpu() {
+        let mut dev_gpu = DevelopGpu::new(device.clone(), queue.clone());
+        let src = DevelopSource {
+            key: 42,
+            width: img.w,
+            height: img.h,
+            rgba: &img.data,
+        };
+        let rendered = dev_gpu.render(&src, &gpu_frame, false).unwrap();
+        let (max_de, p95_de, _) = delta_e_stats(&cpu_combo, 4, &rendered.rgba8, 4);
+        let ssim = ssim_luma(&cpu_combo, 4, &rendered.rgba8, 4);
+        let mut matrix_combo = combo.clone();
+        matrix_combo.profile.intensity = 0;
+        let matrix_req = PreviewRequest {
+            params: &matrix_combo,
+            ..combo_req
+        };
+        let matrix_frame = exec.gpu_frame(&matrix_req).unwrap().unwrap();
+        let matrix_preview = dev_gpu.render(&src, &matrix_frame, false).unwrap();
+        let matrix_cpu = exec.render_linear(&img, &matrix_req).unwrap();
+        let (matrix_max, matrix_p95, _) =
+            delta_e_stats(&matrix_cpu.rgba8, 4, &matrix_preview.rgba8, 4);
+        eprintln!("Matrix-only combo CPU vs GPU: ΔE00 p95={matrix_p95:.4} max={matrix_max:.4}");
+        eprintln!("DCP+combo CPU vs GPU: ΔE00 p95={p95_de:.4} max={max_de:.4} SSIM={ssim:.5}");
+        assert_ne!(matrix_preview.rgba8, rendered.rgba8);
+        // This compares full 8-bit renders with tone and HSL (CHG-0095), including
+        // quantization at the GPU stage boundaries. The isolated N06 gate is in color_base.rs.
+        assert!(p95_de <= 1.0 && ssim >= 0.999);
+
+        // Tiled export 512 vs 1024 across boundaries (1056×64), U8 ΔE00 max ≤ 0.1 & U16 ≤ 1 LSB.
+        let wide = Arc::new(synthetic_camera_image(1056, 64));
+        let wide_map = identity((1056, 64));
+        let wide_exec = Arc::new(
+            DevelopExecutor::new(
+                DevelopConfig {
+                    color: SourceColor::Raw(Arc::clone(&color_src)),
+                    long_edge_l0: 1056,
+                    noise_model: None,
+                    cfa: Some(CfaKind::Bayer),
+                    lut_loader: None,
+                },
+                cache(),
+            )
+            .unwrap()
+            .with_profile_loader(Arc::new({
+                let dcp_full = dcp_full.clone();
+                move |id| {
+                    if id == dcp_id {
+                        Ok(dcp_full.clone())
+                    } else {
+                        Err(ProfileResolveError::NotFound(id.to_owned()))
+                    }
+                }
+            })),
+        );
+        let exporter = TileExporter::new(&device, &queue);
+        let mut tile_params = base_params.clone();
+        tile_params.profile.id = dcp_id.into();
+        tile_params.profile.intensity = 100;
+        let run_export = |bits: BitDepth, tile: u32| -> Vec<u8> {
+            let output = OutputTransform::new(
+                OutputTarget {
+                    kind: TargetKind::Srgb,
+                    icc_hash: None,
+                    bits,
+                    dither: false,
+                },
+                None,
+            )
+            .unwrap();
+            let mut src = wide_exec
+                .tile_source(
+                    ExportSource::Linear(Arc::clone(&wide)),
+                    tile_params.clone(),
+                    render_ctx("b3:t-p04-22-tiles"),
+                    "tiles",
+                    0,
+                    false,
+                    cancel.clone(),
+                )
+                .with_geometry(&wide_map);
+            let mut sink = RecordingSink::default();
+            let req = ExportRender {
+                session: "tiles",
+                map: &wide_map,
+                output: &output,
+                lut: None,
+                pre_n17_halo: src.pre_n17_halo(),
+                heal_ops: &[],
+                post: None,
+                tile,
+            };
+            exporter
+                .export(&req, &mut src, &mut sink, &cancel, &|_, _| {})
+                .unwrap();
+            sink.pixels
+        };
+        let u8_512 = run_export(BitDepth::U8, 512);
+        let u8_1024 = run_export(BitDepth::U8, 1024);
+        let full_u8 = run_export(BitDepth::U8, 2048);
+        let (max_512, _, _) = delta_e_stats(&full_u8, 3, &u8_512, 3);
+        let (max_1024, _, _) = delta_e_stats(&full_u8, 3, &u8_1024, 3);
+        eprintln!("DCP tiled export vs full U8: 512 max={max_512:.4} 1024 max={max_1024:.4}");
+        assert!(max_512 <= 0.1 && max_1024 <= 0.1);
+        assert_eq!(u8_512, u8_1024, "U8 512 vs 1024 tile export must match");
+
+        let u16_512 = run_export(BitDepth::U16, 512);
+        let u16_1024 = run_export(BitDepth::U16, 1024);
+        let max_lsb = u16_512
+            .chunks_exact(2)
+            .zip(u16_1024.chunks_exact(2))
+            .map(|(a, b)| {
+                u16::from_le_bytes([a[0], a[1]]).abs_diff(u16::from_le_bytes([b[0], b[1]]))
+            })
+            .max()
+            .unwrap_or(0);
+        eprintln!("DCP tiled export U16 512 vs 1024 max LSB diff = {max_lsb}");
+        assert!(max_lsb <= 1, "16-bit tile diff {max_lsb} > 1 LSB");
+    }
+}
