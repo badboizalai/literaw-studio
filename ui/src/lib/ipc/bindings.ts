@@ -451,7 +451,7 @@ export const commands = {
 	 * As `require_faces` (SPEC-M03) and
 	 * [`skin_apply_auto`](crate::session::edit_session::EditSession::skin_apply_auto).
 	 */
-	retApplyAuto: (sessionId: string, level: SkinLevel, faceIds: string[] | null, contextId: string | null, options?: InvokeOptions) => typedError<ApplyAutoResult_Serialize, IpcError_Serialize>(__TAURI_INVOKE("ret_apply_auto", { sessionId, level, faceIds, contextId }, options)),
+	retApplyAuto: (sessionId: string, level: SkinLevel, faceIds: string[] | null, contextId: string | null, skinTone: SkinToneArg | null, options?: InvokeOptions) => typedError<ApplyAutoResult_Serialize, IpcError_Serialize>(__TAURI_INVOKE("ret_apply_auto", { sessionId, level, faceIds, contextId, skinTone }, options)),
 	/**
 	 * # Errors
 	 * See [`skin_layer_upsert`](crate::session::edit_session::EditSession::skin_layer_upsert).
@@ -1513,6 +1513,7 @@ export type ApplyAutoResult_Deserialize = {
 	metrics: SkinMetricsDto_Deserialize[],
 	skipped: SkippedFace[],
 	featureNotices: FeatureNoticeDto[],
+	toneNotices: ToneNoticeDto[],
 };
 
 export type ApplyAutoResult_Serialize = {
@@ -1521,6 +1522,7 @@ export type ApplyAutoResult_Serialize = {
 	metrics: SkinMetricsDto_Serialize[],
 	skipped: SkippedFace[],
 	featureNotices: FeatureNoticeDto[],
+	toneNotices?: ToneNoticeDto[],
 };
 
 export type ApplyReport = ApplyReport_Serialize | ApplyReport_Deserialize;
@@ -2857,6 +2859,7 @@ export type LayerUpserted_Deserialize = {
 	scaleFallback: boolean,
 	featureNotices: FeatureNoticeDto[],
 	liquifyNotices: LiquifyNoticeDto_Deserialize[],
+	toneNotices: ToneNoticeDto[],
 };
 
 export type LayerUpserted_Serialize = {
@@ -2866,6 +2869,7 @@ export type LayerUpserted_Serialize = {
 	scaleFallback: boolean,
 	featureNotices: FeatureNoticeDto[],
 	liquifyNotices: LiquifyNoticeDto_Serialize[],
+	toneNotices?: ToneNoticeDto[],
 };
 
 /**  Result of `lib_cache_info` (`contracts/library_ipc.rs`, REQ-U02-09). */
@@ -4142,6 +4146,12 @@ export type SkinModeDto = "highpass" | "freqsep" | "neutral_gray" | "ai";
 
 export type SkinSkipReason = "ai_low_confidence" | "face_too_small" | "no_face";
 
+/**  Decode the value inside the command so invalid input uses the F04 error envelope. */
+export type SkinToneArg = SkinToneWire;
+
+/**  Wire values of `skinTone` in `ret_apply_auto` (`contracts/ipc-retouch-tone.md` §1). */
+export type SkinToneWire = "keep" | "cool" | "warm" | "cream" | "honey";
+
 export type SkipItem = SkipItem_Serialize | SkipItem_Deserialize;
 
 export type SkipItem_Deserialize = {
@@ -4249,6 +4259,15 @@ export type Theme = "dark" | "light" | "auto";
 export type ThumbSize = "256" | "1024";
 
 export type TiffCompression = "none" | "lzw" | "deflate";
+
+/**  Per-face R03 info notice returned by `ret_apply_auto` and `ret_layer_upsert`. */
+export type ToneNoticeDto = {
+	faceId: string,
+	reason: ToneNoticeReasonDto,
+};
+
+/**  Reason for an R03 info notice (`contracts/ipc-retouch-tone.md`). */
+export type ToneNoticeReasonDto = "ctx_blocked" | "body_mask_unavailable" | "ai_low_confidence";
 
 export type TooltipMode = "on" | "shift" | "off";
 
