@@ -51,7 +51,10 @@ use crate::mask::{
     refine::finish,
     stroke::GuideSource,
 };
-use crate::nodes::color_base::{ColorBaseNode, ColorBaseSource, WhiteBalanceNode};
+use crate::nodes::color_base::{
+    ColorBaseNode, ColorBaseSource, ProfileLoader, ProfileResolveError, ResolvedProfile,
+    WhiteBalanceNode,
+};
 use crate::nodes::curve::node::CurveNode;
 use crate::nodes::curve::{CURVE_CONSTS, CurveResolved};
 use crate::nodes::demosaic::pad::Cfa;
@@ -120,6 +123,30 @@ const FEATURE_IMPL_VERSION: u32 = 1;
 
 /// Resolves a `look.film_sim` or `look.lut_id` into a decoded LUT and its input encoding.
 pub type LutLoader = Arc<dyn Fn(&str) -> Option<(Arc<CubeFile>, InputSpace)> + Send + Sync>;
+
+// One short-lived value per render, so the size difference costs nothing.
+#[allow(clippy::large_enum_variant)]
+enum ProfileLookup {
+    Resolved(Option<ResolvedProfile>),
+    Missing,
+}
+
+fn color_key_ext(base_ext: &[u8], profile: Option<&ResolvedProfile>) -> Vec<u8> {
+    let Some(pr) = profile else {
+        return base_ext.to_vec();
+    };
+    let mut out = Vec::with_capacity(base_ext.len() + pr.data_hash.len());
+    out.extend_from_slice(base_ext);
+    out.extend_from_slice(&pr.data_hash);
+    out
+}
+
+const fn effective_base_ev(base: BaseEv, profile: Option<&ResolvedProfile>) -> BaseEv {
+    match profile {
+        Some(pr) => base.with_profile_offsets(pr.dcp_ev_offset, pr.profile_ev_offset),
+        None => base,
+    }
+}
 
 /// Colour metadata of the image entering the develop chain.
 #[derive(Debug, Clone)]
@@ -297,8 +324,8 @@ pub struct DevelopExecutor {
     color_ext: Vec<u8>,
     /// The camera data with the Auto WB estimate as its neutral, and its cache key ext.
     auto_color: Option<(Arc<ColorBaseSource>, Vec<u8>)>,
+    profile_loader: Option<ProfileLoader>,
     exposure: ExposureNode,
-    exposure_ext: [u8; 16],
     tone: ToneNode,
     presence: PresenceNode,
     hsl: HslNode,
@@ -343,12 +370,6 @@ impl DevelopExecutor {
             SourceColor::WorkingRgb => (Vec::new(), BaseEv::default()),
         };
 
-        let mut exposure_ext = [0u8; 16];
-        exposure_ext[0..4].copy_from_slice(&base_ev.dng_baseline.to_le_bytes());
-        exposure_ext[4..8].copy_from_slice(&base_ev.dcp_offset.to_le_bytes());
-        exposure_ext[8..12].copy_from_slice(&base_ev.profile_offset.to_le_bytes());
-        exposure_ext[12..16].copy_from_slice(&base_ev.camera_table.to_le_bytes());
-
         let default_srgb_u8 = Arc::new(
             OutputTransform::new(
                 OutputTarget {
@@ -371,8 +392,8 @@ impl DevelopExecutor {
             heal_cache: HealPatchCache::default(),
             color_ext,
             auto_color: None,
+            profile_loader: None,
             exposure: ExposureNode(base_ev),
-            exposure_ext,
             tone: ToneNode::new(),
             presence: PresenceNode::new(config.long_edge_l0),
             hsl: HslNode::new()?,
@@ -431,6 +452,60 @@ impl DevelopExecutor {
             };
             (Arc::new(source), ext)
         });
+    }
+
+    /// Attaches a local camera profile resolver for N06/N07 (`camera_matrix`, `vn_neutral`,
+    /// `.lrprofile.json`, `dcp:<hash>`).
+    #[must_use]
+    pub fn with_profile_loader(mut self, loader: ProfileLoader) -> Self {
+        self.profile_loader = Some(loader);
+        self
+    }
+
+    /// Replaces the local camera profile resolver for N06/N07.
+    pub fn set_profile_loader(&mut self, loader: Option<ProfileLoader>) {
+        self.profile_loader = loader;
+    }
+
+    fn lookup_profile(&self, p: &DevelopParams) -> Result<ProfileLookup, ExecError> {
+        let id = p.profile.id.as_str();
+        let is_default_builtin = matches!(id, "vn_neutral" | "camera_matrix");
+        if let Some(loader) = &self.profile_loader {
+            match loader(id) {
+                Ok(resolved) => return Ok(ProfileLookup::Resolved(Some(resolved))),
+                Err(ProfileResolveError::NotFound(_)) if is_default_builtin => {
+                    return Ok(ProfileLookup::Resolved(None));
+                }
+                Err(ProfileResolveError::NotFound(_)) => return Ok(ProfileLookup::Missing),
+                Err(ProfileResolveError::Invalid(err)) => {
+                    return Err(ExecError::Other(err.to_string()));
+                }
+            }
+        }
+        if is_default_builtin {
+            Ok(ProfileLookup::Resolved(None))
+        } else {
+            Ok(ProfileLookup::Missing)
+        }
+    }
+
+    /// Returns the image's [`ColorBaseSource`] with `p.profile.id`'s matrix and base-EV overrides
+    /// applied, or `None` for a `WorkingRgb` source.
+    ///
+    /// # Errors
+    /// Returns [`ExecError`] if the referenced profile file is invalid or corrupt.
+    pub fn effective_color_source(
+        &self,
+        p: &DevelopParams,
+    ) -> Result<Option<ColorBaseSource>, ExecError> {
+        let SourceColor::Raw(src) = &self.config.color else {
+            return Ok(None);
+        };
+        let profile = match self.lookup_profile(p)? {
+            ProfileLookup::Resolved(profile) => profile,
+            ProfileLookup::Missing => None,
+        };
+        Ok(Some(src.with_profile(profile.as_ref())))
     }
 
     /// Camera data and key ext of N05/N06 for `p`; `None` for a working-RGB source.
@@ -723,8 +798,10 @@ impl DevelopExecutor {
         };
         let wants_lut =
             (p.look.film_sim.is_some() || p.look.lut_id.is_some()) && p.look.amount != 0;
-        let non_default_profile = (p.profile.id != "vn_neutral" && p.profile.id != "camera_matrix")
-            || p.profile.intensity != 100;
+        let profile = match self.lookup_profile(p)? {
+            ProfileLookup::Resolved(profile) => profile,
+            ProfileLookup::Missing => return Ok(None),
+        };
         let wants_denoise = p.denoise.luma > 0 || p.denoise.chroma > 0;
         let light_wanted = has_light_effects(&p.effects);
         let light_pyramid = pyramid.filter(|_| self.fx_light && light_wanted);
@@ -737,7 +814,6 @@ impl DevelopExecutor {
         }
         if !p.heal.ops.is_empty()
             || (p.wb.mode == WbMode::Auto && self.auto_color.is_none())
-            || non_default_profile
             || p.presence.dehaze != 0
             || wants_lut
             || !matches!(self.active_masks(p, req.level, req.quality), Ok(None))
@@ -759,8 +835,8 @@ impl DevelopExecutor {
             return Ok(None);
         };
 
-        let color_gpu = color_src
-            .resolve(p)
+        let resolved = color_src
+            .resolve_profile(p, profile.as_ref())
             .map_err(|e| ExecError::Other(e.to_string()))?;
         let tone = gpu_tone_stage(p);
         let curve_resolved = CurveResolved::from_params(&p.curve, &CURVE_CONSTS);
@@ -802,7 +878,8 @@ impl DevelopExecutor {
         };
 
         Ok(Some(DevelopFrame {
-            color: bytemuck::cast(color_gpu),
+            color: bytemuck::cast(resolved.params),
+            dcp: resolved.tables,
             tone,
             curve,
             presence,
@@ -1658,6 +1735,26 @@ impl DevelopExecutor {
                     && l.resolved.skin_protect > 0.0
             });
 
+        let profile = if matches!(self.config.color, SourceColor::Raw(_))
+            && active[start_idx..]
+                .iter()
+                .any(|id| matches!(id.0, "N05" | "N06" | "N07"))
+        {
+            match self.lookup_profile(p)? {
+                ProfileLookup::Resolved(profile) => profile,
+                ProfileLookup::Missing => {
+                    self.warn_once(
+                        WARN_N06_PROFILE,
+                        "N06",
+                        "camera profile was not found in local store; using camera matrix",
+                    );
+                    None
+                }
+            }
+        } else {
+            None
+        };
+
         for (offset, &id) in active[start_idx..].iter().enumerate() {
             if id.0.starts_with('A') || matches!(id.0, "N00" | "N01" | "N02" | "N04") {
                 continue;
@@ -1685,9 +1782,13 @@ impl DevelopExecutor {
             let next = match id.0 {
                 "N04N" => self.step_n04n(desc, p, args, &in_keys, &in_entries, prev)?,
                 "N04R" => self.step_n04r(desc, args, prev)?,
-                "N05" => self.step_n05(desc, p, args, &in_keys, &in_entries)?,
-                "N06" => self.step_n06(desc, p, args, &in_keys, &in_entries, prev)?,
-                "N07" => self.step_n07(desc, p, args, &in_keys, &in_entries, prev)?,
+                "N05" => self.step_n05(desc, p, args, &in_keys, &in_entries, profile.as_ref())?,
+                "N06" => {
+                    self.step_n06(desc, p, args, &in_keys, &in_entries, prev, profile.as_ref())?
+                }
+                "N07" => {
+                    self.step_n07(desc, p, args, &in_keys, &in_entries, prev, profile.as_ref())?
+                }
                 "N08" => self.step_n08(desc, p, args, &in_keys, &in_entries, prev)?,
                 "N09" => self.step_n09(desc, p, args, &in_keys, &in_entries, prev)?,
                 "N10" => self.step_n10(desc, p, args, is_sub_roi, &in_keys, &in_entries, prev)?,
@@ -2125,11 +2226,19 @@ impl DevelopExecutor {
             });
         };
         let other = |e: literaw_color::ColorError| ExecError::Other(e.to_string());
-        let gain = f64::from(ExposureResolved::from_params(&params.exposure, self.exposure.0).gain);
+        let profile = match self.lookup_profile(params)? {
+            ProfileLookup::Resolved(profile) => profile,
+            ProfileLookup::Missing => None,
+        };
+        let base_ev = effective_base_ev(self.exposure.0, profile.as_ref());
+        let gain = f64::from(ExposureResolved::from_params(&params.exposure, base_ev).gain);
         let mut to_work = [[0.0; 3]; 3];
         match self.color_for(params) {
             Some((src, _)) => {
-                let color = src.resolve(params).map_err(other)?;
+                let color = src
+                    .resolve_profile(params, profile.as_ref())
+                    .map_err(other)?
+                    .params;
                 for (row, out) in to_work.iter_mut().enumerate() {
                     for (col, v) in out.iter_mut().enumerate() {
                         let m = f64::from(color.cam_to_work[col][row]);
@@ -2933,6 +3042,7 @@ impl DevelopExecutor {
         args: &PreN17Args<'_>,
         in_keys: &[CacheKey],
         in_entries: &[Arc<CacheEntry>],
+        profile: Option<&ResolvedProfile>,
     ) -> Result<(CacheKey, Arc<CacheEntry>), ExecError> {
         if let Some((src, ext)) = self.color_for(p) {
             if p.wb.mode == WbMode::Auto && self.auto_color.is_none() {
@@ -2942,11 +3052,12 @@ impl DevelopExecutor {
                     "auto WB statistics were not supplied; using as-shot",
                 );
             }
+            let ext = color_key_ext(ext, profile);
             let key = cache_key(
                 desc,
                 &params_hash(p, desc.sections),
                 in_keys,
-                ext,
+                &ext,
                 args.roi,
                 args.level,
                 args.quality,
@@ -2954,7 +3065,11 @@ impl DevelopExecutor {
             );
             let entry =
                 self.run_cached_node(desc, key, args.level, args.session, args.cancel, || {
-                    WhiteBalanceNode(Arc::clone(src)).run_cpu(p, node_input(in_entries, args))
+                    WhiteBalanceNode(Arc::clone(src)).run_cpu_with_profile(
+                        p,
+                        &node_input(in_entries, args),
+                        profile,
+                    )
                 })?;
             Ok((key, entry))
         } else {
@@ -2983,6 +3098,7 @@ impl DevelopExecutor {
         }
     }
 
+    #[allow(clippy::too_many_arguments)]
     fn step_n06(
         &self,
         desc: &NodeDesc,
@@ -2991,24 +3107,17 @@ impl DevelopExecutor {
         in_keys: &[CacheKey],
         in_entries: &[Arc<CacheEntry>],
         prev: (CacheKey, Arc<CacheEntry>),
+        profile: Option<&ResolvedProfile>,
     ) -> Result<(CacheKey, Arc<CacheEntry>), ExecError> {
         let Some((src, ext)) = self.color_for(p) else {
             return Ok(prev);
         };
-        if (p.profile.id != "vn_neutral" && p.profile.id != "camera_matrix")
-            || p.profile.intensity != 100
-        {
-            self.warn_once(
-                WARN_N06_PROFILE,
-                "N06",
-                "DCP/LrProfile camera profiles are not wired into ColorBaseSource; using camera matrix",
-            );
-        }
+        let ext = color_key_ext(ext, profile);
         let key = cache_key(
             desc,
             &params_hash(p, desc.sections),
             in_keys,
-            ext,
+            &ext,
             args.roi,
             args.level,
             args.quality,
@@ -3016,11 +3125,16 @@ impl DevelopExecutor {
         );
         let entry =
             self.run_cached_node(desc, key, args.level, args.session, args.cancel, || {
-                ColorBaseNode(Arc::clone(src)).run_cpu(p, node_input(in_entries, args))
+                ColorBaseNode(Arc::clone(src)).run_cpu_with_profile(
+                    p,
+                    &node_input(in_entries, args),
+                    profile,
+                )
             })?;
         Ok((key, entry))
     }
 
+    #[allow(clippy::too_many_arguments)]
     fn step_n07(
         &self,
         desc: &NodeDesc,
@@ -3029,15 +3143,19 @@ impl DevelopExecutor {
         in_keys: &[CacheKey],
         in_entries: &[Arc<CacheEntry>],
         prev: (CacheKey, Arc<CacheEntry>),
+        profile: Option<&ResolvedProfile>,
     ) -> Result<(CacheKey, Arc<CacheEntry>), ExecError> {
-        if self.exposure.is_identity(p) {
+        let base_ev = effective_base_ev(self.exposure.0, profile);
+        let exposure = ExposureNode(base_ev);
+        if exposure.is_identity(p) {
             return Ok(prev);
         }
+        let ext = base_ev.key_bytes();
         let key = cache_key(
             desc,
             &params_hash(p, desc.sections),
             in_keys,
-            &self.exposure_ext,
+            &ext,
             args.roi,
             args.level,
             args.quality,
@@ -3045,7 +3163,7 @@ impl DevelopExecutor {
         );
         let entry =
             self.run_cached_node(desc, key, args.level, args.session, args.cancel, || {
-                self.exposure.run_cpu(p, node_input(in_entries, args))
+                exposure.run_cpu(p, node_input(in_entries, args))
             })?;
         Ok((key, entry))
     }

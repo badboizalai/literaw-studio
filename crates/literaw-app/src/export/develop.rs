@@ -14,7 +14,7 @@ use literaw_core::graph::{
     MemoryNodeCache, Quality, RenderCtx, SourceColor,
 };
 use literaw_core::memory::DegradeStep;
-use literaw_core::nodes::color_base::ColorBaseSource;
+use literaw_core::nodes::color_base::{ColorBaseSource, ProfileLoader, ResolvedProfile};
 use literaw_core::nodes::demosaic::{CfaKind, DemosaicNode, DemosaicSource};
 use literaw_core::nodes::denoise::noise_model::estimate_l0_noise;
 use literaw_core::nodes::output::{BitDepth, OutputTarget, OutputTransform};
@@ -66,6 +66,7 @@ pub fn mount_export<R: Runtime>(app: &AppHandle<R>) {
         lens_db: app.state::<LensDbHandle>().inner().clone(),
         settings: Arc::clone(app.state::<Arc<SettingsStore>>().inner()),
         lut_loader: look::render_loader(app),
+        profile_loader: crate::profiles::store::render_loader(app),
         retouch_analysis: retouch_analysis_store(app),
         emit: Box::new(move |event| {
             if let Err(e) = emit_checked(&handle, &event) {
@@ -88,6 +89,7 @@ struct DevelopRenderer {
     lens_db: LensDbHandle,
     settings: Arc<SettingsStore>,
     lut_loader: Option<LutLoader>,
+    profile_loader: ProfileLoader,
     retouch_analysis: RetouchAnalysisStore,
     emit: Box<dyn Fn(DevDegraded) + Send + Sync>,
     /// Whether an image is open: its preview then reports the degradations of its edits.
@@ -109,6 +111,7 @@ struct Gpu {
 struct Payload {
     source: DemosaicSource,
     color: Arc<ColorBaseSource>,
+    profile: ResolvedProfile,
     cfa: CfaKind,
     map: GeomMap,
     ctx: RenderCtx,
@@ -126,6 +129,15 @@ impl ExportRenderer for DevelopRenderer {
         if let Some(path) = unsupported_edit(params, retouch_analysis.is_some()) {
             return Err(unsupported(image, path));
         }
+        let profile = (self.profile_loader)(&params.profile.id).map_err(|err| {
+            tracing::warn!(
+                image = image.image_id(),
+                profile = %params.profile.id,
+                error = %err,
+                "profile could not be resolved for export"
+            );
+            ErrorCode::InvalidArg
+        })?;
         let path = image.path().ok_or(ErrorCode::NotFound)?;
         let options = DecodeOptions::default();
         let file = RawSource::open(path, &options.limits, cancel).map_err(|e| raw_error(e).code)?;
@@ -186,6 +198,7 @@ impl ExportRenderer for DevelopRenderer {
             payload: Box::new(Payload {
                 source,
                 color,
+                profile,
                 cfa: kind,
                 map,
                 ctx: RenderCtx {
@@ -217,6 +230,7 @@ impl ExportRenderer for DevelopRenderer {
         let Payload {
             source,
             color,
+            profile,
             cfa,
             map,
             ctx,
@@ -237,8 +251,9 @@ impl ExportRenderer for DevelopRenderer {
         let node = DemosaicNode::after_open(Arc::clone(&source)).with_vignette(vignette);
         let l0 = demosaic_l0(&node, params, Quality::Export, 0, cancel)
             .map_err(|e| exec_code(image, &e))?;
-        let auto_wb =
-            auto_wb(&ctx, &color, &vignette, &source, params).map_err(|e| exec_code(image, &e))?;
+        let active_color = color.with_profile(Some(&profile));
+        let auto_wb = auto_wb(&ctx, &active_color, &vignette, &source, params)
+            .map_err(|e| exec_code(image, &e))?;
         let config = DevelopConfig {
             color: SourceColor::Raw(color),
             long_edge_l0: l0.w.max(l0.h),
@@ -258,8 +273,10 @@ impl ExportRenderer for DevelopRenderer {
             gpu_bytes: 0,
             cpu_bytes: 0,
         });
-        let mut executor =
-            DevelopExecutor::new(config, Arc::new(cache)).map_err(|e| exec_code(image, &e))?;
+        let mut executor = DevelopExecutor::new(config, Arc::new(cache))
+            // Keep the decoded profile stable across all tiles and export retries.
+            .map(|exec| exec.with_profile_loader(Arc::new(move |_| Ok(profile.clone()))))
+            .map_err(|e| exec_code(image, &e))?;
         executor.set_auto_wb(auto_wb);
         if let Some(retouch) = retouch_analysis {
             executor.set_feature_analysis((*retouch.analysis).clone());
@@ -438,11 +455,6 @@ fn unsupported_edit(p: &DevelopParams, has_retouch_analysis: bool) -> Option<&'s
             DevelopExecutor::has_unsupported_retouch(p, has_retouch_analysis),
         ),
         (
-            "/profile",
-            !matches!(p.profile.id.as_str(), "vn_neutral" | "camera_matrix")
-                || p.profile.intensity != 100,
-        ),
-        (
             "/effects",
             effects.grain.amount != 0
                 || effects.vignette.amount != 0
@@ -498,8 +510,6 @@ mod tests {
             unsupported_edit(&params, false)
         };
         for (path, patch) in [
-            ("/profile", json!({"profile": {"id": "other"}})),
-            ("/profile", json!({"profile": {"intensity": 50}})),
             ("/effects", json!({"effects": {"glow": {"amount": 10}}})),
             (
                 "/retouch",
@@ -511,6 +521,8 @@ mod tests {
         for patch in [
             json!({}),
             json!({"wb": {"mode": "auto"}}),
+            json!({"profile": {"id": "camera_matrix", "intensity": 50}}),
+            json!({"profile": {"id": "dcp:0123456789abcdef", "intensity": 200}}),
             json!({"denoise": {"mode": "ai", "luma": 30}}),
             json!({"look": {"film_sim": "b_test_neg", "lut_id": "u_1"}}),
             json!({
