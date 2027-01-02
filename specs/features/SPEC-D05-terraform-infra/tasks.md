@@ -68,7 +68,7 @@ status: Active
 - **Routing:** model=haiku · effort=medium · agent=test-writer
 - **Test trước:** fixture đạt/không đạt cho từng rule
 - **DoD:** DoD chung (đầu tệp) + pytest xanh.
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #812)
 
 ## T-D05-07 — Roots `envs/{dev,staging,prod}` + tfvars
 - **Refs:** REQ-D05-01, REQ-D05-03, REQ-D05-12, AC-D05-01, AC-D05-02, AC-D05-08

@@ -1,0 +1,574 @@
+{
+ "format_version": "1.2",
+ "terraform_version": "1.10.5",
+ "variables": {
+  "env": {
+   "value": "staging"
+  },
+  "domain": {
+   "value": "staging.literaw.example"
+  },
+  "r2_location": {
+   "value": "apac"
+  },
+  "sentry_region": {
+   "value": "eu"
+  },
+  "hostnames": {
+   "value": {
+    "dl": "dl",
+    "models": "models",
+    "updates": "updates",
+    "api": "api",
+    "telemetry": "t"
+   }
+  }
+ },
+ "planned_values": {
+  "outputs": {
+   "sentry_dsn": {
+    "sensitive": true
+   }
+  }
+ },
+ "resource_changes": [
+  {
+   "address": "module.stack.cloudflare_r2_bucket.releases",
+   "mode": "managed",
+   "type": "cloudflare_r2_bucket",
+   "name": "releases",
+   "change": {
+    "actions": [
+     "create"
+    ],
+    "before": null,
+    "after": {
+     "account_id": "acc-example",
+     "name": "literaw-releases-staging",
+     "location": "apac"
+    },
+    "after_sensitive": {}
+   }
+  },
+  {
+   "address": "module.stack.cloudflare_r2_bucket.models",
+   "mode": "managed",
+   "type": "cloudflare_r2_bucket",
+   "name": "models",
+   "change": {
+    "actions": [
+     "create"
+    ],
+    "before": null,
+    "after": {
+     "account_id": "acc-example",
+     "name": "literaw-models-staging",
+     "location": "apac"
+    },
+    "after_sensitive": {}
+   }
+  },
+  {
+   "address": "module.stack.cloudflare_r2_bucket.d1-backup",
+   "mode": "managed",
+   "type": "cloudflare_r2_bucket",
+   "name": "d1-backup",
+   "change": {
+    "actions": [
+     "create"
+    ],
+    "before": null,
+    "after": {
+     "account_id": "acc-example",
+     "name": "literaw-d1-backup-staging",
+     "location": "apac"
+    },
+    "after_sensitive": {}
+   }
+  },
+  {
+   "address": "module.stack.cloudflare_r2_custom_domain.releases",
+   "mode": "managed",
+   "type": "cloudflare_r2_custom_domain",
+   "name": "releases",
+   "change": {
+    "actions": [
+     "create"
+    ],
+    "before": null,
+    "after": {
+     "bucket_name": "literaw-releases-staging",
+     "domain": "dl.staging.literaw.example",
+     "enabled": true,
+     "min_tls": "1.2"
+    },
+    "after_sensitive": {}
+   }
+  },
+  {
+   "address": "module.stack.cloudflare_r2_custom_domain.models",
+   "mode": "managed",
+   "type": "cloudflare_r2_custom_domain",
+   "name": "models",
+   "change": {
+    "actions": [
+     "create"
+    ],
+    "before": null,
+    "after": {
+     "bucket_name": "literaw-models-staging",
+     "domain": "models.staging.literaw.example",
+     "enabled": true,
+     "min_tls": "1.2"
+    },
+    "after_sensitive": {}
+   }
+  },
+  {
+   "address": "module.stack.cloudflare_r2_bucket_lifecycle.releases",
+   "mode": "managed",
+   "type": "cloudflare_r2_bucket_lifecycle",
+   "name": "releases",
+   "change": {
+    "actions": [
+     "create"
+    ],
+    "before": null,
+    "after": {
+     "bucket_name": "literaw-releases-staging",
+     "rules": [
+      {
+       "id": "nightly/",
+       "enabled": true,
+       "conditions": {
+        "prefix": "nightly/"
+       },
+       "delete_objects_transition": {
+        "condition": {
+         "type": "Age",
+         "max_age": 2592000
+        }
+       }
+      },
+      {
+       "id": "beta/",
+       "enabled": true,
+       "conditions": {
+        "prefix": "beta/"
+       },
+       "delete_objects_transition": {
+        "condition": {
+         "type": "Age",
+         "max_age": 2592000
+        }
+       }
+      }
+     ]
+    },
+    "after_sensitive": {}
+   }
+  },
+  {
+   "address": "module.stack.cloudflare_r2_bucket_lifecycle.d1-backup",
+   "mode": "managed",
+   "type": "cloudflare_r2_bucket_lifecycle",
+   "name": "d1-backup",
+   "change": {
+    "actions": [
+     "create"
+    ],
+    "before": null,
+    "after": {
+     "bucket_name": "literaw-d1-backup-staging",
+     "rules": [
+      {
+       "id": "all",
+       "enabled": true,
+       "conditions": {
+        "prefix": ""
+       },
+       "delete_objects_transition": {
+        "condition": {
+         "type": "Age",
+         "max_age": 7776000
+        }
+       }
+      }
+     ]
+    },
+    "after_sensitive": {}
+   }
+  },
+  {
+   "address": "module.stack.cloudflare_ruleset.cache_headers",
+   "mode": "managed",
+   "type": "cloudflare_ruleset",
+   "name": "cache_headers",
+   "change": {
+    "actions": [
+     "create"
+    ],
+    "before": null,
+    "after": {
+     "phase": "http_response_headers_transform",
+     "rules": [
+      {
+       "enabled": true,
+       "action": "rewrite",
+       "expression": "(http.host eq \"dl.staging.literaw.example\" and starts_with(http.request.uri.path, \"/stable/v\"))",
+       "action_parameters": {
+        "headers": {
+         "Cache-Control": {
+          "operation": "set",
+          "value": "public, max-age=31536000, immutable"
+         }
+        }
+       }
+      },
+      {
+       "enabled": true,
+       "action": "rewrite",
+       "expression": "(http.host eq \"dl.staging.literaw.example\" and starts_with(http.request.uri.path, \"/beta/v\"))",
+       "action_parameters": {
+        "headers": {
+         "Cache-Control": {
+          "operation": "set",
+          "value": "public, max-age=31536000, immutable"
+         }
+        }
+       }
+      },
+      {
+       "enabled": true,
+       "action": "rewrite",
+       "expression": "(http.host eq \"models.staging.literaw.example\" and starts_with(http.request.uri.path, \"/models/\"))",
+       "action_parameters": {
+        "headers": {
+         "Cache-Control": {
+          "operation": "set",
+          "value": "public, max-age=31536000, immutable"
+         }
+        }
+       }
+      },
+      {
+       "enabled": true,
+       "action": "rewrite",
+       "expression": "(http.host eq \"models.staging.literaw.example\" and starts_with(http.request.uri.path, \"/models.lock.json\"))",
+       "action_parameters": {
+        "headers": {
+         "Cache-Control": {
+          "operation": "set",
+          "value": "public, max-age=300"
+         }
+        }
+       }
+      }
+     ]
+    },
+    "after_sensitive": {}
+   }
+  },
+  {
+   "address": "module.stack.cloudflare_ruleset.rate_limit",
+   "mode": "managed",
+   "type": "cloudflare_ruleset",
+   "name": "rate_limit",
+   "change": {
+    "actions": [
+     "create"
+    ],
+    "before": null,
+    "after": {
+     "phase": "http_ratelimit",
+     "rules": [
+      {
+       "enabled": true,
+       "action": "block",
+       "expression": "(http.host eq \"api.staging.literaw.example\" and starts_with(http.request.uri.path, \"/v1/\"))",
+       "ratelimit": {
+        "characteristics": [
+         "cf.colo.id",
+         "ip.src"
+        ],
+        "period": 60,
+        "requests_per_period": 60,
+        "mitigation_timeout": 60
+       }
+      }
+     ]
+    },
+    "after_sensitive": {}
+   }
+  },
+  {
+   "address": "module.stack.cloudflare_notification_policy.worker-5xx",
+   "mode": "managed",
+   "type": "cloudflare_notification_policy",
+   "name": "worker-5xx",
+   "change": {
+    "actions": [
+     "create"
+    ],
+    "before": null,
+    "after": {
+     "name": "literaw-worker-5xx-staging",
+     "enabled": true,
+     "mechanisms": {
+      "email": [
+       {
+        "id": "ops@literaw.example"
+       }
+      ]
+     }
+    },
+    "after_sensitive": {}
+   }
+  },
+  {
+   "address": "module.stack.cloudflare_notification_policy.billing",
+   "mode": "managed",
+   "type": "cloudflare_notification_policy",
+   "name": "billing",
+   "change": {
+    "actions": [
+     "create"
+    ],
+    "before": null,
+    "after": {
+     "name": "literaw-billing-staging",
+     "enabled": true,
+     "mechanisms": {
+      "email": [
+       {
+        "id": "ops@literaw.example"
+       }
+      ]
+     }
+    },
+    "after_sensitive": {}
+   }
+  },
+  {
+   "address": "module.stack.cloudflare_d1_database.licenses",
+   "mode": "managed",
+   "type": "cloudflare_d1_database",
+   "name": "licenses",
+   "change": {
+    "actions": [
+     "create"
+    ],
+    "before": null,
+    "after": {
+     "name": "literaw-licenses-staging"
+    },
+    "after_sensitive": {}
+   }
+  },
+  {
+   "address": "module.stack.cloudflare_workers_kv_namespace.config",
+   "mode": "managed",
+   "type": "cloudflare_workers_kv_namespace",
+   "name": "config",
+   "change": {
+    "actions": [
+     "create"
+    ],
+    "before": null,
+    "after": {
+     "title": "literaw-config-staging"
+    },
+    "after_sensitive": {}
+   }
+  },
+  {
+   "address": "module.stack.cloudflare_workers_script.update",
+   "mode": "managed",
+   "type": "cloudflare_workers_script",
+   "name": "update",
+   "change": {
+    "actions": [
+     "create"
+    ],
+    "before": null,
+    "after": {
+     "script_name": "literaw-update-staging",
+     "content": "export default {}",
+     "bindings": [
+      {
+       "name": "RELEASES",
+       "type": "r2_bucket",
+       "bucket_name": "literaw-releases-staging"
+      },
+      {
+       "name": "CONFIG",
+       "type": "kv_namespace"
+      }
+     ],
+     "logpush": false,
+     "observability": {
+      "enabled": false
+     }
+    },
+    "after_sensitive": {}
+   }
+  },
+  {
+   "address": "module.stack.cloudflare_workers_script.license",
+   "mode": "managed",
+   "type": "cloudflare_workers_script",
+   "name": "license",
+   "change": {
+    "actions": [
+     "create"
+    ],
+    "before": null,
+    "after": {
+     "script_name": "literaw-license-staging",
+     "content": "export default {}",
+     "bindings": [
+      {
+       "name": "DB",
+       "type": "d1"
+      },
+      {
+       "name": "CONFIG",
+       "type": "kv_namespace"
+      },
+      {
+       "name": "BACKUP",
+       "type": "r2_bucket",
+       "bucket_name": "literaw-d1-backup-staging"
+      }
+     ],
+     "logpush": false,
+     "observability": {
+      "enabled": false
+     }
+    },
+    "after_sensitive": {}
+   }
+  },
+  {
+   "address": "module.stack.cloudflare_workers_route.update",
+   "mode": "managed",
+   "type": "cloudflare_workers_route",
+   "name": "update",
+   "change": {
+    "actions": [
+     "create"
+    ],
+    "before": null,
+    "after": {
+     "pattern": "updates.staging.literaw.example/*",
+     "script": "literaw-update-staging"
+    },
+    "after_sensitive": {}
+   }
+  },
+  {
+   "address": "module.stack.cloudflare_workers_route.license",
+   "mode": "managed",
+   "type": "cloudflare_workers_route",
+   "name": "license",
+   "change": {
+    "actions": [
+     "create"
+    ],
+    "before": null,
+    "after": {
+     "pattern": "api.staging.literaw.example/*",
+     "script": "literaw-license-staging"
+    },
+    "after_sensitive": {}
+   }
+  },
+  {
+   "address": "module.stack.cloudflare_workers_cron_trigger.backup",
+   "mode": "managed",
+   "type": "cloudflare_workers_cron_trigger",
+   "name": "backup",
+   "change": {
+    "actions": [
+     "create"
+    ],
+    "before": null,
+    "after": {
+     "script_name": "literaw-license-staging",
+     "schedules": [
+      {
+       "cron": "0 19 * * SUN"
+      }
+     ]
+    },
+    "after_sensitive": {}
+   }
+  },
+  {
+   "address": "module.stack.sentry_project.desktop",
+   "mode": "managed",
+   "type": "sentry_project",
+   "name": "desktop",
+   "change": {
+    "actions": [
+     "create"
+    ],
+    "before": null,
+    "after": {
+     "name": "literaw-desktop-staging",
+     "platform": "native"
+    },
+    "after_sensitive": {}
+   }
+  },
+  {
+   "address": "module.stack.sentry_key.desktop",
+   "mode": "managed",
+   "type": "sentry_key",
+   "name": "desktop",
+   "change": {
+    "actions": [
+     "create"
+    ],
+    "before": null,
+    "after": {
+     "name": "desktop-dsn",
+     "project": "literaw-desktop-staging"
+    },
+    "after_sensitive": {}
+   }
+  },
+  {
+   "address": "module.stack.sentry_metric_alert.crash_free",
+   "mode": "managed",
+   "type": "sentry_metric_alert",
+   "name": "crash_free",
+   "change": {
+    "actions": [
+     "create"
+    ],
+    "before": null,
+    "after": {
+     "name": "crash-free sessions < 99%"
+    },
+    "after_sensitive": {}
+   }
+  },
+  {
+   "address": "module.stack.sentry_issue_alert.new_issue",
+   "mode": "managed",
+   "type": "sentry_issue_alert",
+   "name": "new_issue",
+   "change": {
+    "actions": [
+     "create"
+    ],
+    "before": null,
+    "after": {
+     "name": "new issue > 5% users"
+    },
+    "after_sensitive": {}
+   }
+  }
+ ]
+}
