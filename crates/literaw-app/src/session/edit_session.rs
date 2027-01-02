@@ -136,6 +136,8 @@ pub struct EditSession {
     /// Known once the image is decoded.
     source: OnceLock<SourceFrame>,
     pub(super) lens: OnceLock<(LensDbHandle, ExifLensQuery)>,
+    pub(super) scene_image: super::scene_masks::SceneImageSlot,
+    pub(crate) scene_revision: AtomicU32,
     pub(super) pixels: OnceLock<Pixels>,
     /// Locked after `store`.
     frames: Mutex<Frames>,
@@ -195,6 +197,8 @@ impl EditSession {
             compare: Mutex::default(),
             source: OnceLock::new(),
             lens: OnceLock::new(),
+            scene_image: super::scene_masks::SceneImageSlot::default(),
+            scene_revision: AtomicU32::new(0),
             pixels: OnceLock::new(),
             frames: Mutex::default(),
             uncropped: AtomicBool::new(false),
@@ -766,6 +770,62 @@ impl EditSession {
     /// `E_INVALID_ARG` if the path does not exist, or the read-only code of the session.
     pub fn reset_params(&self, scope: &ResetScope) -> Result<ParamsVersion, IpcError> {
         self.change(|store| store.reset(scope))
+    }
+
+    /// Updates only the `ai` reference of an existing mask after automatic regeneration
+    /// (REQ-M05-10): preserves user components/adjustments, skips History, and defers disk write
+    /// until the next save. Returns `Ok(None)` if the mask was deleted or its `ai` ref changed.
+    ///
+    /// # Errors
+    /// `E_CANCELLED` if cancelled/closed, or `E_INVALID_ARG` if the resulting mask fails validation.
+    pub(crate) fn refresh_ai_ref(
+        &self,
+        mask_id: &str,
+        expected_ai: &Value,
+        new_ai: &Value,
+        cancel: &CancellationToken,
+    ) -> Result<Option<u32>, IpcError> {
+        let mut store = self.store();
+        if cancel.is_cancelled() || self.closed.is_cancelled() {
+            return Err(IpcError::new(ErrorCode::Cancelled));
+        }
+        let current = store.get();
+        let Some(at) = current.masks.iter().position(|m| m["id"] == mask_id) else {
+            return Ok(None);
+        };
+        if &current.masks[at]["ai"] != expected_ai {
+            return Ok(None);
+        }
+        if expected_ai == new_ai {
+            return Ok(Some(store.rev()));
+        }
+        let mut next = current.clone();
+        next.masks[at]["ai"] = new_ai.clone();
+        serde_json::from_value::<literaw_core::params::mask::Mask>(next.masks[at].clone())
+            .map_err(|_| IpcError::new(ErrorCode::InvalidArg))?
+            .validate()
+            .map_err(|_| IpcError::new(ErrorCode::InvalidArg))?;
+        let change = store
+            .replace_all(next.clone(), ChangeSource::Auto)
+            .map_err(IpcError::from)?;
+        if self.readonly.is_none()
+            && let Some(autosave) = &self.autosave
+        {
+            let mut autosave = autosave.lock().unwrap_or_else(PoisonError::into_inner);
+            if let Some(slot) = autosave
+                .doc
+                .params
+                .masks
+                .iter_mut()
+                .find(|m| m["id"] == mask_id && &m["ai"] == expected_ai)
+            {
+                slot["ai"] = new_ai.clone();
+            }
+        }
+        if let Some(change) = change {
+            self.publish_change(&store, change.rev, change.source);
+        }
+        Ok(Some(store.rev()))
     }
 
     /// Runs `edit` and publishes what it changed: History, `dev://params-changed`, render.
