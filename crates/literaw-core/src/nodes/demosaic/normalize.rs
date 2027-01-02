@@ -2,6 +2,7 @@
 
 use super::pad::{Cfa, reflect_cfa};
 use super::tile::{Roi, TileRect};
+use rayon::prelude::*;
 use thiserror::Error;
 
 /// Lỗi đầu vào N01 CPU.
@@ -124,11 +125,17 @@ pub fn normalize_cpu(raw: &RawMosaic<'_>, roi: Roi) -> Result<Vec<f32>, Normaliz
         return Err(NormalizeError::RoiOutOfBounds);
     }
 
-    let mut out = Vec::with_capacity((roi.w as usize).saturating_mul(roi.h as usize));
-    for row in roi.y..y_end {
-        for col in roi.x..x_end {
-            out.push(normalize_pixel(raw, period, &ranges, col, row));
-        }
+    let w = roi.w as usize;
+    let h = roi.h as usize;
+    let mut out = vec![0.0_f32; w.saturating_mul(h)];
+    if w > 0 {
+        out.par_chunks_mut(w).enumerate().for_each(|(dy, dst)| {
+            let row = roi.y + u32::try_from(dy).unwrap_or(0);
+            for (dx, slot) in dst.iter_mut().enumerate() {
+                let col = roi.x + u32::try_from(dx).unwrap_or(0);
+                *slot = normalize_pixel(raw, period, &ranges, col, row);
+            }
+        });
     }
     Ok(out)
 }

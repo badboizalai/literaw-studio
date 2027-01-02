@@ -4,7 +4,7 @@
 pub use os::adapters;
 #[cfg(windows)]
 pub(crate) use os::index_of;
-pub(crate) use os::physical_cores;
+pub use os::physical_cores;
 
 #[cfg(not(windows))]
 mod os {
@@ -15,7 +15,8 @@ mod os {
         Vec::new()
     }
 
-    pub(crate) fn physical_cores() -> Option<usize> {
+    #[must_use]
+    pub fn physical_cores() -> Option<usize> {
         None
     }
 }
@@ -113,7 +114,8 @@ mod os {
         i32::try_from(index).ok()
     }
 
-    pub(crate) fn physical_cores() -> Option<usize> {
+    #[must_use]
+    pub fn physical_cores() -> Option<usize> {
         const SIZE: usize = size_of::<SYSTEM_LOGICAL_PROCESSOR_INFORMATION>();
         let mut bytes = 0;
         // SAFETY: without a buffer the call only stores the needed size in `bytes`.

@@ -39,6 +39,7 @@ use super::heal::HealState;
 use super::lens_db::LensDbHandle;
 use super::open::{Autosave, history_persist};
 use super::skin::SkinState;
+use super::thumbnail::PriorityGate;
 use crate::batch::{autosync::AutoSync, sidecar_code};
 use crate::ipc::error::{ErrorCode, IpcError};
 use crate::ipc::events::{
@@ -156,6 +157,7 @@ pub struct EditSession {
     guard: Mutex<GuardSession>,
     history: Sender<ParamChange>,
     pub(crate) auto_sync: Arc<OnceLock<Weak<AutoSync>>>,
+    pub(crate) gate: Arc<PriorityGate>,
     emit: Box<dyn Fn(DevParamsChanged) + Send + Sync>,
     /// Image whose sidecar holds these params.
     image: Option<PathBuf>,
@@ -211,11 +213,16 @@ impl EditSession {
             guard: Mutex::default(),
             history,
             auto_sync: Arc::default(),
+            gate: Arc::default(),
             emit: Box::new(emit),
             image: None,
             readonly: None,
             autosave: None,
         }
+    }
+
+    pub(crate) fn gate(&self) -> Arc<PriorityGate> {
+        Arc::clone(&self.gate)
     }
 
     pub(super) fn bind_autosave(mut self, autosave: Arc<Mutex<Autosave>>) -> Self {
