@@ -2,7 +2,8 @@
 #![allow(clippy::expect_used)]
 
 use literaw_core::settings::{
-    CanvasBg, Settings, TooltipMode, migrate_file, migrate_v1, settings_schema_json,
+    CanvasBg, Settings, SettingsStore, StoreError, TooltipMode, migrate_file, migrate_v1,
+    settings_schema_json,
 };
 use serde_json::{Value, json};
 use std::fs;
@@ -126,4 +127,69 @@ fn schema_matches_committed_contract() {
         default["ai"],
         json!({"provider":"auto","adapter":"follow_pipeline","force_fp32":true})
     );
+}
+
+// TC-UNIT-TEL-001 (REQ-D06-01): typed consent fields default to off; schema stays 2.
+#[test]
+fn privacy_consent_fields_default_off() {
+    let s = Settings::default();
+    assert_eq!(s.schema_version, 2);
+    let json = serde_json::to_value(&s).expect("serialize");
+    assert_eq!(
+        json["privacy"],
+        json!({"air_gapped":false,"telemetry":false,"crash_reports":false,
+               "consent_version":null,"consent_at":null})
+    );
+}
+
+// TC-UNIT-TEL-002 (REQ-D06-04): the UI cannot write the consent fields; reset revokes
+// the switches but keeps the record of having been asked.
+#[test]
+fn consent_fields_are_read_only_to_patches_and_survive_reset() {
+    let dir = std::env::temp_dir().join(format!("literaw-consent-{}", std::process::id()));
+    fs::create_dir_all(&dir).expect("dir");
+    let path = dir.join("settings.json");
+    let store = SettingsStore::load(&path);
+    for (patch, at) in [
+        (
+            json!({"privacy":{"crash_reports":true}}),
+            "/privacy/crash_reports",
+        ),
+        (json!({"privacy":{"telemetry":true}}), "/privacy/telemetry"),
+        (
+            json!({"privacy":{"consent_version":"1.0.0"}}),
+            "/privacy/consent_version",
+        ),
+        (
+            json!({"privacy":{"consent_at":null}}),
+            "/privacy/consent_at",
+        ),
+        (json!({"privacy":null}), "/privacy"),
+    ] {
+        match store.apply_patch(&patch) {
+            Err(StoreError::InvalidArg { path }) => assert_eq!(path, at),
+            other => panic!("{patch}: {other:?}"),
+        }
+    }
+    store
+        .apply_patch(&json!({"privacy":{"air_gapped":true}}))
+        .expect("air_gapped stays writable");
+
+    store
+        .update_internal(|s| {
+            s.privacy.crash_reports = true;
+            s.privacy.consent_version = Some("1.0.0".into());
+            s.privacy.consent_at = Some("2027-01-02T00:00:00Z".into());
+        })
+        .expect("internal");
+    assert!(SettingsStore::load(&path).get().privacy.crash_reports);
+
+    let (after, _) = store.reset_section("privacy").expect("reset");
+    assert!(!after.privacy.crash_reports && !after.privacy.air_gapped);
+    assert_eq!(after.privacy.consent_version.as_deref(), Some("1.0.0"));
+    assert_eq!(
+        after.privacy.consent_at.as_deref(),
+        Some("2027-01-02T00:00:00Z")
+    );
+    fs::remove_dir_all(&dir).expect("cleanup");
 }
