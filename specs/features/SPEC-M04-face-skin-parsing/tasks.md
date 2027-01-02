@@ -34,7 +34,7 @@ flowchart LR
 - **Routing:** model=sonnet · effort=medium · agent=implementer-rust (Python tooling); human: AI Eng xác nhận parity
 - **Test trước:** TC-INT-PARSE-001 phần gate (build release chặn cả hai entry khi `ship:false`; thiếu `approval` → bị chặn; có `approval` → qua)
 - **DoD:** [x] parity Segmenter IoU ≥ 0,98 fp32 so TFLite (Multiclass: dẫn số F03) · [x] speclint `models` xanh
-- **Trạng thái:** Done (PR #PRNUM). Segmenter ONNX fp32/fp16 IoU 1,000000; detector, landmark và Segmenter `ship:true` theo CHG-0116 (hết hạn 2027-07-02); Multiclass không duyệt, `ship:false`, tính năng v1 không được phụ thuộc
+- **Trạng thái:** Done (PR #821). Segmenter ONNX fp32/fp16 IoU 1,000000; detector, landmark và Segmenter `ship:true` theo CHG-0116 (hết hạn 2027-07-02); Multiclass không duyệt, `ship:false`, tính năng v1 không được phụ thuộc
 
 ## T-M04-02 — Joint bilateral nhiều plane + lưới 1/4 (CPU tham chiếu)
 - **Refs:** REQ-M04-05, REQ-M04-06, plan §2.6
