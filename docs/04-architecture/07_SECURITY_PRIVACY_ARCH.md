@@ -19,7 +19,7 @@
 
 ## 2. Offline-first
 - App khởi động, xử lý, export **không cần mạng**. Mọi kết nối là *tùy chọn* và qua một mô-đun duy nhất `literaw-app::net` (hỗ trợ proxy, timeout 10 s, không retry vô hạn).
-- Danh sách miền được phép (hard-coded, đối chiếu CSP & capability): host mặc định `dl`, `models`, `updates`, `api`, `t` dưới `var.domain`, `*.ingest.sentry.io` (nếu bật); allowlist của app lấy từ `config/<env>.toml` (DEC-141). Không gọi font/CDN ngoài (bundle font cục bộ: Be Vietnam Pro / Inter, đủ dấu tiếng Việt).
+- Allowlist lấy từ `config/<env>.toml` lúc build và đối chiếu với CSP/capability. Theo 04_INFRA và DEC-141, các host mặc định là `dl.<domain>`, `models.<domain>`, `updates.<domain>`, `api.<domain>` và `t.<domain>` (nếu bật), dưới domain cấu hình tương ứng với `var.domain`. Sentry chỉ thêm host ingest cấu hình khi bật. Không gọi font/CDN ngoài (bundle font cục bộ: Be Vietnam Pro / Inter, đủ dấu tiếng Việt).
 - Chế độ "Air-gapped" trong Cài đặt: tắt toàn bộ mô-đun net.
 
 ## 3. Cấu hình Tauri v2
@@ -70,29 +70,29 @@ Mạng ngoài chỉ phát sinh từ Rust (updater/model/license), không từ we
 - **Chữ ký:** khóa **minisign/ed25519** do `tauri signer generate`; **khóa riêng chỉ nằm ở GitHub Actions secret** (`TAURI_SIGNING_PRIVATE_KEY`, + password), không bao giờ trong repo; **public key** nhúng trong `tauri.conf.json > plugins.updater.pubkey`. Updater tự xác minh chữ ký trước khi chạy installer; thất bại → hủy, báo lỗi `E_UPDATE_SIGNATURE`.
 - `installMode: "passive"` (NSIS), nâng cấp giữ settings. Kênh `stable`/`beta` (endpoint khác). Phiên bản chỉ được **tiến lên** (chống downgrade attack: so sánh semver trước khi cài).
 - Phát hành: artefact + `.sig` → R2; manifest tạo bởi Worker từ release GitHub (09-devops). Xoay khóa: hỗ trợ 2 pubkey (hiện tại + dự phòng) bằng bản cập nhật cầu nối.
-- **Code signing Authenticode** (EV/OV) cho `.exe` để tránh SmartScreen: chuỗi build trên windows-latest với cert trong Azure Key Vault/HSM (signtool/AzureSignTool); chưa có cert → tài liệu hóa cảnh báo SmartScreen ở sổ hướng dẫn.
+- **Code signing Authenticode** cho `.exe`: Azure Trusted Signing ưu tiên, chứng chỉ OV/EV ở Azure Key Vault HSM là phương án thay thế. Phát hành phải qua cổng ký (SPEC-D02 §10, NFR-041).
 
 ## 5. License key crypto (offline ed25519)
 Chi tiết quyết định: ADR-010.
 ```mermaid
 sequenceDiagram
   participant U as Người dùng
-  participant S as License service (offline signer / Worker)
+  participant S as Người cấp phát (license-issuer offline)
   participant A as App
   U->>S: Mua (email, order_id)
   S->>S: payload = {v, lid, kid, edition, features, max_major, seats, issued}
   S->>S: sig = Ed25519_sign(sk, canonical(payload))
-  S-->>U: license.lic = "LRL1." base64url(JCS payload) "." base64url(sig)  (DEC-135)
+  S-->>U: license.lic = "LRL1." base64url(JCS payload) "." base64url(sig) (không padding)  (DEC-135)
   U->>A: Nhập/nạp file license.lic
   A->>A: verify(pk_embedded, payload, sig)  (offline)
   A->>A: so sánh edition/max_major với phiên bản app -> mở khóa
 ```
-- **Payload** (JSON canonical JCS, không name/email — DEC-136): `{"v":1,"lid":"uuid","kid":"k1","edition":"standard","features":["core","ai_retouch"],"max_major":1,"seats":1,"issued":"2026-03-01"}`; `max_major`: mua đứt cập nhật trong major 1.x.
-- **Khóa:** `sk` ở HSM/offline (YubiKey/KMS); `pk` nhúng trong binary (`const PUBKEY: [u8;32]`) + bản dự phòng; thư viện `ed25519-dalek` (`verify_strict`, KeyRing ≥ 2 khóa theo `kid` — DEC-135); so sánh hằng thời gian.
+- **Payload** (JSON canonical JCS, không tên, email, số điện thoại hay giá trị băm của chúng — DEC-136): `{"v":1,"lid":"<ulid>","kid":"k1","edition":"personal","features":["core","ai_retouch"],"max_major":1,"seats":2,"issued":"2026-03-01"}`; `max_major`: mua đứt cập nhật trong major 1.x.
+- **Khóa:** `sk` ở HSM/offline (YubiKey/KMS); `pk` nhúng trong binary (KeyRing theo `kid`, ít nhất hai public key); thư viện `ed25519-dalek` (`verify_strict`, KeyRing ≥ 2 khóa theo `kid` — DEC-135); so sánh hằng thời gian.
 - **Ràng buộc máy (mềm, tùy chọn):** `machine_hash` = `base32(HMAC-SHA256("literaw-act-v1"‖lid, MachineGuid))[..26]` (không CPU id/MAC; DEC-138) lưu *cục bộ* khi kích hoạt online (`seats` = 2 máy) — **không** bắt buộc cho chế độ offline; nếu offline hoàn toàn, tin cậy theo `seats` khai báo + khuyến nghị.
-- **Thu hồi:** CRL ký, tùy chọn ≤ 1 lần/30 ngày theo lịch kiểm tra cập nhật; license + token hợp lệ dùng offline vô hạn, không grace; bị thu hồi = `trial_expired` (DEC-140).
-- **Chống sửa nhẹ:** kiểm chữ ký tại nhiều điểm; không có "kill switch" từ xa làm mất ảnh của người dùng — **nguyên tắc: không bao giờ khóa quyền truy cập dữ liệu/xuất ảnh đã chỉnh**. Chế độ chưa kích hoạt = Trial 14 ngày (DEC-137), sau đó chỉ `ExportPolicy` theo Q-20.
-- Lưu license: `%APPDATA%/LiteRAW/license.lic` (không mã hóa, không bí mật — chỉ chữ ký).
+- **Thu hồi:** CRL ký, tùy chọn ≤ 1 lần/30 ngày theo lịch kiểm tra cập nhật; license hợp lệ và token hợp lệ nếu có dùng offline vô hạn, không grace; bị thu hồi = `trial_expired` (DEC-140).
+- **Chống sửa nhẹ:** kiểm chữ ký tại nhiều điểm; không có "kill switch" từ xa làm mất ảnh của người dùng — **nguyên tắc: không bao giờ khóa quyền truy cập dữ liệu/xuất ảnh đã chỉnh**. Chế độ chưa kích hoạt = Trial 14 ngày (DEC-137), sau đó chỉ thêm watermark nhẹ qua `ExportPolicy`, không giới hạn độ phân giải; `revoked` dùng cùng policy (Q-20).
+- Lưu `license.lic` theo thư mục cấu hình của `AppPaths` (không mã hóa, không bí mật — chỉ chữ ký).
 
 ## 6. Telemetry & crash (opt-in, tối thiểu dữ liệu)
 | Mục | Mặc định | Dữ liệu |

@@ -37,6 +37,7 @@ use literaw_retouch::{
     },
     heal::{CancelToken, CpuHealEngine, RoiImage},
     skin::{
+        dark_circle::{apply_dark_circle, cheek_references, low_band},
         gauss::{fine_gaussian, normalized_gaussian},
         metrics::{FaceCrop, measure_skin},
     },
@@ -485,6 +486,7 @@ fn measure_syn_blem(size: u32, face_width: f32) {
         let mut pixels = before.clone();
         prepared.apply(region, &mut pixels).unwrap();
         assert_ne!(pixels, before, "no heal at level {level}");
+        check_heal_midpoint(&node, input, &params, region, &before, &pixels, &mt);
         let texture = measure_skin(
             "syn-blem",
             &FaceCrop {
@@ -547,6 +549,193 @@ fn measure_syn_blem(size: u32, face_width: f32) {
             texture.trs >= minimum_trs,
             "level {level} at W_f={face_width}: TRS below {minimum_trs}"
         );
+    }
+}
+
+// TC-GOLD-BLM-002
+#[test]
+fn auto_defaults_match_the_level_and_context_matrix() {
+    use BlemishKind::{Acne, DarkSpot};
+
+    for context in [
+        None,
+        Some("elderly"),
+        Some("newborn"),
+        Some("mens"),
+        Some("corporate"),
+        Some("male"),
+    ] {
+        for level in 0..=3 {
+            let expected = match (level, context) {
+                (0, _) | (_, Some("newborn")) => None,
+                (1, _) => Some((vec![Acne], None)),
+                (_, Some("elderly")) => Some((vec![Acne, DarkSpot], Some(20))),
+                (2, Some("mens" | "corporate" | "male")) => Some((vec![Acne], Some(30))),
+                (3, Some("mens" | "corporate" | "male")) => Some((vec![Acne], Some(50))),
+                (2, _) => Some((vec![Acne, DarkSpot], Some(30))),
+                _ => Some((vec![Acne, DarkSpot], Some(50))),
+            };
+            assert_eq!(
+                level_defaults(level, context).map(|d| (d.kinds, d.dark_circle)),
+                expected,
+                "level {level}, profile {context:?}",
+            );
+        }
+    }
+}
+
+// TC-GOLD-BLM-002
+fn check_heal_midpoint(
+    node: &BlemishNode,
+    input: BlemishInput<'_>,
+    params: &BlemishLayerParams,
+    region: Roi,
+    before: &[[f32; 3]],
+    full: &[[f32; 3]],
+    mt: &Mt0,
+) {
+    let half = BlemishLayerParams {
+        amount: 50,
+        ..params.clone()
+    };
+    let prepared = node
+        .prepare(input, &half, 100, true, &CpuHealEngine, &Running)
+        .unwrap();
+    let mut pixels = before.to_vec();
+    prepared.apply(region, &mut pixels).unwrap();
+    let max_de = before
+        .iter()
+        .zip(full)
+        .zip(pixels)
+        .map(|((a, b), got)| {
+            let expected = std::array::from_fn(|c| f32::midpoint(a[c], b[c]));
+            delta_e_2000(mt.lab(expected, 1.0), mt.lab(got, 1.0))
+        })
+        .fold(0.0, f64::max);
+    println!("TC-GOLD-BLM-002: amount 50 vs linear midpoint, max ΔE00 {max_de:.6}");
+    assert!(max_de <= 0.5, "amount 50 vs midpoint: ΔE00 {max_de:.6}");
+}
+
+// TC-GOLD-SKIN-041
+#[test]
+#[allow(clippy::too_many_lines)]
+#[allow(clippy::many_single_char_names)]
+fn dark_circles_lift_towards_each_cheek_and_keep_texture() {
+    const W: u32 = 320;
+    const H: u32 = 224;
+    const FACE_W: f32 = 300.0;
+    let work = OklabWork::new().unwrap();
+    let mt = Mt0::new().unwrap();
+    let cheeks = [[0.68_f32, 0.044, 0.049], [0.64, 0.041, 0.046]];
+    let patches = [
+        [[51.0, 145.0], [103.0, 145.0], [77.0, 190.0]],
+        [[217.0, 145.0], [269.0, 145.0], [243.0, 190.0]],
+    ];
+    let mut masks = Vec::new();
+    let mut lab = Vec::new();
+    for i in 0..W * H {
+        let [x, y] = [(i % W) as f32 + 0.5, (i / W) as f32 + 0.5];
+        let side = usize::from(x >= W as f32 * 0.5);
+        let eye_x = [77.0, 243.0][side];
+        let r = ((x - eye_x) / 41.0).hypot((y - 64.0) / 24.0);
+        let shadow = 1.0 - literaw_ai::parsing::smoothstep(0.6, 1.5, r);
+        // Soft highlight, as in TC-UNIT-SKIN-041: a steeper one passes L_ref by 0.012 after re-blur.
+        let bright = 0.14 * (1.0 - literaw_ai::parsing::smoothstep(0.0, 1.2, r));
+        let texture = 0.011 * (x * 1.9).sin() * (y * 2.3).cos();
+        let [l, a, b] = cheeks[side];
+        lab.push([
+            l - 0.11 * shadow + if side == 0 { bright } else { 0.0 } + texture,
+            a * (1.0 - 0.30 * shadow),
+            b * (1.0 - 0.30 * shadow),
+        ]);
+        let mut alpha = [0.0; 2];
+        alpha[side] = 1.0 - literaw_ai::parsing::smoothstep(0.6, 1.25, r);
+        masks.push(alpha);
+    }
+    let rgb: Vec<_> = lab
+        .iter()
+        .map(|p| work.to_work(p.map(f64::from)).map(|v| v as f32))
+        .collect();
+    let support = vec![1.0; lab.len()];
+    let low = low_band(&lab, &support, W, H, FACE_W);
+    let refs = cheek_references(
+        &lab,
+        &low,
+        &support,
+        [W, H],
+        patches.each_ref().map(|p| &p[..]),
+    )
+    .unwrap();
+    let under_eye_mean = |pixels: &[[f32; 3]]| {
+        let (sum, count) = pixels.iter().zip(&masks).filter(|(_, a)| a[1] >= 1.0).fold(
+            ([0.0; 3], 0_u32),
+            |(sum, n), (&pixel, _)| {
+                let lab = mt.lab(pixel, 1.0);
+                (std::array::from_fn(|c| sum[c] + lab[c]), n + 1)
+            },
+        );
+        sum.map(|v| v / f64::from(count))
+    };
+    let cheek = mt.lab(
+        work.to_work(cheeks[1].map(f64::from)).map(|v| v as f32),
+        1.0,
+    );
+    let gap = delta_e_2000(under_eye_mean(&rgb), cheek);
+    let energy = |light: &[f32]| {
+        let b0 = fine_gaussian(light, &support, W, H, 0.006 * FACE_W);
+        light
+            .iter()
+            .zip(b0)
+            .zip(&masks)
+            .map(|((&l, b), a)| (l - b).abs() * (a[0] + a[1]))
+            .sum::<f32>()
+    };
+    let initial_energy = energy(&lab.iter().map(|p| p[0]).collect::<Vec<_>>());
+    for (amount, minimum_reduction) in [(0, 0.0), (50, 0.25), (100, 0.40)] {
+        let mut pixels = rgb.clone();
+        apply_dark_circle(&work, &mut pixels, &low, &masks, refs, amount, 1.0);
+        let mean = under_eye_mean(&pixels);
+        if amount == 0 {
+            assert!(
+                pixels
+                    .iter()
+                    .zip(&rgb)
+                    .all(|(a, b)| a.map(f32::to_bits) == b.map(f32::to_bits))
+            );
+            continue;
+        }
+        let reduction = 1.0 - delta_e_2000(mean, cheek) / gap;
+        let chroma = mean[1].hypot(mean[2]) / cheek[1].hypot(cheek[2]);
+        let after: Vec<_> = pixels
+            .iter()
+            .map(|p| work.from_work(p.map(f64::from)).map(|v| v as f32))
+            .collect();
+        let after_low = low_band(&after, &support, W, H, FACE_W);
+        let texture_ratio =
+            energy(&after.iter().map(|p| p[0]).collect::<Vec<_>>()) / initial_energy;
+        let mut bright_pixels = 0;
+        let mut over = f32::MIN;
+        for (i, alpha) in masks.iter().enumerate().filter(|(_, a)| a[0] + a[1] > 0.0) {
+            let reference = refs[usize::from(alpha[1] > alpha[0])][0];
+            let lift = after[i][0] - lab[i][0];
+            if low[i][0] >= reference {
+                bright_pixels += 1;
+                assert!(lift.abs() <= 1e-5, "lift of bright pixel: {lift}");
+            } else {
+                over = over.max(after_low[i][0] - reference);
+            }
+            assert!((-1e-5..=0.10 + 1e-5).contains(&lift));
+        }
+        println!(
+            "TC-GOLD-SKIN-041: amount {amount}, ΔE00 reduction {:.2}%, C* ratio {chroma:.4}, P ratio {texture_ratio:.4}",
+            reduction * 100.0
+        );
+        println!("max after B1 - L_ref {over:.5}");
+        assert!(over <= 0.01);
+        assert!(bright_pixels > 0);
+        assert!(reduction >= minimum_reduction);
+        assert!(amount < 100 || chroma >= 0.8);
+        assert!((texture_ratio - 1.0).abs() <= 0.03);
     }
 }
 

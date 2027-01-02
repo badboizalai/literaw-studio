@@ -17,7 +17,7 @@ status: Active
 - **Routing:** model=sonnet · effort=medium · agent=implementer-rust
 - **Test trước:** Kịch bản kiểm thử spike tối thiểu (đặt pubkey/endpoint/header runtime, truyền `/P /UPDATE`, tách `download`/`install` trên mock cục bộ) ghi trước vào `verification.md` §6
 - **DoD:** Kết quả + phiên bản plugin ghi `verification.md` §6.
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #795)
 
 ## T-D03-02 — Mock update server `tools/update-mock` + kịch bản
 - **Refs:** REQ-D03-24, AC-D03-15, `contracts/mock-server-scenarios.md`

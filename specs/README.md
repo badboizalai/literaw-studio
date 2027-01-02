@@ -95,15 +95,15 @@
 | ID | Tên | Phụ thuộc | Sprint | Agent | Exec-spec | Trạng thái | Thư mục |
 |---|---|---|---|---|---|---|---|
 | SPEC-D01 | NSIS installer vi/en, file association, WebView2, portable zip | all | S8–S9 | S | Installer test matrix | Draft | [SPEC-D01-nsis-installer-portable](features/SPEC-D01-nsis-installer-portable/spec.md) |
-| SPEC-D02 | Code signing (Azure Trusted Signing/EV) trong CI | D01 | S9 | S | Signature verify job | Draft | [SPEC-D02-code-signing](features/SPEC-D02-code-signing/spec.md) |
+| SPEC-D02 | Code signing (Azure Trusted Signing/EV) trong CI | D01 | S9 | S | Signature verify job | Approved | [SPEC-D02-code-signing](features/SPEC-D02-code-signing/spec.md) |
 | SPEC-D03 | Auto-update (Tauri updater, minisign, channels, rollback) | D01 | S9 | S | Mock server integration | Draft | [SPEC-D03-auto-update](features/SPEC-D03-auto-update/spec.md) |
-| SPEC-D04 | License offline ed25519 + trial + activation API (Worker) | D01 | S8–S9 | O/S | Crypto unit tests | Draft | [SPEC-D04-license-trial-activation](features/SPEC-D04-license-trial-activation/spec.md) |
-| SPEC-D05 | Terraform infra (R2, CDN, Worker, Sentry) | D03,D04 | S8 | S | `terraform validate/plan` CI | Draft | [SPEC-D05-terraform-infra](features/SPEC-D05-terraform-infra/spec.md) |
+| SPEC-D04 | License offline ed25519 + trial + activation API (Worker) | D01 | S8–S9 | O/S | Crypto unit tests | Approved | [SPEC-D04-license-trial-activation](features/SPEC-D04-license-trial-activation/spec.md) |
+| SPEC-D05 | Terraform infra (R2, CDN, Worker, Sentry) | D03,D04 | S8 | S | `terraform validate/plan` CI | Approved | [SPEC-D05-terraform-infra](features/SPEC-D05-terraform-infra/spec.md) |
 | SPEC-D06 | Telemetry opt-in + privacy | F06 | S9 | S | Unit: no PII payload | Draft | [SPEC-D06-telemetry-privacy](features/SPEC-D06-telemetry-privacy/spec.md) |
 | SPEC-D07 | Third-party notices + SBOM (CycloneDX) | all | S10 | H | SBOM job | Draft | [SPEC-D07-notices-sbom](features/SPEC-D07-notices-sbom/spec.md) |
 
 ## Tổng hợp
-- Tổng: **55 spec**. Approved: 14 (F00–F06, P01–P05, P13, U02 — 2026-12-17) · Draft: 40 · Chưa viết: 1 (P14).
+- Tổng theo bảng: **55 spec**. Approved: 26 · Draft: 28 · Chưa viết: 1.
 - Spec chưa thuộc 1.0 (SPEC-R07, SPEC-L05) giữ Draft (spec map).
 - Spike F01–F03: time-box 3 ngày, spike nằm trong `spikes/<name>/` trên `main` (crate `publish = false`, không phải dependency của app — CHG-014); đầu ra là ADR đề xuất: ADR-011 (đề xuất) LibRaw build route, ADR-012 (accepted 2026-12-19, CHG-0024) Preview sink, ADR-013 (đề xuất) AI inference backend (cập nhật ADR-006).
 
@@ -135,6 +135,9 @@ Thư mục `changes/`. Trạng thái theo template `_templates/change-proposal.m
 | [CHG-0065](changes/CHG-0065-approve-u08-batch-queue/proposal.md) | SPEC-U08 | Duyệt SPEC-U08 v0.3 (đóng Q-U08-01…10, hoãn nhóm theo người v1.x) | DEC-177 | Approved |
 | [CHG-0066](changes/CHG-0066-approve-u06-guide-viewer/proposal.md) | SPEC-U06 | Duyệt SPEC-U06 v0.2 (đóng Q-U06-01…07, đồng bộ build/F1/ngăn kéo) | DEC-178 | Approved |
 | [CHG-0067](changes/CHG-0067-approve-u07-onboarding/proposal.md) | SPEC-U07 | Duyệt SPEC-U07 v0.2 (đóng Q-U07-01…08, 4 bước wizard, 5 command U07) | DEC-179 | Approved |
+| [CHG-0113](changes/CHG-0113-d02-signing-decisions/proposal.md) | SPEC-D02 | Duyệt chính sách ký cho mọi kênh phát hành | DEC-131, DEC-180 | Approved |
+| [CHG-0114](changes/CHG-0114-d04-license-decisions/proposal.md) | SPEC-D04 | Duyệt chính sách license và bố cục LRQ1 | DEC-135…DEC-141, DEC-181 | Approved |
+| [CHG-0115](changes/CHG-0115-d05-approve-terraform-infra/proposal.md) | SPEC-D05 | Duyệt thiết kế Terraform và cổng triển khai | DEC-141…DEC-143, DEC-182 | Approved |
 
 ## Thứ tự viết đề xuất tiếp theo (theo master plan §3)
 1. Sprint 0: duyệt F00–F06 (Gate S1/S2); chạy spike F01–F03 (D3–D5).
