@@ -7,6 +7,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard, OnceLock, PoisonError};
 use std::time::Duration;
 
+use literaw_color::dcp::DcpTables;
 use wgpu::util::DeviceExt;
 
 use crate::adapters::{Api, WARP_ID};
@@ -56,6 +57,8 @@ const MAX_FAILURES: u32 = 3;
 pub struct DevelopWorking {
     /// `ColorBaseParamsGpu`: N05, N06 and N07 in one pass.
     pub color: Uniform<14>,
+    /// Packed DCP / LrProfile tables for N06.
+    pub dcp: Option<Arc<DcpTables>>,
     pub tone: Option<ToneStage>,
     /// N09 LUT.
     pub curve: Option<Box<[f32; CURVE_LUT_LEN]>>,
@@ -83,6 +86,8 @@ pub struct ExportGrids {
 pub struct DevelopFrame {
     /// `ColorBaseParamsGpu`: N05, N06 and N07 in one pass.
     pub color: Uniform<14>,
+    /// Packed DCP / `.lrprofile.json` HSM and LookTable when active (`intensity > 0`).
+    pub dcp: Option<Arc<DcpTables>>,
     pub tone: Option<ToneStage>,
     /// N09 LUT.
     pub curve: Option<Box<[f32; CURVE_LUT_LEN]>>,
@@ -145,6 +150,8 @@ pub struct Rendered {
     pub out_of_bounds: bool,
     /// NaN/Inf components replaced at N16.
     pub effects_non_finite: u32,
+    /// Pixels whose Orton decode was clamped in N16.
+    pub effects_orton_clamped: u32,
     pub taps: Option<Taps>,
 }
 
@@ -194,7 +201,7 @@ pub struct DevelopGpu {
     presence: OnceLock<PresenceGpu>,
     sharpen: OnceLock<Sharpen>,
     mega: MegaPass,
-    effects: OnceLock<EffectsGpu>,
+    effects: Option<EffectsGpu>,
     warp: Warp,
     output: Output,
     heal: OnceLock<HealGpu>,
@@ -236,7 +243,7 @@ impl DevelopGpu {
             presence: OnceLock::new(),
             sharpen: OnceLock::new(),
             mega: MegaPass::new(&device, &queue, wgpu::TextureFormat::Rgba16Float),
-            effects: OnceLock::new(),
+            effects: None,
             warp: Warp::new(&device),
             output: Output::new(&device, &queue),
             heal: OnceLock::new(),
@@ -330,7 +337,13 @@ impl DevelopGpu {
                     });
                     let base = self
                         .color
-                        .encode(&device, &mut enc, &src, &working.color, None)
+                        .encode(
+                            &device,
+                            &mut enc,
+                            &src,
+                            &working.color,
+                            working.dcp.as_deref(),
+                        )
                         .map_err(failed)?;
                     builder.splat_chunk(bilateral, &device, &mut enc, &base, chunk);
                     let sub = queue.submit([enc.finish()]);
@@ -383,7 +396,13 @@ impl DevelopGpu {
                             });
                         let mut x = self
                             .color
-                            .encode(&device, &mut enc, &src, &working.color, None)
+                            .encode(
+                                &device,
+                                &mut enc,
+                                &src,
+                                &working.color,
+                                working.dcp.as_deref(),
+                            )
                             .map_err(failed)?;
                         if let Some(tone_stage) = &working.tone {
                             let mut params = tone_stage.params;
@@ -448,6 +467,7 @@ impl DevelopGpu {
         grids: &ExportGrids,
     ) -> Result<wgpu::Texture, DevelopError> {
         let device = self.device.clone();
+        let queue = self.queue.clone();
         let lost = Arc::clone(&self.lost);
         Self::checked(&device, &lost, || {
             let limits = device.limits();
@@ -457,7 +477,7 @@ impl DevelopGpu {
             }
             let base = self
                 .color
-                .encode(&device, enc, src, &working.color, None)
+                .encode(&device, enc, src, &working.color, working.dcp.as_deref())
                 .map_err(failed)?;
             let mut x = base;
             if let Some(stage) = &working.tone {
@@ -505,10 +525,15 @@ impl DevelopGpu {
                     .encode(&device, enc, &x, curve, working.hsl.as_ref(), look.as_ref());
             }
             if let Some(stage) = &working.effects {
+                let mut stage = stage.clone();
+                #[allow(clippy::cast_precision_loss)] // Source coordinates fit the f32 uniform.
+                for (axis, origin) in roi_origin.into_iter().enumerate() {
+                    stage.uniform.uv_origin[axis] += origin as f32 * stage.uniform.uv_scale[axis];
+                }
                 let (tex, _) = self
                     .effects
-                    .get_or_init(|| EffectsGpu::new(&device))
-                    .encode(&device, enc, &x, stage);
+                    .get_or_insert_with(|| EffectsGpu::new(&device))
+                    .encode(&device, &queue, enc, &x, &stage);
                 x = tex;
             }
             Ok(x)
@@ -542,7 +567,12 @@ impl DevelopGpu {
     ) -> Result<Rendered, DevelopError> {
         let device = self.device.clone();
         let lost = Arc::clone(&self.lost);
-        Self::checked(&device, &lost, || self.run(src, frame, taps, patches))
+        let result = Self::checked(&device, &lost, || self.run(src, frame, taps, patches));
+        if result.is_err() {
+            // A failed frame may have dropped the encoder before submitting its new fields.
+            self.effects = None;
+        }
+        result
     }
 
     /// Computes a linear N04R patch before the Develop preview colour stages.
@@ -946,7 +976,7 @@ impl DevelopGpu {
         }
         let row = (out_w * 4).next_multiple_of(wgpu::COPY_BYTES_PER_ROW_ALIGNMENT);
         let image = u64::from(row) * u64::from(out_h);
-        // Layout of the readback: image, out-of-bounds flag and N16 count, taps.
+        // Layout of the readback: image, out-of-bounds flag, N16 counters, taps.
         let taps_at = image + 16;
         let size = taps_at + if taps { 2 * px * 16 } else { 0 };
         if size > limits.max_buffer_size {
@@ -962,8 +992,8 @@ impl DevelopGpu {
         let [base, tone, working] = self.encode_working(&mut enc, &source, frame)?;
         let effects = frame.effects.as_ref().map(|stage| {
             self.effects
-                .get_or_init(|| EffectsGpu::new(&device))
-                .encode(&device, &mut enc, &working, stage)
+                .get_or_insert_with(|| EffectsGpu::new(&device))
+                .encode(&device, &self.queue, &mut enc, &working, stage)
         });
         let pre_warp = effects.as_ref().map_or(&working, |(texture, _)| texture);
         let warped = self
@@ -1003,8 +1033,8 @@ impl DevelopGpu {
             out.size(),
         );
         enc.copy_buffer_to_buffer(&warped.out_of_bounds, 0, &readback, image, 4);
-        if let Some((_, non_finite)) = effects {
-            enc.copy_buffer_to_buffer(&non_finite, 0, &readback, image + 4, 4);
+        if let Some((_, counters)) = effects {
+            enc.copy_buffer_to_buffer(&counters, 0, &readback, image + 4, 8);
         }
         if taps {
             for (texture, at) in [(&base, taps_at), (&tone, taps_at + px * 16)] {
@@ -1032,6 +1062,7 @@ impl DevelopGpu {
             rgba8,
             out_of_bounds: flag[..4] != [0; 4],
             effects_non_finite: bytemuck::pod_read_unaligned(&flag[4..8]),
+            effects_orton_clamped: bytemuck::pod_read_unaligned(&flag[8..12]),
             taps: taps.then(|| {
                 let (base, tone) = planes.split_at(planes.len() / 2);
                 Taps {
@@ -1100,7 +1131,7 @@ impl DevelopGpu {
         let device = self.device.clone();
         let base = self
             .color
-            .encode(&device, enc, source, &frame.color, None)
+            .encode(&device, enc, source, &frame.color, frame.dcp.as_deref())
             .map_err(failed)?;
 
         let mut tone = base.clone();

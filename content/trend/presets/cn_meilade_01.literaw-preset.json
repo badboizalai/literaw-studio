@@ -1,0 +1,118 @@
+{
+  "$schema": "https://literaw.app/schema/preset/1.json",
+  "schema_version": 1,
+  "id": "cn_meilade_01",
+  "version": "1.0.0",
+  "name": {
+    "vi": "Caramel ấm",
+    "en": "Warm caramel"
+  },
+  "description": {
+    "vi": "Tông nâu caramel ấm áp, giảm xanh nền cho món ăn và thời trang.",
+    "en": "Warm caramel brown tone with muted greens for food and fashion."
+  },
+  "category": "food",
+  "tags": [
+    "warm"
+  ],
+  "context": [
+    "food",
+    "fashion"
+  ],
+  "avoid_context": [
+    "travel"
+  ],
+  "provenance": {
+    "source": "research",
+    "urls": [
+      "https://www.chinadaily.com.cn/a/202507/05/WS686887e0a31000e9a573a4c1.html"
+    ],
+    "collected": "2026-12-16",
+    "derived_from": "cn-meilade-01",
+    "verified_from_source": false,
+    "unsourced_fields": [],
+    "dropped_fields": [],
+    "confidence": "medium",
+    "curator": "trend_curator",
+    "experimental": true
+  },
+  "amount_default": 80,
+  "groups": [
+    "tone",
+    "color",
+    "effects",
+    "wb"
+  ],
+  "params_schema_version": 2,
+  "params": {
+    "curve": {
+      "rgb": [
+        [
+          0.0,
+          0.0314
+        ],
+        [
+          0.251,
+          0.2353
+        ],
+        [
+          0.7529,
+          0.7843
+        ],
+        [
+          1.0,
+          0.9804
+        ]
+      ]
+    },
+    "effects": {
+      "grain": {
+        "amount": 10
+      }
+    },
+    "exposure": {
+      "ev": 0.0
+    },
+    "grading": {
+      "balance": 0,
+      "highlights": {
+        "h": 45,
+        "s": 12
+      },
+      "shadows": {
+        "h": 20,
+        "s": 12
+      }
+    },
+    "hsl": {
+      "blue": {
+        "s": -30
+      },
+      "green": {
+        "s": -30
+      },
+      "orange": {
+        "h": -3,
+        "s": -5
+      },
+      "yellow": {
+        "h": -10,
+        "s": -10
+      }
+    },
+    "tone": {
+      "blacks": 5,
+      "contrast": 8,
+      "highlights": -20,
+      "shadows": 15,
+      "whites": 0
+    },
+    "wb": {
+      "relative": {
+        "temp_mired_delta": -30.0,
+        "tint_delta": 5
+      }
+    }
+  },
+  "skin_protect": 70
+}

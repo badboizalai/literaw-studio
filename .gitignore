@@ -13,3 +13,6 @@ tools/ci/deny-fixture/target/
 .claude/settings.local.json
 tools/ci/deny-fixture/Cargo.lock
 ui/public/guide/
+crates/literaw-app/resources/runtime/
+crates/literaw-app/resources/licenses/
+crates/literaw-app/resources/presets/

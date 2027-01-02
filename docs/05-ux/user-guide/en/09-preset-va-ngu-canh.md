@@ -25,6 +25,28 @@ keywords: [preset, xmp, lut, context, amount, partial preset, preset pack]
 2. **Tone**, **Colour**, **Look & LUT**, **Detail**, and **Effects** are selected by default when present in the preset.
 3. **White balance**, **Retouch**, **Optics**, and **Crop aspect** are **off by default** to prevent unintended overwrites; tick them explicitly when needed.
 
+## Beauty warnings {#canh-bao-lam-dep}
+
+Beauty warnings help identify edits that may look unnatural. They do not block work or change settings automatically. Each warning shows its measurement, current threshold, and context. Choose **Why?** to open this section.
+
+| Warning | Meaning and what to try |
+|---|---|
+| G-01 — Skin texture reduced | Smoothing or reliable texture is beyond its limit. Reduce smoothing or restore texture. |
+| G-02 — Skin texture too low | Very little skin texture remains. Reduce smoothing or choose **Restore texture**. This replaces G-01 for the same face. |
+| G-03 — Eyes reshaped too much | Eye enlargement exceeds the context threshold; red severity starts above 12%. Reduce eye size to the shown limit. |
+| G-04 — Face shape changed | Jaw, nose, mouth, or face displacement exceeds a threshold. Reduce reshaping. |
+| G-05 — Skin tone mismatch | The face brightens beyond its threshold or face-to-neck colour difference grows. Reduce skin brightening. |
+| G-06 — Skin tone off axis | Skin tone is over 12° from the skin line. Check white balance; this rule skips intentional colour presets and neon contexts. |
+| G-07 — Corporate photo retouch | Retouch level or liquify may make the photo less true to life. Reduce the edits. |
+| G-08 — Background lines bend | Liquify bends straight lines behind the subject. Reduce distortion or enable **Protect lines**. |
+| G-09 — Consider disclosing edits | Check disclosure rules where the image is used. This is a neutral reminder, not a legal conclusion. |
+| G-10 — Batch retouch sync | A sync changed retouch on at least 10 eligible graduation photos. Review the report and consider reducing sync strength. |
+| G-11 — Film grain in profile photo | Grain exceeds the corporate context threshold. Consider reducing it. |
+| G-12 — Bright eyes or teeth | Eye or tooth brightness, or iris contrast, is beyond its limit. Reduce whitening or brightening. |
+| G-13 — Identity features changed | Identity drift, asymmetry, or identity limits exceed a threshold. Reduce reshaping. |
+
+**Return to natural** applies the current context defaults. **Reduce to limit** changes only parameters related to the warning. The app previews changes and records each action as one history step. **Dismiss** hides the warning for the current session without changing the photo.
+
 ## Choosing the right context {#ngu-canh}
 | Context | Suggested tones | Notes |
 |---|---|---|

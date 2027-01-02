@@ -1,6 +1,7 @@
 //! Skin smoothing (SPEC-R01).
 
 pub mod bands;
+pub mod dark_circle;
 mod defaults;
 pub mod dnb;
 pub mod gauss;

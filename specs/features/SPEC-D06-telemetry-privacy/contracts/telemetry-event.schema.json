@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://literaw.example/schemas/telemetry-batch.v1.json",
   "title": "LiteRAW telemetry batch v1 — danh mục sự kiện ĐÓNG (SPEC-D06, DEC-147)",
-  "description": "Nguồn sự thật là enum Rust (DEC-012); tệp này là artefact sinh bằng schemars, CI kiểm khớp. QUY TẮC: không có chuỗi tự do — mọi string phải có enum, const hoặc pattern hữu hạn (uuid/semver). Thêm sự kiện/thuộc tính = tăng catalog_version + Legal duyệt.",
+  "description": "HOÃN SAU v1 (CHG-0110): thiết kế giữ lại, chưa có mã và chưa kiểm trong CI. Khi mở lại: nguồn sự thật là enum Rust (DEC-012); tệp này là artefact sinh bằng schemars, CI kiểm khớp. QUY TẮC: không có chuỗi tự do — mọi string phải có enum, const hoặc pattern hữu hạn (uuid/semver). Thêm sự kiện/thuộc tính = tăng catalog_version + Legal duyệt.",
   "type": "object",
   "additionalProperties": false,
   "required": ["catalog_version", "telemetry_id", "app_version", "channel", "events"],

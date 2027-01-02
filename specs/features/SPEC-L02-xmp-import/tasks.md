@@ -29,7 +29,7 @@ Ngoài spec: T-L01-01 → 02; T-L01-03, T-L03-01 → 04; T-L01-06, T-F04-06 → 
 - **Test trước:** TC-UNIT-XMP-007 (kiểm manifest nguồn `README.md`, không có tệp `.dcp`/`.lrtemplate` lọt vào `resources/`), dữ liệu đầu vào cho TC-INT-XMP-001 và TC-UNIT-PRESET-014
 - **DoD:**
   - [ ] ≥ 30 tệp tự tạo + 25 tệp độc + `README.md` nguồn; Legal xác nhận nguồn R1
-- **Trạng thái:** Todo
+- **Trạng thái:** Partial (PR #750) — có 25 tệp từ chối; còn ≥ 30 preset R1 (QA/Imaging) và Legal xác nhận
 
 ## T-L02-02 — `xmp_map.toml` v1 + validator CI (target tồn tại, lớp preset, nguồn)
 - **Refs:** REQ-L02-03, REQ-L02-18, AC-L02-02, AC-L02-09, contracts/xmp-map.md, contracts/xmp_types.rs
@@ -39,8 +39,8 @@ Ngoài spec: T-L01-01 → 02; T-L01-03, T-L03-01 → 04; T-L01-06, T-F04-06 → 
 - **Routing:** model=haiku · effort=medium · agent=test-writer
 - **Test trước:** TC-UNIT-XMP-002, TC-UNIT-XMP-007
 - **DoD:**
-  - [ ] Test xanh; `cargo deny check`, `tools/check-crate-graph.sh`, fmt, clippy
-- **Trạng thái:** Todo
+  - [x] Test xanh; `cargo deny check`, `tools/check-crate-graph.sh`, fmt, clippy
+- **Trạng thái:** Done (PR #759)
 
 ## T-L02-03 — Parser XMP an toàn (`quick-xml`, namespace theo URI, giới hạn) + fuzz `xmp_parse`
 - **Refs:** REQ-L02-01, REQ-L02-02, REQ-L02-21, AC-L02-01

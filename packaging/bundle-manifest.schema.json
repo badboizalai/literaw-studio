@@ -15,12 +15,21 @@
         "required": ["path", "kind", "source", "sign", "variants"],
         "additionalProperties": false,
         "if": { "properties": { "kind": { "const": "dll-dynamic" } } },
-        "then": { "required": ["sha256_pin"] },
+        "then": {
+          "required": ["sha256_pin"],
+          "properties": {
+            "sha256_pin": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{64}$",
+              "not": { "const": "0000000000000000000000000000000000000000000000000000000000000000" }
+            }
+          }
+        },
         "properties": {
           "path": { "type": "string", "pattern": "^[A-Za-z0-9_./*-]+$", "description": "Path relative to $INSTDIR / portable root; '*' allowed only as last segment for data dirs" },
           "kind": { "enum": ["exe", "dll-import", "dll-dynamic", "data-dir", "data-file", "license", "flag"] },
           "source": { "type": "string", "description": "Where stage-runtime.ps1 takes it from (env var or build output)" },
-          "sha256_pin": { "type": ["string", "null"], "pattern": "^[0-9a-f]{64}$", "description": "Null marks an unset design pin; stage/check-bundle reject null, all zeroes or mismatch in a release build." },
+          "sha256_pin": { "type": ["string", "null"], "pattern": "^[0-9a-f]{64}$", "description": "Required non-null, non-zero 64-hex SHA-256 pin for dll-dynamic entries; stage/check-bundle reject missing, zero, or mismatched pins." },
           "sign": { "enum": ["ours", "vendor-signed", "none"], "description": "Consumed by SPEC-D02 (DEC-131)" },
           "variants": {
             "type": "array",

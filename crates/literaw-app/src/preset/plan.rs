@@ -175,10 +175,9 @@ fn invalid() -> IpcError {
 }
 
 fn lut_available(id: &str) -> bool {
-    let Some(dir) = std::env::var_os("APPDATA") else {
+    let Ok(dir) = crate::ipc::commands::lut_dir() else {
         return false;
     };
-    let dir = std::path::PathBuf::from(dir).join("LiteRAW/luts");
     // The preset parser has validated the id. Avoid opening (and cleaning) the LUT
     // directory on every slider move when the requested asset does not exist.
     dir.join(format!("{id}.lutbin")).is_file()

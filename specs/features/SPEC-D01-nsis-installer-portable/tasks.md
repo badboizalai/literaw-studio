@@ -27,7 +27,7 @@ status: Active
 - **Routing:** model=sonnet · effort=medium · agent=implementer-rust
 - **Test trước:** TC-INT-PKG-002 (fixture thiếu `jpeg62.dll` và pin của ORT thiếu/sai → fail)
 - **DoD:** DoD chung + các test ở mục "Test trước" xanh.
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #740)
 
 ## T-D01-03 — Sinh chuỗi NSIS từ locale (`common.installer.*`)
 - **Refs:** REQ-D01-03, AC-D01-03
@@ -47,7 +47,7 @@ status: Active
 - **Routing:** model=sonnet · effort=medium · agent=implementer-rust
 - **Test trước:** TC-UNIT-PKG-003 (resolver và khởi động bằng thư mục chạy thử chưa đóng gói)
 - **DoD:** DoD chung + các test ở mục "Test trước" xanh.
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #753)
 
 ## T-D01-05 — Cấu hình bundle NSIS release + offline override
 - **Refs:** REQ-D01-01, REQ-D01-02, REQ-D01-07, REQ-D01-09, REQ-D01-20, `contracts/tauri.bundle.conf.json`

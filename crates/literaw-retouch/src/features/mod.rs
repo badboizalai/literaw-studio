@@ -5,6 +5,7 @@ mod defaults;
 pub mod eye;
 pub mod gamut;
 pub mod lip;
+pub mod metrics;
 mod params;
 pub mod stats;
 pub mod teeth;

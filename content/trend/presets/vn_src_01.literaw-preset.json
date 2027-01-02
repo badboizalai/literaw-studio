@@ -1,0 +1,59 @@
+{
+  "$schema": "https://literaw.app/schema/preset/1.json",
+  "schema_version": 1,
+  "id": "vn_src_01",
+  "version": "1.0.0",
+  "name": {
+    "vi": "Cam hoài niệm",
+    "en": "Nostalgic orange"
+  },
+  "description": {
+    "vi": "Tông cam ấm hoài niệm, tăng độ rực màu cho cảnh du lịch.",
+    "en": "Warm nostalgic orange tone with lifted vibrance for travel."
+  },
+  "category": "travel",
+  "tags": [
+    "warm"
+  ],
+  "context": [
+    "travel"
+  ],
+  "provenance": {
+    "source": "research",
+    "urls": [
+      "https://hoanghamobile.com/tin-tuc/chinh-anh-lightroom/"
+    ],
+    "collected": "2026-12-16",
+    "derived_from": "vn-src-01",
+    "verified_from_source": true,
+    "unsourced_fields": [],
+    "dropped_fields": [],
+    "confidence": "medium",
+    "curator": "trend_curator",
+    "experimental": true
+  },
+  "amount_default": 80,
+  "groups": [
+    "tone",
+    "color",
+    "wb"
+  ],
+  "params_schema_version": 2,
+  "params": {
+    "exposure": {
+      "ev": 0.2
+    },
+    "saturation": 15,
+    "tone": {
+      "contrast": -10
+    },
+    "vibrance": 20,
+    "wb": {
+      "relative": {
+        "temp_mired_delta": -36.0,
+        "tint_delta": 0
+      }
+    }
+  },
+  "skin_protect": 60
+}

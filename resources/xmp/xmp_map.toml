@@ -1,0 +1,1307 @@
+# xmp_map.toml v1 — Bảng ánh xạ `crs:*` → tham số LiteRAW (SPEC-L02, CHG-0107).
+# Bản đọc cho người: specs/features/SPEC-L02-xmp-import/contracts/xmp-map.md
+# Nguồn clean-room: specs/features/SPEC-L02-xmp-import/contracts/clean-room-sources.md
+#
+# kind: exact | approx | unsupported | metadata
+# transform: id | const | scale | affine | piecewise_linear | points255 | div100 | enum | bool
+# source: S1 | S2 | S3 | R1 | R2
+
+version = 1
+namespace = "http://ns.adobe.com/camera-raw-settings/1.0/"
+
+# COMMON_SET (68 trường phổ biến — mẫu số coverage, contracts/xmp-map.md §7)
+common_set = [
+  "Exposure2012",
+  "Contrast2012",
+  "Highlights2012",
+  "Shadows2012",
+  "Whites2012",
+  "Blacks2012",
+  "Texture",
+  "Clarity2012",
+  "Dehaze",
+  "Vibrance",
+  "Saturation",
+  "WhiteBalance",
+  "Temperature",
+  "Tint",
+  "ToneCurvePV2012",
+  "ToneCurvePV2012Red",
+  "ToneCurvePV2012Green",
+  "ToneCurvePV2012Blue",
+  "ParametricShadows",
+  "ParametricDarks",
+  "ParametricLights",
+  "ParametricHighlights",
+  "HueAdjustmentRed",
+  "HueAdjustmentOrange",
+  "HueAdjustmentYellow",
+  "HueAdjustmentGreen",
+  "HueAdjustmentAqua",
+  "HueAdjustmentBlue",
+  "HueAdjustmentPurple",
+  "HueAdjustmentMagenta",
+  "SaturationAdjustmentRed",
+  "SaturationAdjustmentOrange",
+  "SaturationAdjustmentYellow",
+  "SaturationAdjustmentGreen",
+  "SaturationAdjustmentAqua",
+  "SaturationAdjustmentBlue",
+  "SaturationAdjustmentPurple",
+  "SaturationAdjustmentMagenta",
+  "LuminanceAdjustmentRed",
+  "LuminanceAdjustmentOrange",
+  "LuminanceAdjustmentYellow",
+  "LuminanceAdjustmentGreen",
+  "LuminanceAdjustmentAqua",
+  "LuminanceAdjustmentBlue",
+  "LuminanceAdjustmentPurple",
+  "LuminanceAdjustmentMagenta",
+  "ColorGradeShadowHue",
+  "ColorGradeShadowSat",
+  "ColorGradeShadowLum",
+  "ColorGradeMidtoneHue",
+  "ColorGradeMidtoneSat",
+  "ColorGradeMidtoneLum",
+  "ColorGradeHighlightHue",
+  "ColorGradeHighlightSat",
+  "ColorGradeHighlightLum",
+  "ColorGradeBlending",
+  "SplitToningBalance",
+  "Sharpness",
+  "LuminanceSmoothing",
+  "ColorNoiseReduction",
+  "PostCropVignetteAmount",
+  "PostCropVignetteMidpoint",
+  "PostCropVignetteFeather",
+  "GrainAmount",
+  "GrainSize",
+  "GrainFrequency",
+  "ConvertToGrayscale",
+  "CameraProfile",
+]
+
+# ───────────────────────── §1. Metadata ─────────────────────────
+
+[[entry]]
+crs = "Name"
+kind = "metadata"
+target = "@name"
+source = ["S1", "R1"]
+
+[[entry]]
+crs = "Group"
+kind = "metadata"
+target = "@group"
+source = ["R1"]
+
+[[entry]]
+crs = "Copyright"
+kind = "metadata"
+target = "@copyright"
+source = ["R1"]
+
+[[entry]]
+crs = "ContactInfo"
+kind = "metadata"
+target = "@copyright"
+source = ["R1"]
+
+[[entry]]
+crs = "UUID"
+kind = "metadata"
+target = "@uuid"
+source = ["R1"]
+
+[[entry]]
+crs = "Version"
+kind = "metadata"
+target = "@version"
+source = ["R1"]
+
+[[entry]]
+crs = "ProcessVersion"
+kind = "metadata"
+target = "@process_version"
+source = ["R1"]
+
+[[entry]]
+crs = "Description"
+kind = "metadata"
+target = "@description"
+source = ["R1"]
+
+[[entry]]
+crs = "PresetType"
+kind = "metadata"
+source = ["R1"]
+
+[[entry]]
+crs = "Cluster"
+kind = "metadata"
+source = ["R1"]
+
+[[entry]]
+crs = "SupportsAmount"
+kind = "metadata"
+source = ["R1"]
+
+[[entry]]
+crs = "SupportsColor"
+kind = "metadata"
+source = ["R1"]
+
+[[entry]]
+crs = "SupportsMonochrome"
+kind = "metadata"
+source = ["R1"]
+
+[[entry]]
+crs = "SupportsHighDynamicRange"
+kind = "metadata"
+source = ["R1"]
+
+[[entry]]
+crs = "SupportsNormalDynamicRange"
+kind = "metadata"
+source = ["R1"]
+
+[[entry]]
+crs = "SupportsSceneReferred"
+kind = "metadata"
+source = ["R1"]
+
+[[entry]]
+crs = "SupportsOutputReferred"
+kind = "metadata"
+source = ["R1"]
+
+[[entry]]
+crs = "CameraModelRestriction"
+kind = "metadata"
+source = ["R1"]
+
+[[entry]]
+crs = "HasSettings"
+kind = "metadata"
+source = ["R1"]
+
+[[entry]]
+crs = "ShortName"
+kind = "metadata"
+source = ["R1"]
+
+[[entry]]
+crs = "SortName"
+kind = "metadata"
+source = ["R1"]
+
+# ───────────────────────── §2. Cơ bản & presence ─────────────────────────
+
+[[entry]]
+crs = "Exposure2012"
+kind = "exact"
+target = "exposure.ev"
+transform = { op = "id" }
+invertible = true
+source = ["S3", "R1"]
+
+[[entry]]
+crs = "Contrast2012"
+kind = "approx"
+target = "tone.contrast"
+transform = { op = "id" }
+invertible = true
+note_key = "common.xmp_import.note.approx_tone"
+source = ["S3", "R2"]
+
+[[entry]]
+crs = "Highlights2012"
+kind = "approx"
+target = "tone.highlights"
+transform = { op = "id" }
+invertible = true
+note_key = "common.xmp_import.note.approx_tone"
+source = ["S3", "R2"]
+
+[[entry]]
+crs = "Shadows2012"
+kind = "approx"
+target = "tone.shadows"
+transform = { op = "id" }
+invertible = true
+note_key = "common.xmp_import.note.approx_tone"
+source = ["S3", "R2"]
+
+[[entry]]
+crs = "Whites2012"
+kind = "approx"
+target = "tone.whites"
+transform = { op = "id" }
+invertible = true
+note_key = "common.xmp_import.note.approx_tone"
+source = ["S3", "R2"]
+
+[[entry]]
+crs = "Blacks2012"
+kind = "approx"
+target = "tone.blacks"
+transform = { op = "id" }
+invertible = true
+note_key = "common.xmp_import.note.approx_tone"
+source = ["S3", "R2"]
+
+[[entry]]
+crs = "Texture"
+kind = "approx"
+target = "presence.texture"
+transform = { op = "id" }
+invertible = true
+source = ["S3"]
+
+[[entry]]
+crs = "Clarity2012"
+kind = "approx"
+target = "presence.clarity"
+transform = { op = "id" }
+invertible = true
+source = ["S3"]
+
+[[entry]]
+crs = "Dehaze"
+kind = "approx"
+target = "presence.dehaze"
+transform = { op = "id" }
+invertible = true
+source = ["S3"]
+
+[[entry]]
+crs = "Vibrance"
+kind = "approx"
+target = "vibrance"
+transform = { op = "id" }
+invertible = true
+source = ["S3"]
+
+[[entry]]
+crs = "Saturation"
+kind = "approx"
+target = "saturation"
+transform = { op = "id" }
+invertible = true
+source = ["S3"]
+
+[[entry]]
+crs = "ConvertToGrayscale"
+kind = "approx"
+target = "saturation"
+transform = { op = "const", when = "True", value = -100.0 }
+invertible = false
+note_key = "common.xmp_import.note.grayscale_desat"
+source = ["R1"]
+
+[[entry]]
+crs = "Exposure"
+kind = "unsupported"
+note_key = "common.xmp_import.note.legacy_process"
+source = ["R1"]
+
+[[entry]]
+crs = "Contrast"
+kind = "unsupported"
+note_key = "common.xmp_import.note.legacy_process"
+source = ["R1"]
+
+[[entry]]
+crs = "Brightness"
+kind = "unsupported"
+note_key = "common.xmp_import.note.legacy_process"
+source = ["R1"]
+
+[[entry]]
+crs = "FillLight"
+kind = "unsupported"
+note_key = "common.xmp_import.note.legacy_process"
+source = ["R1"]
+
+[[entry]]
+crs = "HighlightRecovery"
+kind = "unsupported"
+note_key = "common.xmp_import.note.legacy_process"
+source = ["R1"]
+
+[[entry]]
+crs = "Clarity"
+kind = "unsupported"
+note_key = "common.xmp_import.note.legacy_process"
+source = ["R1"]
+
+# ───────────────────────── §3. White balance (nhóm `wb`, opt-in) ─────────────────────────
+
+[[entry]]
+crs = "WhiteBalance"
+kind = "approx"
+target = "wb.mode"
+transform = { op = "enum", map = { Auto = "auto", Custom = "custom" } }
+invertible = true
+group = "wb"
+source = ["R1"]
+
+[[entry]]
+crs = "Temperature"
+kind = "exact"
+target = "wb.temp_k"
+transform = { op = "id" }
+invertible = true
+group = "wb"
+source = ["S3", "R1"]
+
+[[entry]]
+crs = "Tint"
+kind = "approx"
+target = "wb.tint"
+# Đối xứng lẻ qua 0; giá trị khởi tạo đồng nhất [ƯỚC LƯỢNG], hiệu chỉnh bằng REA-02 (Q4 / Q-P05-05)
+transform = { op = "piecewise_linear", points = [[0.0, 0.0], [50.0, 50.0], [100.0, 100.0], [150.0, 150.0]] }
+invertible = true
+group = "wb"
+source = ["S3", "R2"]
+
+[[entry]]
+crs = "IncrementalTemperature"
+kind = "approx"
+target = "wb.relative.temp_mired_delta"
+transform = { op = "scale", k = -3.0 }
+invertible = true
+group = "wb"
+source = ["R2"]
+
+[[entry]]
+crs = "IncrementalTint"
+kind = "approx"
+target = "wb.relative.tint_delta"
+transform = { op = "id" }
+invertible = true
+group = "wb"
+source = ["R2"]
+
+# ───────────────────────── §4. Curve, HSL, grading ─────────────────────────
+
+[[entry]]
+crs = "ToneCurvePV2012"
+kind = "exact"
+target = "curve.rgb"
+transform = { op = "points255" }
+invertible = true
+source = ["S1", "R1"]
+
+[[entry]]
+crs = "ToneCurvePV2012Red"
+kind = "exact"
+target = "curve.r"
+transform = { op = "points255" }
+invertible = true
+source = ["R1"]
+
+[[entry]]
+crs = "ToneCurvePV2012Green"
+kind = "exact"
+target = "curve.g"
+transform = { op = "points255" }
+invertible = true
+source = ["R1"]
+
+[[entry]]
+crs = "ToneCurvePV2012Blue"
+kind = "exact"
+target = "curve.b"
+transform = { op = "points255" }
+invertible = true
+source = ["R1"]
+
+[[entry]]
+crs = "ToneCurveName2012"
+kind = "unsupported"
+note_key = "common.xmp_import.note.named_curve"
+source = ["R1"]
+
+[[entry]]
+crs = "ToneCurve"
+kind = "unsupported"
+note_key = "common.xmp_import.note.legacy_process"
+source = ["R1"]
+
+[[entry]]
+crs = "ToneCurveName"
+kind = "unsupported"
+note_key = "common.xmp_import.note.legacy_process"
+source = ["R1"]
+
+[[entry]]
+crs = "ParametricShadows"
+kind = "approx"
+target = "curve.parametric.shadows"
+transform = { op = "id" }
+invertible = true
+source = ["S3"]
+
+[[entry]]
+crs = "ParametricDarks"
+kind = "approx"
+target = "curve.parametric.darks"
+transform = { op = "id" }
+invertible = true
+source = ["S3"]
+
+[[entry]]
+crs = "ParametricLights"
+kind = "approx"
+target = "curve.parametric.lights"
+transform = { op = "id" }
+invertible = true
+source = ["S3"]
+
+[[entry]]
+crs = "ParametricHighlights"
+kind = "approx"
+target = "curve.parametric.highlights"
+transform = { op = "id" }
+invertible = true
+source = ["S3"]
+
+[[entry]]
+crs = "ParametricShadowSplit"
+kind = "approx"
+target = "curve.parametric.splits"
+transform = { op = "div100" }
+invertible = true
+source = ["S3", "R1"]
+
+[[entry]]
+crs = "ParametricMidtoneSplit"
+kind = "approx"
+target = "curve.parametric.splits"
+transform = { op = "div100" }
+invertible = true
+source = ["S3", "R1"]
+
+[[entry]]
+crs = "ParametricHighlightSplit"
+kind = "approx"
+target = "curve.parametric.splits"
+transform = { op = "div100" }
+invertible = true
+source = ["S3", "R1"]
+
+# HSL — Hue (8 dải)
+
+[[entry]]
+crs = "HueAdjustmentRed"
+kind = "approx"
+target = "hsl.red.h"
+transform = { op = "id" }
+invertible = true
+note_key = "common.xmp_import.note.approx_hsl_center"
+source = ["S3"]
+
+[[entry]]
+crs = "HueAdjustmentOrange"
+kind = "approx"
+target = "hsl.orange.h"
+transform = { op = "id" }
+invertible = true
+note_key = "common.xmp_import.note.approx_hsl_center"
+source = ["S3"]
+
+[[entry]]
+crs = "HueAdjustmentYellow"
+kind = "approx"
+target = "hsl.yellow.h"
+transform = { op = "id" }
+invertible = true
+note_key = "common.xmp_import.note.approx_hsl_center"
+source = ["S3"]
+
+[[entry]]
+crs = "HueAdjustmentGreen"
+kind = "approx"
+target = "hsl.green.h"
+transform = { op = "id" }
+invertible = true
+note_key = "common.xmp_import.note.approx_hsl_center"
+source = ["S3"]
+
+[[entry]]
+crs = "HueAdjustmentAqua"
+kind = "approx"
+target = "hsl.aqua.h"
+transform = { op = "id" }
+invertible = true
+note_key = "common.xmp_import.note.approx_hsl_center"
+source = ["S3"]
+
+[[entry]]
+crs = "HueAdjustmentBlue"
+kind = "approx"
+target = "hsl.blue.h"
+transform = { op = "id" }
+invertible = true
+note_key = "common.xmp_import.note.approx_hsl_center"
+source = ["S3"]
+
+[[entry]]
+crs = "HueAdjustmentPurple"
+kind = "approx"
+target = "hsl.purple.h"
+transform = { op = "id" }
+invertible = true
+note_key = "common.xmp_import.note.approx_hsl_center"
+source = ["S3"]
+
+[[entry]]
+crs = "HueAdjustmentMagenta"
+kind = "approx"
+target = "hsl.magenta.h"
+transform = { op = "id" }
+invertible = true
+note_key = "common.xmp_import.note.approx_hsl_center"
+source = ["S3"]
+
+# HSL — Saturation (8 dải)
+
+[[entry]]
+crs = "SaturationAdjustmentRed"
+kind = "approx"
+target = "hsl.red.s"
+transform = { op = "id" }
+invertible = true
+note_key = "common.xmp_import.note.approx_hsl_center"
+source = ["S3"]
+
+[[entry]]
+crs = "SaturationAdjustmentOrange"
+kind = "approx"
+target = "hsl.orange.s"
+transform = { op = "id" }
+invertible = true
+note_key = "common.xmp_import.note.approx_hsl_center"
+source = ["S3"]
+
+[[entry]]
+crs = "SaturationAdjustmentYellow"
+kind = "approx"
+target = "hsl.yellow.s"
+transform = { op = "id" }
+invertible = true
+note_key = "common.xmp_import.note.approx_hsl_center"
+source = ["S3"]
+
+[[entry]]
+crs = "SaturationAdjustmentGreen"
+kind = "approx"
+target = "hsl.green.s"
+transform = { op = "id" }
+invertible = true
+note_key = "common.xmp_import.note.approx_hsl_center"
+source = ["S3"]
+
+[[entry]]
+crs = "SaturationAdjustmentAqua"
+kind = "approx"
+target = "hsl.aqua.s"
+transform = { op = "id" }
+invertible = true
+note_key = "common.xmp_import.note.approx_hsl_center"
+source = ["S3"]
+
+[[entry]]
+crs = "SaturationAdjustmentBlue"
+kind = "approx"
+target = "hsl.blue.s"
+transform = { op = "id" }
+invertible = true
+note_key = "common.xmp_import.note.approx_hsl_center"
+source = ["S3"]
+
+[[entry]]
+crs = "SaturationAdjustmentPurple"
+kind = "approx"
+target = "hsl.purple.s"
+transform = { op = "id" }
+invertible = true
+note_key = "common.xmp_import.note.approx_hsl_center"
+source = ["S3"]
+
+[[entry]]
+crs = "SaturationAdjustmentMagenta"
+kind = "approx"
+target = "hsl.magenta.s"
+transform = { op = "id" }
+invertible = true
+note_key = "common.xmp_import.note.approx_hsl_center"
+source = ["S3"]
+
+# HSL — Luminance (8 dải)
+
+[[entry]]
+crs = "LuminanceAdjustmentRed"
+kind = "approx"
+target = "hsl.red.l"
+transform = { op = "id" }
+invertible = true
+note_key = "common.xmp_import.note.approx_hsl_center"
+source = ["S3"]
+
+[[entry]]
+crs = "LuminanceAdjustmentOrange"
+kind = "approx"
+target = "hsl.orange.l"
+transform = { op = "id" }
+invertible = true
+note_key = "common.xmp_import.note.approx_hsl_center"
+source = ["S3"]
+
+[[entry]]
+crs = "LuminanceAdjustmentYellow"
+kind = "approx"
+target = "hsl.yellow.l"
+transform = { op = "id" }
+invertible = true
+note_key = "common.xmp_import.note.approx_hsl_center"
+source = ["S3"]
+
+[[entry]]
+crs = "LuminanceAdjustmentGreen"
+kind = "approx"
+target = "hsl.green.l"
+transform = { op = "id" }
+invertible = true
+note_key = "common.xmp_import.note.approx_hsl_center"
+source = ["S3"]
+
+[[entry]]
+crs = "LuminanceAdjustmentAqua"
+kind = "approx"
+target = "hsl.aqua.l"
+transform = { op = "id" }
+invertible = true
+note_key = "common.xmp_import.note.approx_hsl_center"
+source = ["S3"]
+
+[[entry]]
+crs = "LuminanceAdjustmentBlue"
+kind = "approx"
+target = "hsl.blue.l"
+transform = { op = "id" }
+invertible = true
+note_key = "common.xmp_import.note.approx_hsl_center"
+source = ["S3"]
+
+[[entry]]
+crs = "LuminanceAdjustmentPurple"
+kind = "approx"
+target = "hsl.purple.l"
+transform = { op = "id" }
+invertible = true
+note_key = "common.xmp_import.note.approx_hsl_center"
+source = ["S3"]
+
+[[entry]]
+crs = "LuminanceAdjustmentMagenta"
+kind = "approx"
+target = "hsl.magenta.l"
+transform = { op = "id" }
+invertible = true
+note_key = "common.xmp_import.note.approx_hsl_center"
+source = ["S3"]
+
+# Color Grading
+
+[[entry]]
+crs = "ColorGradeShadowHue"
+kind = "approx"
+target = "grading.shadows.h"
+transform = { op = "id" }
+invertible = true
+source = ["S3"]
+
+[[entry]]
+crs = "ColorGradeShadowSat"
+kind = "approx"
+target = "grading.shadows.s"
+transform = { op = "id" }
+invertible = true
+source = ["S3"]
+
+[[entry]]
+crs = "ColorGradeShadowLum"
+kind = "approx"
+target = "grading.shadows.l"
+transform = { op = "id" }
+invertible = true
+source = ["S3"]
+
+[[entry]]
+crs = "ColorGradeMidtoneHue"
+kind = "approx"
+target = "grading.mids.h"
+transform = { op = "id" }
+invertible = true
+source = ["S3"]
+
+[[entry]]
+crs = "ColorGradeMidtoneSat"
+kind = "approx"
+target = "grading.mids.s"
+transform = { op = "id" }
+invertible = true
+source = ["S3"]
+
+[[entry]]
+crs = "ColorGradeMidtoneLum"
+kind = "approx"
+target = "grading.mids.l"
+transform = { op = "id" }
+invertible = true
+source = ["S3"]
+
+[[entry]]
+crs = "ColorGradeHighlightHue"
+kind = "approx"
+target = "grading.highlights.h"
+transform = { op = "id" }
+invertible = true
+source = ["S3"]
+
+[[entry]]
+crs = "ColorGradeHighlightSat"
+kind = "approx"
+target = "grading.highlights.s"
+transform = { op = "id" }
+invertible = true
+source = ["S3"]
+
+[[entry]]
+crs = "ColorGradeHighlightLum"
+kind = "approx"
+target = "grading.highlights.l"
+transform = { op = "id" }
+invertible = true
+source = ["S3"]
+
+[[entry]]
+crs = "ColorGradeGlobalHue"
+kind = "approx"
+target = "grading.global.h"
+transform = { op = "id" }
+invertible = true
+source = ["S3"]
+
+[[entry]]
+crs = "ColorGradeGlobalSat"
+kind = "approx"
+target = "grading.global.s"
+transform = { op = "id" }
+invertible = true
+source = ["S3"]
+
+[[entry]]
+crs = "ColorGradeGlobalLum"
+kind = "approx"
+target = "grading.global.l"
+transform = { op = "id" }
+invertible = true
+source = ["S3"]
+
+[[entry]]
+crs = "ColorGradeBlending"
+kind = "approx"
+target = "grading.blending"
+transform = { op = "id" }
+invertible = true
+source = ["S3"]
+
+# Split Toning (thua ColorGrade* nếu cùng kênh — DEC-094)
+
+[[entry]]
+crs = "SplitToningShadowHue"
+kind = "approx"
+target = "grading.shadows.h"
+transform = { op = "id" }
+invertible = false
+source = ["S3"]
+
+[[entry]]
+crs = "SplitToningShadowSaturation"
+kind = "approx"
+target = "grading.shadows.s"
+transform = { op = "id" }
+invertible = false
+source = ["S3"]
+
+[[entry]]
+crs = "SplitToningHighlightHue"
+kind = "approx"
+target = "grading.highlights.h"
+transform = { op = "id" }
+invertible = false
+source = ["S3"]
+
+[[entry]]
+crs = "SplitToningHighlightSaturation"
+kind = "approx"
+target = "grading.highlights.s"
+transform = { op = "id" }
+invertible = false
+source = ["S3"]
+
+[[entry]]
+crs = "SplitToningBalance"
+kind = "approx"
+target = "grading.balance"
+transform = { op = "id" }
+invertible = true
+source = ["S3"]
+
+# ───────────────────────── §5. Detail, effects, lens ─────────────────────────
+
+[[entry]]
+crs = "Sharpness"
+kind = "approx"
+target = "sharpen.amount"
+transform = { op = "id" }
+invertible = true
+source = ["S3"]
+
+[[entry]]
+crs = "SharpenRadius"
+kind = "approx"
+target = "sharpen.radius"
+transform = { op = "id" }
+invertible = true
+source = ["S3"]
+
+[[entry]]
+crs = "SharpenDetail"
+kind = "approx"
+target = "sharpen.detail"
+transform = { op = "id" }
+invertible = true
+source = ["S3"]
+
+[[entry]]
+crs = "SharpenEdgeMasking"
+kind = "approx"
+target = "sharpen.mask"
+transform = { op = "id" }
+invertible = true
+source = ["S3"]
+
+[[entry]]
+crs = "LuminanceSmoothing"
+kind = "approx"
+target = "denoise.luma"
+transform = { op = "id" }
+invertible = true
+source = ["S3"]
+
+[[entry]]
+crs = "LuminanceNoiseReductionDetail"
+kind = "approx"
+target = "denoise.luma_detail"
+transform = { op = "id" }
+invertible = true
+source = ["S3"]
+
+[[entry]]
+crs = "ColorNoiseReduction"
+kind = "approx"
+target = "denoise.chroma"
+transform = { op = "id" }
+invertible = true
+source = ["S3"]
+
+[[entry]]
+crs = "LuminanceNoiseReductionContrast"
+kind = "unsupported"
+note_key = "common.xmp_import.note.nr_extra_unsupported"
+
+[[entry]]
+crs = "ColorNoiseReductionDetail"
+kind = "unsupported"
+note_key = "common.xmp_import.note.nr_extra_unsupported"
+
+[[entry]]
+crs = "ColorNoiseReductionSmoothness"
+kind = "unsupported"
+note_key = "common.xmp_import.note.nr_extra_unsupported"
+
+[[entry]]
+crs = "PostCropVignetteAmount"
+kind = "approx"
+target = "effects.vignette.amount"
+transform = { op = "id" }
+invertible = true
+source = ["S3"]
+
+[[entry]]
+crs = "PostCropVignetteMidpoint"
+kind = "approx"
+target = "effects.vignette.midpoint"
+transform = { op = "id" }
+invertible = true
+source = ["S3"]
+
+[[entry]]
+crs = "PostCropVignetteFeather"
+kind = "approx"
+target = "effects.vignette.feather"
+transform = { op = "id" }
+invertible = true
+source = ["S3"]
+
+[[entry]]
+crs = "PostCropVignetteRoundness"
+kind = "approx"
+target = "effects.vignette.roundness"
+transform = { op = "id" }
+invertible = true
+source = ["S3"]
+
+[[entry]]
+crs = "PostCropVignetteHighlightContrast"
+kind = "approx"
+target = "effects.vignette.highlights"
+transform = { op = "id" }
+invertible = true
+source = ["S3"]
+
+[[entry]]
+crs = "PostCropVignetteStyle"
+kind = "approx"
+# Không có target ở v1 (SPEC-L03 dùng tối góc kiểu exposure cố định; Paint Overlay hoãn sau v1 — CHG-0107 Q9)
+invertible = false
+note_key = "common.xmp_import.note.vignette_style_fixed"
+source = ["R1"]
+
+[[entry]]
+crs = "GrainAmount"
+kind = "approx"
+target = "effects.grain.amount"
+transform = { op = "id" }
+invertible = true
+source = ["S3"]
+
+[[entry]]
+crs = "GrainSize"
+kind = "approx"
+target = "effects.grain.size"
+transform = { op = "id" }
+invertible = true
+source = ["S3"]
+
+[[entry]]
+crs = "GrainFrequency"
+kind = "approx"
+target = "effects.grain.roughness"
+transform = { op = "affine", a = -1.0, b = 100.0 }
+invertible = true
+source = ["R2"]
+
+[[entry]]
+crs = "LensProfileEnable"
+kind = "approx"
+target = "lens.enable"
+transform = { op = "bool" }
+invertible = true
+group = "optics"
+source = ["R1"]
+
+[[entry]]
+crs = "LensProfileDistortionScale"
+kind = "approx"
+target = "lens.distortion"
+transform = { op = "id" }
+invertible = true
+group = "optics"
+source = ["S3"]
+
+[[entry]]
+crs = "LensProfileVignettingScale"
+kind = "approx"
+target = "lens.vignette"
+transform = { op = "id" }
+invertible = true
+group = "optics"
+source = ["S3"]
+
+[[entry]]
+crs = "LensProfileName"
+kind = "unsupported"
+note_key = "common.xmp_import.note.profile_table"
+
+[[entry]]
+crs = "LensProfileFilename"
+kind = "unsupported"
+note_key = "common.xmp_import.note.profile_table"
+
+[[entry]]
+crs = "LensProfileDigest"
+kind = "unsupported"
+note_key = "common.xmp_import.note.profile_table"
+
+[[entry]]
+crs = "LensProfileSetup"
+kind = "unsupported"
+note_key = "common.xmp_import.note.profile_table"
+
+[[entry]]
+crs = "LensManualDistortionAmount"
+kind = "unsupported"
+note_key = "common.xmp_import.note.manual_optics_unsupported"
+
+[[entry]]
+crs = "VignetteAmount"
+kind = "unsupported"
+note_key = "common.xmp_import.note.manual_optics_unsupported"
+
+[[entry]]
+crs = "VignetteMidpoint"
+kind = "unsupported"
+note_key = "common.xmp_import.note.manual_optics_unsupported"
+
+[[entry]]
+crs_prefix = "Defringe"
+kind = "unsupported"
+note_key = "common.xmp_import.note.manual_optics_unsupported"
+
+[[entry]]
+crs = "AutoLateralCA"
+kind = "unsupported"
+note_key = "common.xmp_import.note.manual_optics_unsupported"
+
+[[entry]]
+crs = "PerspectiveVertical"
+kind = "unsupported"
+note_key = "common.xmp_import.note.manual_optics_unsupported"
+
+[[entry]]
+crs = "PerspectiveHorizontal"
+kind = "unsupported"
+note_key = "common.xmp_import.note.manual_optics_unsupported"
+
+[[entry]]
+crs = "PerspectiveRotate"
+kind = "unsupported"
+note_key = "common.xmp_import.note.manual_optics_unsupported"
+
+[[entry]]
+crs = "PerspectiveScale"
+kind = "unsupported"
+note_key = "common.xmp_import.note.manual_optics_unsupported"
+
+[[entry]]
+crs = "PerspectiveAspect"
+kind = "unsupported"
+note_key = "common.xmp_import.note.manual_optics_unsupported"
+
+[[entry]]
+crs = "PerspectiveX"
+kind = "unsupported"
+note_key = "common.xmp_import.note.manual_optics_unsupported"
+
+[[entry]]
+crs = "PerspectiveY"
+kind = "unsupported"
+note_key = "common.xmp_import.note.manual_optics_unsupported"
+
+[[entry]]
+crs_prefix = "Upright"
+kind = "unsupported"
+note_key = "common.xmp_import.note.manual_optics_unsupported"
+
+# ───────────────────────── §6. Không hỗ trợ có chủ đích (DEC-094, CHG-0107) ─────────────────────────
+
+[[entry]]
+crs = "CameraProfile"
+kind = "unsupported"
+note_key = "common.xmp_import.note.profile_table"
+
+[[entry]]
+crs = "CameraProfileDigest"
+kind = "unsupported"
+note_key = "common.xmp_import.note.profile_table"
+
+[[entry]]
+crs = "ProfileName"
+kind = "unsupported"
+note_key = "common.xmp_import.note.profile_table"
+
+[[entry]]
+crs = "Look"
+kind = "unsupported"
+note_key = "common.xmp_import.note.look_table"
+
+[[entry]]
+crs = "LookTable"
+kind = "unsupported"
+note_key = "common.xmp_import.note.look_table"
+
+[[entry]]
+crs = "RGBTable"
+kind = "unsupported"
+note_key = "common.xmp_import.note.look_table"
+
+[[entry]]
+crs = "RGBTableAmount"
+kind = "unsupported"
+note_key = "common.xmp_import.note.look_table"
+
+[[entry]]
+crs_prefix = "Table_"
+kind = "unsupported"
+note_key = "common.xmp_import.note.look_table"
+
+[[entry]]
+crs = "ShadowTint"
+kind = "unsupported"
+note_key = "common.xmp_import.note.calibration_unsupported"
+
+[[entry]]
+crs = "RedHue"
+kind = "unsupported"
+note_key = "common.xmp_import.note.calibration_unsupported"
+
+[[entry]]
+crs = "RedSaturation"
+kind = "unsupported"
+note_key = "common.xmp_import.note.calibration_unsupported"
+
+[[entry]]
+crs = "GreenHue"
+kind = "unsupported"
+note_key = "common.xmp_import.note.calibration_unsupported"
+
+[[entry]]
+crs = "GreenSaturation"
+kind = "unsupported"
+note_key = "common.xmp_import.note.calibration_unsupported"
+
+[[entry]]
+crs = "BlueHue"
+kind = "unsupported"
+note_key = "common.xmp_import.note.calibration_unsupported"
+
+[[entry]]
+crs = "BlueSaturation"
+kind = "unsupported"
+note_key = "common.xmp_import.note.calibration_unsupported"
+
+[[entry]]
+crs = "GrayMixerRed"
+kind = "unsupported"
+note_key = "common.xmp_import.note.grayscale_desat"
+
+[[entry]]
+crs = "GrayMixerOrange"
+kind = "unsupported"
+note_key = "common.xmp_import.note.grayscale_desat"
+
+[[entry]]
+crs = "GrayMixerYellow"
+kind = "unsupported"
+note_key = "common.xmp_import.note.grayscale_desat"
+
+[[entry]]
+crs = "GrayMixerGreen"
+kind = "unsupported"
+note_key = "common.xmp_import.note.grayscale_desat"
+
+[[entry]]
+crs = "GrayMixerAqua"
+kind = "unsupported"
+note_key = "common.xmp_import.note.grayscale_desat"
+
+[[entry]]
+crs = "GrayMixerBlue"
+kind = "unsupported"
+note_key = "common.xmp_import.note.grayscale_desat"
+
+[[entry]]
+crs = "GrayMixerPurple"
+kind = "unsupported"
+note_key = "common.xmp_import.note.grayscale_desat"
+
+[[entry]]
+crs = "GrayMixerMagenta"
+kind = "unsupported"
+note_key = "common.xmp_import.note.grayscale_desat"
+
+[[entry]]
+crs = "MaskGroupBasedCorrections"
+kind = "unsupported"
+note_key = "common.xmp_import.note.mask_later"
+
+[[entry]]
+crs = "GradientBasedCorrections"
+kind = "unsupported"
+note_key = "common.xmp_import.note.mask_later"
+
+[[entry]]
+crs = "CircularGradientBasedCorrections"
+kind = "unsupported"
+note_key = "common.xmp_import.note.mask_later"
+
+[[entry]]
+crs = "PaintBasedCorrections"
+kind = "unsupported"
+note_key = "common.xmp_import.note.mask_later"
+
+[[entry]]
+crs = "RetouchInfo"
+kind = "unsupported"
+note_key = "common.xmp_import.note.retouch_image_specific"
+
+[[entry]]
+crs = "RedEyeInfo"
+kind = "unsupported"
+note_key = "common.xmp_import.note.retouch_image_specific"
+
+[[entry]]
+crs = "RetouchAreas"
+kind = "unsupported"
+note_key = "common.xmp_import.note.retouch_image_specific"
+
+[[entry]]
+crs = "CropTop"
+kind = "unsupported"
+note_key = "common.xmp_import.note.crop_never"
+
+[[entry]]
+crs = "CropLeft"
+kind = "unsupported"
+note_key = "common.xmp_import.note.crop_never"
+
+[[entry]]
+crs = "CropBottom"
+kind = "unsupported"
+note_key = "common.xmp_import.note.crop_never"
+
+[[entry]]
+crs = "CropRight"
+kind = "unsupported"
+note_key = "common.xmp_import.note.crop_never"
+
+[[entry]]
+crs = "CropAngle"
+kind = "unsupported"
+note_key = "common.xmp_import.note.crop_never"
+
+[[entry]]
+crs = "HasCrop"
+kind = "unsupported"
+note_key = "common.xmp_import.note.crop_never"
+
+[[entry]]
+crs = "CropConstrainToWarp"
+kind = "unsupported"
+note_key = "common.xmp_import.note.crop_never"

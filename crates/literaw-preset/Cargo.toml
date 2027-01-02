@@ -19,6 +19,7 @@ serde_json = { workspace = true }
 sha2 = "0.11"
 specta = { workspace = true }
 thiserror = { workspace = true }
+toml = "1.2.3"
 trash = "5"
 # Not "-zlib-rs": it would switch flate2 for the whole workspace and change golden PNG bytes. literaw-io brings the miniz_oxide backend.
 zip = { version = "9", default-features = false, features = ["deflate-flate2"] }
