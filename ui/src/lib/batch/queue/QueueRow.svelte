@@ -17,6 +17,7 @@
     "export.single": "export", "export.batch": "export", "batch.sync": "sync", "batch.match": "match",
     "batch.autosync": "sync", "batch.face_group": "other", scan: "scan", ai: "other", download: "other",
     thumbnail: "other", "gpu.switch": "other", "cache.scan": "other", "cache.clear": "other", "paths.move": "other",
+    "preset.import_xmp": "other",
   };
   const isExport = $derived(job.kind.startsWith("export."));
   const movable = $derived(isExport && job.state === "queued");

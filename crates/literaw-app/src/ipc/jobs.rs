@@ -89,6 +89,8 @@ pub enum JobKind {
     CacheClear,
     #[serde(rename = "paths.move")]
     PathsMove,
+    #[serde(rename = "preset.import_xmp")]
+    PresetImportXmp,
 }
 
 impl JobKind {
@@ -108,6 +110,7 @@ impl JobKind {
         Self::CacheScan,
         Self::CacheClear,
         Self::PathsMove,
+        Self::PresetImportXmp,
     ];
 
     /// Exports share one queue, in which one job runs at a time.
