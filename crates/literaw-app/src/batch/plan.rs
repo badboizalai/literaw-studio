@@ -20,8 +20,15 @@ pub enum PlanError {
     Params(#[from] serde_json::Error),
 }
 
-fn check_groups(groups: &[CopyGroup]) -> Result<(), PlanError> {
-    if groups.is_empty() || groups.contains(&Liquify) {
+fn check_copy_groups(groups: &[CopyGroup]) -> Result<(), PlanError> {
+    if groups.is_empty() {
+        return Err(PlanError::InvalidGroups);
+    }
+    Ok(())
+}
+
+fn check_apply_groups(groups: &[CopyGroup], liquify_confirmed: bool) -> Result<(), PlanError> {
+    if groups.is_empty() || (groups.contains(&Liquify) && !liquify_confirmed) {
         return Err(PlanError::InvalidGroups);
     }
     Ok(())
@@ -45,7 +52,10 @@ fn collect(values: &mut Map<String, Value>, groups: &[CopyGroup], path: String, 
         for (key, child) in fields {
             collect(values, groups, format!("{path}/{key}"), child);
         }
-    } else if copy_group_of(&path).is_some_and(|g| selected(g, groups)) {
+    } else if (path == "/retouch/layers"
+        && (groups.contains(&Retouch) || groups.contains(&Liquify)))
+        || copy_group_of(&path).is_some_and(|g| selected(g, groups))
+    {
         values.insert(path, value);
     }
 }
@@ -80,7 +90,7 @@ impl SettingsClipboard {
         groups: &[CopyGroup],
         source_faces: Option<&[RetouchFace]>,
     ) -> Result<(Self, CopyResult), PlanError> {
-        check_groups(groups)?;
+        check_copy_groups(groups)?;
         let mut values = Map::new();
         let source = serde_json::to_value(params)?;
         collect(&mut values, groups, String::new(), source);
@@ -95,7 +105,14 @@ impl SettingsClipboard {
             *slot = Value::Array(copied);
         }
         if let Some(slot) = values.get_mut("/retouch/layers") {
-            *slot = Value::Array(retouch::copy_layers(&params.retouch.layers, source_faces));
+            let mut copied = Vec::new();
+            if groups.contains(&Retouch) {
+                copied.extend(retouch::copy_layers(&params.retouch.layers, source_faces));
+            }
+            if groups.contains(&Liquify) {
+                copied.extend(retouch::copy_liquify_layers(&params.retouch.layers));
+            }
+            *slot = Value::Array(copied);
         }
         let result = CopyResult {
             groups: groups.to_vec(),
@@ -120,21 +137,24 @@ pub fn plan_sync(
     groups: &[CopyGroup],
     target: SyncTarget<'_>,
 ) -> Result<(Vec<PatchOp>, Vec<SkipItem>), PlanError> {
-    let plan = plan_sync_with_retouch(source, groups, target, None)?;
+    let plan = plan_sync_with_retouch(source, groups, target, None, false)?;
     Ok((plan.patch, plan.skipped))
 }
 
-/// Plan one paste with optional retouch faces, destination context, and Amount factor.
+/// Plan one paste with optional retouch faces, destination context, Amount factor, and liquify
+/// confirmation state.
 ///
 /// # Errors
-/// Rejects empty or unavailable groups, out-of-range retouch scale, and invalid parameter values.
+/// Rejects empty or unconfirmed liquify groups, out-of-range retouch scale, and invalid parameter
+/// values.
 pub(crate) fn plan_sync_with_retouch(
     source: &SettingsClipboard,
     groups: &[CopyGroup],
     target: SyncTarget<'_>,
     retouch_target: Option<RetouchTarget<'_>>,
+    liquify_confirmed: bool,
 ) -> Result<SyncPlan, PlanError> {
-    check_groups(groups)?;
+    check_apply_groups(groups, liquify_confirmed)?;
     if let Some(rt) = retouch_target {
         retouch::validate_retouch_scale(Some(rt.scale))?;
     }
@@ -153,10 +173,41 @@ pub(crate) fn plan_sync_with_retouch(
         groups.retain(|g| *g != Crop);
     }
     for (path, value) in &source.values {
-        let Some(group) = copy_group_of(path).filter(|g| selected(*g, &groups)) else {
+        let Some(slot) = next.pointer_mut(path) else {
             continue;
         };
-        let Some(slot) = next.pointer_mut(path) else {
+        if let ("/retouch/layers", Value::Array(copied)) = (path.as_str(), value) {
+            let mut layers = target.params.retouch.layers.clone();
+            for group in [Retouch, Liquify]
+                .into_iter()
+                .filter(|group| groups.contains(group) && source.groups.contains(group))
+            {
+                let Some(rt) = retouch_target else {
+                    skipped.push(skip(group, SkipReason::FaceAnalysisUnavailable));
+                    continue;
+                };
+                let outcome = if group == Retouch {
+                    retouch::apply_layers(&layers, copied, rt)?
+                } else {
+                    retouch::apply_liquify_layers(&layers, copied, rt)?
+                };
+                limited |= outcome.limited;
+                skipped.extend(
+                    outcome
+                        .skipped
+                        .into_iter()
+                        .map(|reason| skip(group, reason)),
+                );
+                layers = outcome.layers;
+            }
+            if layers == target.params.retouch.layers {
+                continue;
+            }
+            *slot = Value::Array(layers);
+            changed_paths.push(path.clone());
+            continue;
+        }
+        let Some(group) = copy_group_of(path).filter(|g| selected(*g, &groups)) else {
             continue;
         };
         if let (Masks, Value::Array(copied)) = (group, value) {
@@ -167,20 +218,6 @@ pub(crate) fn plan_sync_with_retouch(
                     continue;
                 }
             }
-        } else if let (Retouch, Value::Array(copied)) = (group, value) {
-            let Some(rt) = retouch_target else {
-                skipped.push(skip(Retouch, SkipReason::FaceAnalysisUnavailable));
-                continue;
-            };
-            let outcome = retouch::apply_layers(&target.params.retouch.layers, copied, rt)?;
-            limited |= outcome.limited;
-            for reason in outcome.skipped {
-                skipped.push(skip(Retouch, reason));
-            }
-            if outcome.layers == target.params.retouch.layers {
-                continue;
-            }
-            *slot = Value::Array(outcome.layers);
         } else if slot == value {
             continue;
         } else {
