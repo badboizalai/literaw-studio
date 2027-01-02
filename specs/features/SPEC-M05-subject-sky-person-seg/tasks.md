@@ -136,5 +136,5 @@ Routing SDD §7.2. **DoD chung:** test trước với TC-ID, fmt/clippy `-D warn
 - **Routing:** model=sonnet · effort=medium · agent=implementer-rust
 - **Test trước:** TC-PERF-SEG-002 (p95 khung ≤ 1,1 × baseline)
 - **DoD:**
-  - [ ] Code + test xanh · [ ] RTM + verification
-- **Trạng thái:** Todo
+  - [x] Code + test xanh · [x] RTM + verification
+- **Trạng thái:** Done

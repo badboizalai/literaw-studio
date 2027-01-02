@@ -7,7 +7,9 @@
 use std::sync::{Condvar, Mutex, MutexGuard, PoisonError};
 use std::time::{Duration, Instant};
 
+use literaw_ai::parsing::ParseError;
 use literaw_color::transfer::Transfer;
+use literaw_core::analysis::seg::StageYield;
 use literaw_core::graph::scheduler::SETTLE;
 use literaw_core::pyramid::{LinearImage, PreviewPyramid};
 use tokio_util::sync::CancellationToken;
@@ -76,6 +78,13 @@ impl PriorityGate {
         Interacting(self)
     }
 
+    /// True while an interactive render is running or inside its [`SETTLE`] window.
+    #[must_use]
+    pub fn is_interacting(&self) -> bool {
+        let busy = self.busy();
+        busy.active > 0 || busy.quiet_until.is_some_and(|at| Instant::now() < at)
+    }
+
     pub(crate) fn wait_idle(&self, cancel: &CancellationToken) -> Result<(), ThumbError> {
         let mut busy = self.busy();
         loop {
@@ -92,6 +101,16 @@ impl PriorityGate {
                 .unwrap_or_else(PoisonError::into_inner)
                 .0;
         }
+    }
+}
+
+impl StageYield for PriorityGate {
+    fn is_interacting(&self) -> bool {
+        Self::is_interacting(self)
+    }
+
+    fn wait_idle(&self, cancel: &CancellationToken) -> Result<(), ParseError> {
+        Self::wait_idle(self, cancel).map_err(|_| ParseError::Cancelled)
     }
 }
 
