@@ -35,6 +35,8 @@
   const developRegistry = createPanelRegistry();
   registerDevelopPanels(developRegistry);
   registerPresetPanel(developRegistry);
+  developRegistry.register({ id: "edit.mask", module: "edit", region: "right", minLevel: "basic", order: 10,
+    toolKey: "edit.mask.brush", paramPaths: ["/masks"], component: () => import("../develop/mask/MaskPanel.svelte") });
   developRegistry.register({ id: "retouch.heal", module: "retouch", region: "right", minLevel: "basic", order: 0,
     toolKey: "retouch.heal.spot", paramPaths: ["/heal"], component: () => import("../panels/retouch/heal/HealPanel.svelte") });
   developRegistry.register({ id: "retouch.skin", module: "retouch", region: "right", minLevel: "basic", order: 1,

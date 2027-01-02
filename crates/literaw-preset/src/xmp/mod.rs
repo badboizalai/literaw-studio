@@ -4,8 +4,11 @@
 
 pub mod map;
 pub mod parse;
+mod report;
+mod transform;
 pub use map::*;
 pub use parse::*;
+pub use report::{XmpImport, XmpImportError, import_xmp, map_xmp};
 
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
@@ -17,7 +20,7 @@ pub const XMP_UNKNOWN_VALUE_MAX: usize = 64;
 pub const CRS_NS: &str = "http://ns.adobe.com/camera-raw-settings/1.0/";
 
 /// Raw value of a `crs:*` property after unifying attributes and elements.
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone, PartialEq, Serialize)]
 pub enum XmpValue {
     Text(String),
     Seq(Vec<String>),
@@ -32,9 +35,12 @@ pub struct XmpDoc {
     pub other_ns_count: u32,
 }
 
-#[derive(Debug, Clone, Copy, Serialize, Deserialize, JsonSchema, PartialEq, Eq, specta::Type)]
+#[derive(
+    Debug, Clone, Copy, Default, Serialize, Deserialize, JsonSchema, PartialEq, Eq, specta::Type,
+)]
 #[serde(rename_all = "snake_case")]
 pub enum Accuracy {
+    #[default]
     Normal,
     Low,
 }
@@ -60,7 +66,7 @@ pub struct ReportField {
     pub detail: Option<String>,
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize, JsonSchema, specta::Type)]
+#[derive(Debug, Clone, Default, Serialize, Deserialize, JsonSchema, specta::Type)]
 #[serde(rename_all = "camelCase")]
 pub struct ImportReport {
     pub mapped: Vec<ReportField>,

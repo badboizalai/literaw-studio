@@ -414,6 +414,7 @@ Bảng RTM chưa có cột SPEC (DEC-009: `rtm-gen` sẽ sinh). Ánh xạ của 
 | FR/NFR | SPEC | Test |
 |---|---|---|
 | FR-009, FR-139; NFR-004, NFR-044, NFR-062, NFR-065 | SPEC-F04 | TC-UNIT-IPC-001…007, TC-UNIT-UI-002/004, TC-INT-IPC-001…013 (TC-012 thuộc SPEC-P13), TC-PERF-IPC-001…003 |
+| FR-013, FR-018, FR-152, FR-153, FR-181; NFR-013, NFR-019, NFR-027, NFR-029, NFR-030, NFR-066 (FR-150/151/155 cũng ở SPEC-P02) | SPEC-P13 | TC-UNIT-SIDE-001…016, TC-UNIT-SIDE-020…026 (đề xuất), TC-INT-IO-001/002/004/005/012/013/016, TC-INT-IPC-012, TC-UNIT-UI-004, TC-PERF-SIDE-001…003, TC-E2E-006/008 (chưa chạy), TC-INT-BAT (U08); chi tiết đạt/chưa đạt ở `specs/features/SPEC-P13-sidecar-history/verification.md` |
 | FR-156…165; NFR-014, NFR-051, NFR-054, NFR-056, NFR-057, NFR-058, NFR-059 | SPEC-F05 | TC-UNIT-I18N-001…016, TC-UNIT-TIP-001, TC-UNIT-TIP-003…009, TC-INT-I18N-001, TC-E2E-I18N-001…002, TC-E2E-TIP-001…002, TC-PERF-I18N-001 |
 | FR-031, FR-032, FR-119, FR-150, FR-151, FR-155, FR-178; NFR-004, NFR-005, NFR-016…019, NFR-066 | SPEC-P02 | TC-UNIT-PARAM-001…008, TC-UNIT-PIPE-001…003, TC-UNIT-PIPE-006…013, TC-UNIT-PIPE-020…024, TC-INT-IPC-002/003/006/007, TC-INT-PIPE-012/013/015/020…023, TC-PERF-PIPE-001…003 |
 | FR-195; NFR-047, 048, 065 (phần cục bộ); FR-193 (phần tạo báo cáo cục bộ); NFR-015, NFR-031, NFR-050 (chưa đóng, xem verification §2, §8) | SPEC-F06 | TC-UNIT-LOG-001…011, TC-INT-LOG-001…006, TC-PERF-LOG-001…002 (002 chưa làm) |
@@ -480,6 +481,7 @@ Bảng RTM chưa có cột SPEC (DEC-009: `rtm-gen` sẽ sinh). Ánh xạ của 
 | FR-027 (vùng điều khiển và đọc điểm ảnh) | SPEC-U03 · REQ-U03-16, REQ-U03-17 · AC-U03-12 | TC-UNIT-DEVUI-012 đạt trên mock; TC-E2E-DEVUI-002 còn bỏ qua. [Bằng chứng SPEC-U03](../../specs/features/SPEC-U03-develop-panels-controls/verification.md#1-ma-trận-ac) |
 | FR-032 (cuộn slider) | SPEC-U03 · REQ-U03-10 · AC-U03-08 | TC-UNIT-DEVUI-008 đạt trên jsdom; còn phản hồi beta. [Bằng chứng SPEC-U03](../../specs/features/SPEC-U03-develop-panels-controls/verification.md#1-ma-trận-ac) |
 | FR-164, FR-165 (tooltip Develop); NFR-051, NFR-052, NFR-054 | SPEC-U03 · REQ-U03-28, REQ-U03-29 · AC-U03-19 | TC-UNIT-DEVUI-019, TC-E2E-003, TC-E2E-021 đạt ở phạm vi component và Chromium advanced vi/en với IPC giả lập. AC còn mở cho ba chế độ và kiểm chứng bàn phím trên Windows. [Bằng chứng SPEC-U03](../../specs/features/SPEC-U03-develop-panels-controls/verification.md#1-ma-trận-ac) |
+| FR-027 (cảnh báo cháy/tối trên canvas), FR-028, FR-029, FR-070 (ghép overlay); NFR-004, NFR-005, NFR-026, NFR-033, NFR-051, NFR-052, NFR-054 | SPEC-U04 | TC-UNIT-VIEW-001…018, TC-INT-VIEW-001…003 (002 chưa có), TC-GOLD-VIEW-001 (CPU một phần), TC-E2E-VIEW-001…008, TC-E2E-011/012/013/021/022 (Chromium giả lập, chờ WebView2), TC-PERF-VIEW-001…004, TC-PERF-PYR-002 (chưa đạt Tier B/GPU); chi tiết đạt/chưa đạt ở [báo cáo kiểm chứng SPEC-U04](../../specs/features/SPEC-U04-before-after-zoom-overlay/verification.md#1-ma-trận-ac) |
 
 ## 6. Chi tiết AC — SPEC-M01
 | AC | REQ | Test và trạng thái | Bằng chứng |
@@ -490,6 +492,11 @@ Bảng RTM chưa có cột SPEC (DEC-009: `rtm-gen` sẽ sinh). Ánh xạ của 
 ### Ghi chú đồng bộ kiến trúc N14 (đợt tài liệu kế tiếp)
 - Q1 / DEC-061 (CHG-0028): mô tả `combine` là kết hợp **bên trong** một mask giữa thành phần gốc và `components[]`; mỗi mask giữ một `adjust`. Không sửa `mask_envelope` đã Approved của P02; schema M01 là tinh chỉnh tương thích.
 - Q4 (CHG-0028): thay mô tả brush atlas R8 nửa độ phân giải bằng dữ liệu nét vector rasterize theo level/tile ở R16Unorm. Đây là ghi chú đồng bộ, chưa sửa `02_IMAGE_PIPELINE.md` trong task này.
+
+### Ghi chú đồng bộ tài liệu — SPEC-U04 (đợt tài liệu kế tiếp, CHG-0033 / DEC-100)
+- `docs/07-engineering/05_API_CONTRACTS.md` §5: cập nhật `dev_compare_set` từ `{sessionId, mode:'off'|'before'|'split', splitAt?}` sang `{sessionId, mode:'off'|'prepare'|'show', base:'original'|'pre_retouch'}` (core chỉ render khung Trước, UI ghép chia đôi/thanh chia; Q-U04-01); bổ sung command `geom_view_map` (`{sessionId}` → `{oToV: [f32;9], crop:{x,y,w,h}, version}`, lỗi `E_NOT_FOUND`, `E_INVALID_STATE`); bổ sung trường cộng thêm `variant:'after'|'before'` và `roi?` vào event `dev://preview-frame` (CHG-0044).
+- `docs/03-requirements/01_SRS_FUNCTIONAL.md` (FR-028): đổi mô tả `"Phím \ bật tắt"` thành giữ `\` xem nhanh ảnh gốc, `Y`/nút bật tắt chia đôi (Q-U04-05).
+- `docs/05-ux/02_DESIGN_SYSTEM.md`: đổi token `--mask-overlay` từ `rgba(255,59,59,0.45)` (45 %) sang `rgba(255,59,59,0.50)` (50 % / `0.5·α`, khớp REQ-M01-21 và Q-U04-07).
 
 
 > **DEC-009:** RTM sẽ do `rtm-gen` (SPEC-F00) sinh tự động, bổ sung cột SPEC và TC; CI fail nếu FR Must thiếu SPEC.

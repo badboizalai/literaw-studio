@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-ret-liquify-brush-end"
+description = "Enables the ret_liquify_brush_end command without any pre-configured scope."
+commands.allow = ["ret_liquify_brush_end"]
+
+[[permission]]
+identifier = "deny-ret-liquify-brush-end"
+description = "Denies the ret_liquify_brush_end command without any pre-configured scope."
+commands.deny = ["ret_liquify_brush_end"]

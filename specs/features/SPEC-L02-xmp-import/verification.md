@@ -9,23 +9,23 @@ date:
 ## 1. Ma trận AC
 | AC | REQ | Test (TC) | Kết quả | Bằng chứng |
 |---|---|---|---|---|
-| AC-L02-01 | REQ-L02-01, REQ-L02-02 | TC-UNIT-PRESET-013, TC-UNIT-PRESET-014, TC-UNIT-XMP-001 | Đạt một phần | `crates/literaw-preset/tests/xmp_parse.rs`: 6/6 test xanh (4+ dạng XMP tương đương + UTF-8/UTF-16 BOM, 25/25 ca từ chối trong `testdata/xmp/hostile/` đúng `reason`, biên 1 MiB / sâu 64 / 10 000 nút, nhận diện `.lrtemplate`/`.dcp`/không `crs`). Fuzz `xmp_parse` sau khi cập nhật từ main: 57 446 lượt trong 21 s, 0 crash/OOM. Xem số đo RSS và trạng thái lượt chạy 1 giờ ở mục 2. |
-| AC-L02-02 | REQ-L02-03, REQ-L02-04 | TC-UNIT-XMP-002, TC-UNIT-XMP-003 | Đạt một phần | `TC-UNIT-XMP-002` đạt (`crates/literaw-preset/tests/xmp_map.rs`: 4/4 test xanh, so khớp 1-1 `contracts/xmp-map.md` ↔ `resources/xmp/xmp_map.toml`, kiểm `params_schema()` + `rule_of != Never` + `wb.relative.*`, báo dòng lỗi khi target sai). `TC-UNIT-XMP-003` chờ T-L02-04. |
-| AC-L02-03 | REQ-L02-05, REQ-L02-06 | TC-UNIT-PRESET-007, TC-UNIT-PRESET-008, TC-UNIT-XMP-004 | Chưa chạy | |
-| AC-L02-04 | REQ-L02-07 | TC-UNIT-PRESET-009 | Chưa chạy | |
-| AC-L02-05 | REQ-L02-08, REQ-L02-09 | TC-UNIT-PRESET-010, TC-UNIT-PRESET-011 | Chưa chạy | |
-| AC-L02-06 | REQ-L02-10…13 | TC-UNIT-PRESET-012, TC-UNIT-XMP-005 | Chưa chạy | |
-| AC-L02-07 | REQ-L02-14…16 | TC-INT-XMP-001, TC-UNIT-XMP-006 | Chưa chạy | TC-INT-XMP-001 chờ bộ R1 do QA/Imaging xuất từ Lightroom/ACR có giấy phép. |
+| AC-L02-01 | REQ-L02-01, REQ-L02-02 | TC-UNIT-PRESET-013, TC-UNIT-PRESET-014, TC-UNIT-XMP-001 | Đạt một phần | `crates/literaw-preset/tests/xmp_parse.rs`: 6/6 test xanh (4+ dạng XMP tương đương + UTF-8/UTF-16 BOM, 25/25 ca từ chối trong `testdata/xmp/hostile/` đúng `reason`, biên 1 MiB / sâu 64 / 10 000 nút, nhận diện `.lrtemplate`/`.dcp`/không `crs`). Fuzz `xmp_parse` cục bộ 47 s (213 368 lượt, 0 crash/OOM, ASan RSS 145 MB với `quarantine_size_mb=32`); lượt 1 giờ chờ job nightly (`.github/workflows/fuzz.yml`). |
+| AC-L02-02 | REQ-L02-03, REQ-L02-04 | TC-UNIT-XMP-002, TC-UNIT-XMP-003 | Đạt | `crates/literaw-preset/tests/xmp_map.rs` (4/4): so khớp 1-1 `contracts/xmp-map.md` ↔ `resources/xmp/xmp_map.toml`, kiểm `params_schema()` + `rule_of != Never` + `wb.relative.*`, báo dòng lỗi khi target sai. `tests/xmp_import.rs` kiểm overlay hai lá, nhóm tone/color, lượng tử hóa integer, `load_preset` và áp bản vá giữ nguyên các lá khác. |
+| AC-L02-03 | REQ-L02-05, REQ-L02-06 | TC-UNIT-PRESET-007, TC-UNIT-PRESET-008, TC-UNIT-XMP-004 | Đạt | `crates/literaw-preset/tests/xmp_import.rs` kiểm tone/presence, WB Custom/Auto/As Shot và WB tương đối đủ hai trường, kèm kẹp giá trị và coverage. |
+| AC-L02-04 | REQ-L02-07 | TC-UNIT-PRESET-009 | Đạt | `crates/literaw-preset/tests/xmp_import.rs` kiểm chuẩn hóa 1e-4, trùng x lấy giá trị sau, bỏ identity, lấy mẫu PCHIP về 16 điểm và kẹp splits tăng nghiêm ngặt. Tên curve thiếu điểm được báo unsupported. |
+| AC-L02-05 | REQ-L02-08, REQ-L02-09 | TC-UNIT-PRESET-010, TC-UNIT-PRESET-011 | Đạt | `crates/literaw-preset/tests/xmp_import.rs` kiểm đủ 24 lá HSL, SplitToning độc lập và ColorGrade ưu tiên trên path trùng ở cả hai thứ tự nguồn. |
+| AC-L02-06 | REQ-L02-10…13 | TC-UNIT-PRESET-012, TC-UNIT-XMP-005 | Đạt | `crates/literaw-preset/tests/xmp_import.rs` kiểm detail, grain, vignette, grayscale, optics opt-in, tên Look, phân loại unsupported/unknown/clamped/invalid và metadata XMP. |
+| AC-L02-07 | REQ-L02-14…16 | TC-INT-XMP-001, TC-UNIT-XMP-006 | Đạt một phần | `crates/literaw-preset/tests/xmp_import.rs` kiểm PV cũ, 68 trường COMMON_SET, coverage có CameraProfile và loại WB As Shot khỏi mẫu số. TC-INT-XMP-001 chờ bộ R1 do QA/Imaging xuất từ Lightroom/ACR có giấy phép. |
 | AC-L02-08 | REQ-L02-17 | TC-GOLD-XMP-001 | Chưa chạy (BLK-005) | |
 | AC-L02-09 | REQ-L02-18 | TC-UNIT-XMP-007 | Đạt một phần | `crates/literaw-preset/tests/xmp_map.rs` (`clean_room_sources_transform_log_and_resources_hygiene`) + lệnh Node trong `testdata/xmp/README.md` đạt: `xmp_map.toml` có nguồn clean-room hợp lệ, mọi transform số ≠ `id` có dòng nhật ký §4, `Cargo.lock` và `resources/` sạch, 25 tệp từ chối có nguồn. Còn chờ manifest R1 và xác nhận Legal. |
 | AC-L02-10 | REQ-L02-19, 20, 21, 24 | TC-E2E-XMP-001, TC-INT-XMP-002 | Chưa chạy | |
 | AC-L02-11 | REQ-L02-22 | TC-UNIT-PRESET-015, TC-E2E-XMP-002 | Hoãn sau v1 (FR-121, CHG-0107) | |
-| AC-L02-12 | REQ-L02-23 | TC-PERF-XMP-001 | Chưa chạy | |
+| AC-L02-12 | REQ-L02-23 | TC-PERF-XMP-001 | Đạt một phần | `cargo bench -p literaw-preset --bench xmp_import -- --quick` đo parse + map một tệp 64 KiB, p95 = 0,584 ms trên 1.000 mẫu trước khi đồng bộ main và 5,316 ms sau khi đồng bộ main (chạy cùng các kiểm tra cục bộ). Kiểm lô, UI và máy Tier B thuộc T-L02-08. |
 
 ## 2. Ngân sách
 | Chỉ số | Mục tiêu | Thực đo | Máy | Đạt |
 |---|---|---|---|---|
-| 1 tệp ≤ 64 KiB | ≤ 20 ms p95 | | | |
+| 1 tệp ≤ 64 KiB | ≤ 20 ms p95 | 0,584 ms p95 ban đầu / 5,316 ms p95 sau đồng bộ main (1.000 mẫu mỗi lần, release) | WSL2 Ubuntu 26.04.1, Ryzen 9 9950X3D | Đạt cục bộ |
 | Lô 100 tệp | ≤ 3 s | | | |
 | Coverage XMP-SET | mean ≥ 90 %, min ≥ 75 % | | | |
 | ΔE00 vs tham chiếu | mean ≤ 3 (NFR-036, DEC-094) | | | |

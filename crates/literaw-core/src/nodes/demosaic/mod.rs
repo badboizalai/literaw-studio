@@ -13,12 +13,15 @@ use crate::nodes::lens_vignette::vignette_gain;
 use crate::optics::VignetteModel;
 use crate::params::{DemosaicMethod, DevelopParams, HlReconstruct};
 use bytemuck::{Pod, Zeroable};
+use literaw_gpu::develop::{DemosaicKernel, DevelopError, DevelopGpu};
 use rayon::prelude::*;
 use tracing::{debug_span, field};
 
 use halfsize::halfsize_cpu;
 use hq::{HALO_HQ, hq_cpu};
-use markesteijn::{HALO_M1, HALO_M3, halfsize_phase, markesteijn1_cpu, markesteijn3_cpu};
+use markesteijn::{
+    HALO_M1, HALO_M3, halfsize_phase, markesteijn1_cpu, markesteijn3_cpu, xtrans_tables,
+};
 use normalize::{NormMosaic, RawMosaic, normalize_cpu, normalize_tile_cpu};
 use pad::{Cfa, reflect_cfa};
 use rcd::{HALO_RCD, rcd_cpu};
@@ -555,33 +558,187 @@ impl DemosaicNode {
                 commit_tile(tile, origin, tw, &data, &rgb);
             }
         }
-        if let Some(full) = full_frame {
-            let norm = normalize_cpu(&self.source.raw_mosaic(), full).map_err(other)?;
-            let mosaic = NormMosaic {
-                data: &norm,
-                width: full.w,
-                height: full.h,
-                cfa: &s.cfa,
-                wb_ref: s.wb_ref,
-            };
-            check_cancel(input)?;
-            self.highlight.apply(hl, &mosaic, &mut frame);
-            check_cancel(input)?;
-            let row_w = roi.w as usize;
-            let stride = s.width as usize;
-            out.par_chunks_mut(row_w.max(1))
-                .enumerate()
-                .for_each(|(dy, dst_row)| {
-                    let y = roi.y + u32::try_from(dy).unwrap_or(0);
-                    let src_row = &frame[y as usize * stride + roi.x as usize..][..row_w];
-                    for (dx, (dst, &px)) in dst_row.iter_mut().zip(src_row).enumerate() {
-                        let x = roi.x + u32::try_from(dx).unwrap_or(0);
-                        *dst =
-                            finalize_px(px, &mosaic, x.cast_signed() - 1, y.cast_signed() - 1, 3);
-                    }
-                });
+        if full_frame.is_some() {
+            self.finish_full_frame(p, input, roi, &mut frame, &mut out)?;
         }
         Ok(out)
+    }
+
+    fn finish_full_frame(
+        &self,
+        p: &DevelopParams,
+        input: &NodeInput<'_>,
+        roi: Roi,
+        frame: &mut [[f32; 3]],
+        out: &mut [[f32; 4]],
+    ) -> Result<(), ExecError> {
+        let s = &self.source;
+        let full = Roi {
+            x: 0,
+            y: 0,
+            w: s.width,
+            h: s.height,
+        };
+        let norm = normalize_cpu(&self.source.raw_mosaic(), full).map_err(other)?;
+        let mosaic = NormMosaic {
+            data: &norm,
+            width: full.w,
+            height: full.h,
+            cfa: &s.cfa,
+            wb_ref: s.wb_ref,
+        };
+        check_cancel(input)?;
+        self.highlight
+            .apply(p.exposure.hl_reconstruct, &mosaic, frame);
+        check_cancel(input)?;
+        let row_w = roi.w as usize;
+        let stride = s.width as usize;
+        out.par_chunks_mut(row_w.max(1))
+            .enumerate()
+            .for_each(|(dy, dst_row)| {
+                let y = roi.y + u32::try_from(dy).unwrap_or(0);
+                let src_row = &frame[y as usize * stride + roi.x as usize..][..row_w];
+                for (dx, (dst, &px)) in dst_row.iter_mut().zip(src_row).enumerate() {
+                    let x = roi.x + u32::try_from(dx).unwrap_or(0);
+                    *dst = finalize_px(px, &mosaic, x.cast_signed() - 1, y.cast_signed() - 1, 3);
+                }
+            });
+        Ok(())
+    }
+
+    #[allow(clippy::too_many_lines)]
+    pub(crate) fn render_l0_gpu(
+        &self,
+        p: &DevelopParams,
+        input: &NodeInput<'_>,
+        gpu: &DevelopGpu,
+    ) -> Result<Option<Vec<[f32; 4]>>, ExecError> {
+        check_cancel(input)?;
+        self.check_source()?;
+        // GPU N01 does not apply the source-space correction used by CPU N02.
+        if self.vignette.is_some() {
+            return Ok(None);
+        }
+        let plan = self.plan(p, input.quality, input.level);
+        let s = &self.source;
+        let tables = match (&s.cfa, plan.algo) {
+            (Cfa::XTrans(cfa), DemosaicAlgo::Markesteijn1) => {
+                Some(xtrans_tables(cfa, 1).map_err(other)?)
+            }
+            (Cfa::XTrans(cfa), DemosaicAlgo::Markesteijn3) => {
+                Some(xtrans_tables(cfa, 3).map_err(other)?)
+            }
+            _ => None,
+        };
+        let kernel = match (plan.algo, tables.as_ref()) {
+            (DemosaicAlgo::Rcd, _) => DemosaicKernel::Rcd,
+            (DemosaicAlgo::Hq, _) => DemosaicKernel::Hq,
+            (_, Some(t)) => DemosaicKernel::XTrans {
+                header: [
+                    t.n_dirs,
+                    t.halfsize_phase.0.into(),
+                    t.halfsize_phase.1.into(),
+                    0,
+                ],
+                taps: &t.taps,
+            },
+            _ => return Ok(None),
+        };
+
+        let span = debug_span!("node", id = "N04.gpu", algo = ?plan.algo);
+        let _entered = span.enter();
+        let algo = AlgoParams {
+            eps: 1e-5,
+            clip_frac: CLIP_FRAC,
+            green_clamp: 0.25,
+            decide_tau: 0.1,
+            homog_k: 8.0,
+            select_frac: 0.875,
+            n_dirs: tables.as_ref().map_or(0, |t| t.n_dirs),
+            pass_index: 0,
+        };
+        let period = s.cfa.period_u32();
+        let mut params = DemosaicParams::zeroed();
+        params.image_size = [s.width, s.height];
+        params.cfa_period = period;
+        params.algo = plan.algo as u32;
+        params.wb_ref[..3].copy_from_slice(&s.wb_ref);
+        for (i, &black) in s
+            .black_per_cfa
+            .iter()
+            .enumerate()
+            .take(s.cfa.period().pow(2))
+        {
+            let range = s.white - black;
+            params.black[i / 4][i % 4] = black;
+            params.inv_range[i / 4][i % 4] = if range > 0.0 && range.is_finite() {
+                range.recip()
+            } else {
+                0.0
+            };
+        }
+        for (i, c) in
+            (0..period * period).map(|i| (i as usize, s.cfa.color_at(i / period, i % period)))
+        {
+            params.cfa[i / 4][i % 4] = c.into();
+        }
+
+        let roi = Roi {
+            x: 0,
+            y: 0,
+            w: s.width,
+            h: s.height,
+        };
+        let halo = plan.halo + u32::from(plan.algo == DemosaicAlgo::Markesteijn1);
+        let tile_sizes: &[u32] = if plan.tile > 512 {
+            &[plan.tile, 512]
+        } else {
+            &[plan.tile.max(512)]
+        };
+        let mut rgb = None;
+        for &tile_size in tile_sizes {
+            let tiles = TilePlan::new(s.width, s.height, roi, tile_size, halo, &s.cfa);
+            let uniforms = tiles
+                .tiles
+                .iter()
+                .take_while(|_| !input.cancel.is_cancelled())
+                .map(|t| {
+                    let Roi { x, y, w, h } = t.core;
+                    let params = DemosaicParams {
+                        tile_origin: t.tile_origin(),
+                        tile_size: t.padded_extent(),
+                        core_origin: [halo; 2],
+                        core_size: [w, h],
+                        ..params
+                    };
+                    (params, [x, y, w, h], halo)
+                });
+            match gpu.demosaic(&s.mosaic, (s.width, s.height), kernel, &algo, uniforms) {
+                Ok(frame) => {
+                    rgb = Some(frame);
+                    break;
+                }
+                Err(error) => {
+                    check_cancel(input)?;
+                    tracing::warn!(%error, tile_size, "N04 GPU demosaic failed");
+                    if matches!(error, DevelopError::Lost) {
+                        break;
+                    }
+                }
+            }
+        }
+        check_cancel(input)?;
+        let Some(mut rgb) = rgb else {
+            return Ok(None);
+        };
+        if !rgb.par_iter().flatten().all(|v| v.is_finite()) {
+            tracing::warn!("N04 GPU demosaic returned non-finite pixels, falling back to CPU");
+            return Ok(None);
+        }
+        let mut out = alloc(rgb.len())?;
+        out.resize(rgb.len(), [0.0; 4]);
+        self.finish_full_frame(p, input, roi, &mut rgb, &mut out)?;
+        Ok(Some(out))
     }
 }
 

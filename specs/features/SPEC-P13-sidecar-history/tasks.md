@@ -186,7 +186,7 @@ status: Draft
 - **Mô tả:** Verification + RTM + CHG đề xuất (06 §1–2, NFR-030, TC-UNIT-SIDE-004).
 - **Routing:** model=sonnet · effort=low
 - **DoD:** DoD chung (đầu tệp).
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #767)
 - **Chi phí agent (ghi sau):** tokens/thời gian
 
 ## T-P13-CHG2-01 — Schema v2/v3: `face_ref`, `ai`, `$id`, kiểu Rust, migrations.md (CHG-002/004/006)

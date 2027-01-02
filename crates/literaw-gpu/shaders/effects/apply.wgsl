@@ -31,7 +31,8 @@ struct EffectsDrt {
 @group(0) @binding(7) var halation_field: texture_2d<f32>;
 
 fn effect_view_position(pixel: vec2<u32>) -> vec2<f32> {
-    let p = min((vec2<f32>(pixel) + 0.5) * effects.grid_scale, vec2<f32>(128.0));
+    let origin = round(effects.uv_origin / effects.uv_scale);
+    let p = min((origin + vec2<f32>(pixel) + 0.5) * effects.grid_scale, vec2<f32>(128.0));
     let cell = min(vec2<u32>(p), vec2<u32>(127u));
     let fraction = p - vec2<f32>(cell);
     let index = cell.y * 129u + cell.x;

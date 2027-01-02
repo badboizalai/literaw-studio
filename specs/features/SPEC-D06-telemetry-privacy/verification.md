@@ -9,11 +9,11 @@ date:
 ## 1. Ma trận AC
 | AC | REQ | Test (TC) | Kết quả | Bằng chứng (link CI/artifact) |
 |---|---|---|---|---|
-| AC-D06-01 | REQ-D06-01, -02 | TC-UNIT-TEL-001, TC-INT-TEL-001 | Chưa chạy | |
+| AC-D06-01 | REQ-D06-01, -02 | TC-UNIT-TEL-001, TC-INT-TEL-001 | Đạt phần mặc định tắt; chờ T-D06-03 (trường có kiểu, hiệu lực đồng ý) và T-D06-06 (TC-INT-TEL-001) | `cargo test -p literaw-app --test privacy_defaults`: 3 đạt. Cờ chưa có trong `Settings` được tính là tắt. |
 | AC-D06-02 | REQ-D06-03, -04, -06 | TC-E2E-TEL-001, TC-UNIT-TEL-002 | Chưa chạy | |
 | AC-D06-03 | REQ-D06-05 | TC-INT-TEL-002 | Chưa chạy | |
 | AC-D06-04 | REQ-D06-07, -11 | TC-UNIT-TEL-003, TC-UNIT-TEL-004, TC-INT-TEL-008 | Hoãn sau v1 (CHG-0110) | |
-| AC-D06-05 | REQ-D06-08, -09 | TC-UNIT-TEL-005 | Chưa chạy | |
+| AC-D06-05 | REQ-D06-08, -09 | TC-UNIT-TEL-005 | Đạt phần schema; chờ T-D06-04 cho guard và minidump | `cargo test -p literaw-telemetry`: `privacy_no_pii` có 1 đạt, 4 bỏ qua. Chạy riêng `--ignored`: 4 lỗi đúng dự kiến vì guard chặn mọi báo cáo, chưa ghi cảnh báo và chưa che minidump. |
 | AC-D06-06 | REQ-D06-10 | TC-UNIT-TEL-006 | Hoãn sau v1 (CHG-0110) | |
 | AC-D06-07 | REQ-D06-12, -19 | TC-INT-TEL-003 | Chưa chạy | |
 | AC-D06-08 | REQ-D06-13, -14, -15 | TC-INT-TEL-004 | Chưa chạy | |
