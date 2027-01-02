@@ -2973,6 +2973,20 @@
         "tooltip_short": "Chép mặt nạ tương thích.",
         "tooltip_long": "Bỏ qua mặt nạ cọ và mặt nạ gắn với khuôn mặt. Mặt nạ AI được tính lại trên ảnh đích.",
         "guide_anchor": "10-xu-ly-hang-loat-va-xuat-anh#hang-loat"
+      },
+      "retouch": {
+        "label": "Làm đẹp da",
+        "tooltip_short": "Chép làm mịn da, khuyết điểm, tông da, mắt và răng (không gồm màu môi).",
+        "tooltip_long": "Lấy các lớp làm đẹp da gắn mặt chính trên ảnh chủ, nhân hệ số cường độ và giới hạn theo ngữ cảnh ảnh đích. Không chép màu môi, lớp vẽ tay hay tọa độ xóa mụn của ảnh chủ.",
+        "guide_anchor": "10-xu-ly-hang-loat-va-xuat-anh#hang-loat"
+      }
+    },
+    "retouch": {
+      "amount_scale": {
+        "label": "Mức áp dụng làm đẹp da",
+        "tooltip_short": "Nhân cường độ làm đẹp da 0–150% trước khi giới hạn ngữ cảnh.",
+        "tooltip_long": "Điều chỉnh hệ số tổng cho nhóm làm đẹp da khi dán hoặc đồng bộ hàng loạt. Giá trị sau khi nhân vẫn đi qua giới hạn thẩm mỹ của ngữ cảnh ảnh đích.",
+        "guide_anchor": "10-xu-ly-hang-loat-va-xuat-anh#hang-loat"
       }
     },
     "sync": {
@@ -3359,7 +3373,8 @@
         "skipped_masks": "{count, plural, other {Đã chép thiết lập, bỏ qua # mặt nạ cọ hoặc mặt nạ gắn với khuôn mặt.}}",
         "copied": "Đã chép thiết lập.",
         "match_title": "Khớp phơi sáng/WB…",
-        "match_targets": "{count, plural, other {Khớp # ảnh theo ảnh tham chiếu}}"
+        "match_targets": "{count, plural, other {Khớp # ảnh theo ảnh tham chiếu}}",
+        "retouch_scope": "Nhóm Làm đẹp da không gồm màu môi và lớp vẽ tay; giá trị được giới hạn theo ngữ cảnh ảnh đích."
       },
       "report": {
         "title": "Kết quả hàng loạt",
@@ -3378,6 +3393,8 @@
         "orientation_mismatch": "Hướng ảnh khác ảnh chủ",
         "too_many_masks": "Vượt giới hạn mặt nạ",
         "no_face": "Không có khuôn mặt phù hợp",
+        "face_analysis_unavailable": "Không thể chạy phân tích khuôn mặt",
+        "blemish_unsupported": "Chưa hỗ trợ tạo điểm xóa mụn tự động trên ảnh đích",
         "ambiguous_face": "Có nhiều khuôn mặt",
         "clipped": "Vùng sáng hoặc tối bị cắt",
         "extreme": "Thông số vượt giới hạn",

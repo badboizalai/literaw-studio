@@ -21,13 +21,15 @@ use tokio_util::sync::CancellationToken;
 
 use crate::batch::autosync::{AutoSync, Scope, Selection};
 use crate::batch::{
-    AutoSyncState, BatchHistory, BatchStarted, BatchTarget, CopyGroup, CopyResult, FailItem,
-    MAX_REPORT_ITEMS, MAX_TARGETS, MatchProxy, MatchRequest, PasteRequest, ReferenceStats,
-    SettingsClipboard, SkipItem, SkipReason, SyncReport, SyncRequest, match_plan, sidecar_code,
+    AutoSyncState, BatchHistory, BatchStarted, BatchTarget, CopyGroup, CopyResult,
+    DEFAULT_RETOUCH_SCALE, FailItem, MAX_REPORT_ITEMS, MAX_TARGETS, MatchProxy, MatchRequest,
+    PasteRequest, ReferenceStats, SettingsClipboard, SkipItem, SkipReason, SyncReport, SyncRequest,
+    faces_from_set, match_plan, sidecar_code, validate_retouch_scale,
 };
 use crate::ipc::error::{ErrorCode, IpcError};
 use crate::ipc::guard::{IpcResult, MAX_COMMAND_PAYLOAD, ipc_guard, serialized_command_size};
 use crate::ipc::jobs::{JobHandle, JobKind, JobRegistry};
+use crate::ipc::retouch_faces::RetouchAnalysisStore;
 use crate::ipc::version::SessionRegistry;
 use crate::library::{BatchImage, Library};
 use crate::session::open::PROCESS_VERSION;
@@ -50,10 +52,19 @@ pub struct BatchState {
     completed: Arc<Mutex<HashSet<String>>>,
     queue: Sender<(JobHandle, Run)>,
     auto_sync: Arc<AutoSync>,
+    analysis: RetouchAnalysisStore,
 }
 
 impl Default for BatchState {
     fn default() -> Self {
+        Self::with_retouch_analysis(RetouchAnalysisStore::default())
+    }
+}
+
+impl BatchState {
+    /// Creates a batch state backed by the app's shared per-image retouch analysis.
+    #[must_use]
+    pub fn with_retouch_analysis(analysis: RetouchAnalysisStore) -> Self {
         let (queue, mut receiver) = channel::<(JobHandle, Run)>(16);
         spawn(async move {
             let history = Arc::new(Mutex::new(BatchHistory::default()));
@@ -85,6 +96,7 @@ impl Default for BatchState {
             completed: Arc::default(),
             queue,
             auto_sync: Arc::default(),
+            analysis,
         }
     }
 }
@@ -98,13 +110,14 @@ fn invalid(path: &'static str) -> IpcError {
 }
 
 fn validate_groups(groups: &[CopyGroup]) -> IpcResult<()> {
-    if groups.is_empty()
-        || groups.contains(&CopyGroup::Retouch)
-        || groups.contains(&CopyGroup::Liquify)
-    {
+    if groups.is_empty() || groups.contains(&CopyGroup::Liquify) {
         return Err(invalid("groups"));
     }
     Ok(())
+}
+
+fn validate_scale(scale: Option<f32>) -> IpcResult<f32> {
+    validate_retouch_scale(scale).map_err(|_| invalid("retouchScale"))
 }
 
 fn valid_image_id(id: &str) -> bool {
@@ -215,6 +228,7 @@ fn current_params(
 fn snapshot(
     sessions: &SessionRegistry,
     writer: &SidecarWriter,
+    analysis: &RetouchAnalysisStore,
     id: String,
     image: BatchImage,
     groups: &[CopyGroup],
@@ -222,8 +236,20 @@ fn snapshot(
 ) -> IpcResult<(Snapshot, CopyResult)> {
     let (target, landscape) = resolve(id, image, groups.contains(&CopyGroup::Crop), token)?;
     let params = current_params(sessions, writer, &target)?;
-    let (clipboard, result) = SettingsClipboard::copy(target.image_id, &params, groups)
-        .map_err(|_| IpcError::new(ErrorCode::SidecarCorrupt))?;
+    let resolved_faces = if groups.contains(&CopyGroup::Retouch) {
+        analysis
+            .get(&target.image_id)
+            .map(|result| faces_from_set(&result.faces))
+    } else {
+        None
+    };
+    let (clipboard, result) = SettingsClipboard::copy_with_faces(
+        target.image_id,
+        &params,
+        groups,
+        resolved_faces.as_deref(),
+    )
+    .map_err(|_| IpcError::new(ErrorCode::SidecarCorrupt))?;
     Ok((
         Snapshot {
             clipboard,
@@ -258,6 +284,7 @@ struct ApplyCtx {
     library: Library,
     sessions: SessionRegistry,
     writer: Arc<SidecarWriter>,
+    analysis: RetouchAnalysisStore,
 }
 
 fn apply(
@@ -267,6 +294,7 @@ fn apply(
     snapshot: &Snapshot,
     groups: &[CopyGroup],
     targets: &[String],
+    retouch_scale: f32,
 ) -> IpcResult<SyncReport> {
     let total = u32::try_from(targets.len()).unwrap_or(u32::MAX);
     tracing::info!(job_id = %job.id().0, total, "batch apply");
@@ -305,16 +333,19 @@ fn apply(
     if job.token().is_cancelled() {
         return Err(IpcError::new(ErrorCode::Cancelled));
     }
-    let mut report = history.apply_sync(
+    let mut report = history.apply_sync_retouch(
         &ctx.writer,
         &ctx.sessions,
         &job.id().0,
         &snapshot.clipboard,
         groups,
         &resolved,
+        Some(&ctx.analysis),
+        retouch_scale,
     );
     report.failed_count += failed_count;
-    let room = MAX_REPORT_ITEMS.saturating_sub(report.failed.len() + report.skipped.len());
+    let room = MAX_REPORT_ITEMS
+        .saturating_sub(report.failed.len() + report.skipped.len() + report.limited.len());
     report.failed.extend(failed.into_iter().take(room));
     lock(&ctx.completed).insert(report.batch_id.clone());
     job.progress(total, total);
@@ -518,6 +549,7 @@ pub async fn batch_copy(
             let (snapshot, result) = snapshot(
                 &sessions,
                 &writer,
+                &batch.analysis,
                 image_id,
                 image,
                 &groups,
@@ -561,10 +593,12 @@ pub async fn batch_paste(
         library: library.inner().clone(),
         sessions: sessions.inner().clone(),
         writer: writer.inner().clone(),
+        analysis: batch.analysis.clone(),
     };
     let jobs = jobs.inner().clone();
     ipc_guard("batch_paste", || async move {
         validate_targets(&request.targets, &request)?;
+        let retouch_scale = validate_scale(request.retouch_scale)?;
         let snapshot = lock(&batch.clipboard)
             .clone()
             .ok_or_else(|| invalid("clipboard"))?;
@@ -587,6 +621,7 @@ pub async fn batch_paste(
                     &snapshot,
                     &groups,
                     &request.targets,
+                    retouch_scale,
                 )
             },
         )
@@ -612,11 +647,13 @@ pub async fn batch_sync(
         library: library.inner().clone(),
         sessions: sessions.inner().clone(),
         writer: writer.inner().clone(),
+        analysis: batch.analysis.clone(),
     };
     let jobs = jobs.inner().clone();
     ipc_guard("batch_sync", || async move {
         validate_targets(&request.targets, &request)?;
         validate_groups(&request.groups)?;
+        let retouch_scale = validate_scale(request.retouch_scale)?;
         request.targets.retain(|id| id != &request.source);
         if request.targets.is_empty() {
             return Err(invalid("targets"));
@@ -635,6 +672,7 @@ pub async fn batch_sync(
                 let (snapshot, _) = snapshot(
                     &worker_ctx.sessions,
                     &worker_ctx.writer,
+                    &worker_ctx.analysis,
                     request.source,
                     source,
                     &request.groups,
@@ -647,6 +685,7 @@ pub async fn batch_sync(
                     &snapshot,
                     &request.groups,
                     &request.targets,
+                    retouch_scale,
                 )
             },
         )
@@ -672,6 +711,7 @@ pub async fn batch_match(
         library: library.inner().clone(),
         sessions: sessions.inner().clone(),
         writer: writer.inner().clone(),
+        analysis: batch.analysis.clone(),
     };
     let jobs = jobs.inner().clone();
     ipc_guard("batch_match", || async move {
@@ -809,6 +849,7 @@ pub async fn batch_auto_sync_set(
             library: library.inner().clone(),
             sessions: sessions.inner().clone(),
             writer: writer.inner().clone(),
+            analysis: batch.analysis.clone(),
         };
         let queue = batch.queue.clone();
         let jobs = jobs.inner().clone();
@@ -837,7 +878,15 @@ pub async fn batch_auto_sync_set(
                             clipboard: clip,
                             landscape: None,
                         };
-                        apply(&ctx, history, job, &snapshot, &groups, &targets)
+                        apply(
+                            &ctx,
+                            history,
+                            job,
+                            &snapshot,
+                            &groups,
+                            &targets,
+                            DEFAULT_RETOUCH_SCALE,
+                        )
                     },
                 ));
             },
