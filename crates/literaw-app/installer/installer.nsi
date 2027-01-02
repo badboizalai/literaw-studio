@@ -596,7 +596,9 @@ Section Install
 
 install_access_failed:
   ${If} $NonInteractive = 1
-    !insertmacro WriteErrorToConsole "$INSTDIR$\n"
+    !insertmacro WriteErrorToConsole "$(^CantWrite)$INSTDIR$\n"
+  ${Else}
+    MessageBox MB_OK|MB_ICONSTOP "$(^CantWrite)$INSTDIR"
   ${EndIf}
   SetErrorLevel 4
   Quit
@@ -856,6 +858,9 @@ Section Uninstall
   Goto uninstall_done
 
 uninstall_write_failed:
+  ${If} $NonInteractive = 0
+    MessageBox MB_OK|MB_ICONSTOP "$(^CantWrite)$INSTDIR"
+  ${EndIf}
   SetErrorLevel 4
   Quit
 uninstall_done:
