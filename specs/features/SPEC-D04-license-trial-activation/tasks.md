@@ -27,7 +27,7 @@ status: Draft
 - **Routing:** model=sonnet · effort=high · agent=implementer-rust
 - **Test trước:** TC-UNIT-LIC-001…005
 - **DoD:** DoD chung (đầu tệp) + các test ở mục "Test trước" xanh; Opus review crypto.
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #815)
 
 ## T-D04-03 — `tools/license-issuer` (keygen, issue, crl, offline-respond)
 - **Việc người:** Cấp key 1.0 và thao tác khóa thật do QA/Release Engineer thực hiện thủ công; test dùng khóa fixture.
