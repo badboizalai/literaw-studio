@@ -1,0 +1,33 @@
+{
+  "comment": "TEST ONLY. SPEC-D04 contracts/test-vectors.md (kt is a public test key) and RFC 8032 section 7.1. v9_*: V1 payload with a signature verify_strict must reject.",
+  "kt_public_key": "10302f8eddf13ca6eecaea04296f0bd5696669f66da13141e6c468ed5d765d95",
+  "v1_payload": "{\"edition\":\"personal\",\"features\":[\"core\",\"ai_retouch\"],\"issued\":\"2026-12-01\",\"kid\":\"kt\",\"lid\":\"01JF8Z3K6Q2W9X4M7N5P0R1T2V\",\"max_major\":1,\"seats\":2,\"v\":1}",
+  "v1_license": "LRL1.eyJlZGl0aW9uIjoicGVyc29uYWwiLCJmZWF0dXJlcyI6WyJjb3JlIiwiYWlfcmV0b3VjaCJdLCJpc3N1ZWQiOiIyMDI2LTEyLTAxIiwia2lkIjoia3QiLCJsaWQiOiIwMUpGOFozSzZRMlc5WDRNN041UDBSMVQyViIsIm1heF9tYWpvciI6MSwic2VhdHMiOjIsInYiOjF9.EMoj74R99sVTAYaOKDkeuGWy0BVivAJqT17hMUHXphrGfqKsUs2iMwyCULPQOKXVGhgl9P3pWOhYPzne9nwyDA",
+  "v2_wrong_major": "LRL1.eyJlZGl0aW9uIjoicGVyc29uYWwiLCJmZWF0dXJlcyI6WyJjb3JlIiwiYWlfcmV0b3VjaCJdLCJpc3N1ZWQiOiIyMDI2LTEyLTAxIiwia2lkIjoia3QiLCJsaWQiOiIwMUpGOFozSzZRMlc5WDRNN041UDBSMVQyViIsIm1heF9tYWpvciI6MCwic2VhdHMiOjIsInYiOjF9.6xser6N68qdk3fo-dA0_GEUVzKhXhhjtDmU7lCuV9opGiYUf7Wjl0-WWZgV2AhlB0bJUbCShguaEdp0INpGHAA",
+  "v3_non_canonical": "LRL1.eyJlZGl0aW9uIjogInBlcnNvbmFsIiwgImZlYXR1cmVzIjogWyJjb3JlIiwgImFpX3JldG91Y2giXSwgImlzc3VlZCI6ICIyMDI2LTEyLTAxIiwgImtpZCI6ICJrdCIsICJsaWQiOiAiMDFKRjhaM0s2UTJXOVg0TTdONVAwUjFUMlYiLCAibWF4X21ham9yIjogMSwgInNlYXRzIjogMiwgInYiOiAxfQ.vhBd43y6g0Idmh075OyBbmC8OoAHytn3Ph7TfwLbfTRyVzPfSX7DevWdRRxAwXODcQNF3JMC78t8QCa4JQroBQ",
+  "v9_s_plus_l": "LRL1.eyJlZGl0aW9uIjoicGVyc29uYWwiLCJmZWF0dXJlcyI6WyJjb3JlIiwiYWlfcmV0b3VjaCJdLCJpc3N1ZWQiOiIyMDI2LTEyLTAxIiwia2lkIjoia3QiLCJsaWQiOiIwMUpGOFozSzZRMlc5WDRNN041UDBSMVQyViIsIm1heF9tYWpvciI6MSwic2VhdHMiOjIsInYiOjF9.EMoj74R99sVTAYaOKDkeuGWy0BVivAJqT17hMUHXphqzUpgJbTC1i-IeSFavMoTqGhgl9P3pWOhYPzne9nwyHA",
+  "v9_small_order_r": "LRL1.eyJlZGl0aW9uIjoicGVyc29uYWwiLCJmZWF0dXJlcyI6WyJjb3JlIiwiYWlfcmV0b3VjaCJdLCJpc3N1ZWQiOiIyMDI2LTEyLTAxIiwia2lkIjoia3QiLCJsaWQiOiIwMUpGOFozSzZRMlc5WDRNN041UDBSMVQyViIsIm1heF9tYWpvciI6MSwic2VhdHMiOjIsInYiOjF9.AQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAADbHQw9rWTM3ngtbZ6IRVLbMPP-XoYkCsrFHoAua1teAA",
+  "rfc8032": [
+    {
+      "name": "TEST 1",
+      "seed": "9d61b19deffd5a60ba844af492ec2cc44449c5697b326919703bac031cae7f60",
+      "public_key": "d75a980182b10ab7d54bfed3c964073a0ee172f3daa62325af021a68f707511a",
+      "message": "",
+      "signature": "e5564300c360ac729086e2cc806e828a84877f1eb8e5d974d873e065224901555fb8821590a33bacc61e39701cf9b46bd25bf5f0595bbe24655141438e7a100b"
+    },
+    {
+      "name": "TEST 2",
+      "seed": "4ccd089b28ff96da9db6c346ec114e0f5b8a319f35aba624da8cf6ed4fb8a6fb",
+      "public_key": "3d4017c3e843895a92b70aa74d1b7ebc9c982ccf2ec4968cc0cd55f12af4660c",
+      "message": "72",
+      "signature": "92a009a9f0d4cab8720e820b5f642540a2b27b5416503f8fb3762223ebdb69da085ac1e43e15996e458f3613d0f11d8c387b2eaeb4302aeeb00d291612bb0c00"
+    },
+    {
+      "name": "TEST 3",
+      "seed": "c5aa8df43f9f837bedb7442f31dcb7b166d38535076f094b85ce3a2e0b4458f7",
+      "public_key": "fc51cd8e6218a1a38da47ed00230f0580816ed13ba3303ac5deb911548908025",
+      "message": "af82",
+      "signature": "6291d657deec24024827e69c3abe01a30ce548a284743a445e3680d7db5ac3ac18ff9b538d16f290ae67f760984dc6594a7c15e9716ed28dc027beceea1ec40a"
+    }
+  ]
+}
