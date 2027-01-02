@@ -41,7 +41,6 @@ proptest! {
 
     // TC-UNIT-LIC-003 (V5): no single flipped bit in the payload or signature survives.
     #[test]
-    #[ignore = "T-D04-02: verify not implemented yet"]
     fn any_flipped_bit_is_rejected(bit in 0..(153 + 64) * 8_usize) {
         let payload = vector("v1_payload").as_bytes();
         let signature = B64.decode(vector("v1_license").rsplit('.').next().unwrap()).unwrap();
@@ -65,7 +64,6 @@ proptest! {
 
 // TC-UNIT-LIC-004 (V3): correctly signed JSON that is not in canonical form (RFC 8785).
 #[test]
-#[ignore = "T-D04-02: verify not implemented yet"]
 fn non_canonical_json_is_rejected() {
     let payload = vector("v1_payload");
     let reordered = payload
@@ -83,7 +81,6 @@ fn non_canonical_json_is_rejected() {
 
 // TC-UNIT-LIC-004 (V7): correctly signed canonical JSON outside the payload schema.
 #[test]
-#[ignore = "T-D04-02: verify not implemented yet"]
 fn payload_outside_the_schema_is_rejected() {
     for (from, to) in [
         ("\"seats\"", "\"name\":\"Lan\",\"seats\""),
@@ -101,7 +98,6 @@ fn payload_outside_the_schema_is_rejected() {
 
 // TC-UNIT-LIC-004 (V6): a key id that is not built in, whoever signed it.
 #[test]
-#[ignore = "T-D04-02: verify not implemented yet"]
 fn unknown_key_id_is_rejected() {
     assert_eq!(
         check(&edited("\"kt\"", "\"kx\"")),
@@ -111,7 +107,6 @@ fn unknown_key_id_is_rejected() {
 
 // TC-UNIT-LIC-004 (V8): broken envelope.
 #[test]
-#[ignore = "T-D04-02: verify not implemented yet"]
 fn malformed_text_is_rejected() {
     let v1 = vector("v1_license");
     let (body, signature) = v1.rsplit_once('.').unwrap();
@@ -133,7 +128,6 @@ fn malformed_text_is_rejected() {
 
 // TC-UNIT-LIC-004 (V9): S + L, and a small-order R that only `verify_strict` rejects.
 #[test]
-#[ignore = "T-D04-02: verify not implemented yet"]
 fn malleable_signatures_are_rejected() {
     for name in ["v9_s_plus_l", "v9_small_order_r"] {
         assert_eq!(check(vector(name)), Err(LicenseError::Signature), "{name}");
@@ -142,7 +136,6 @@ fn malleable_signatures_are_rejected() {
 
 // TC-UNIT-LIC-004 (REQ-D04-03): the reason strings the UI and IPC rely on.
 #[test]
-#[ignore = "T-D04-02: reason not implemented yet"]
 fn reasons_match_the_ipc_contract() {
     for (error, reason) in [
         (LicenseError::Format, "format"),
