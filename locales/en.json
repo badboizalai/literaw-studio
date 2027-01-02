@@ -1631,21 +1631,93 @@
       },
       "even_tone": {
         "label": "Even skin tone",
-        "tooltip_short": "Evens colour, reducing red and yellow blotches.",
-        "tooltip_long": "Unifies colour at low frequency while keeping brightness. When to use: Blotchy skin, red cheeks, face and neck mismatch. Typical values: Amount 40–70. Watch out: Overdoing it removes natural pink.",
-        "guide_anchor": "06-retouch-da#lam-min-da"
+        "tooltip_short": "Evens red and yellow colour blotches while preserving facial shading.",
+        "tooltip_long": "Unifies local chroma and balances colour differences across forehead, cheeks, nose and chin without changing lightness. When to use: Blotchy skin or face-to-neck colour mismatch. Typical values: 40–70.",
+        "guide_anchor": "06-retouch-da#deu-mau-da"
+      },
+      "even_amount": {
+        "label": "Even skin tone amount",
+        "tooltip_short": "Adjusts colour evening from 0 to 100 while keeping lightness unchanged.",
+        "tooltip_long": "Controls chroma evening and regional colour balancing across facial skin. Arrows change by 1, Shift+arrow by 10. Typical values: 30–70.",
+        "guide_anchor": "06-retouch-da#deu-mau-da"
+      },
+      "even_keep_flush": {
+        "label": "Keep cheek flush",
+        "tooltip_short": "Preserves natural rosy flush on the cheeks while evening skin colour.",
+        "tooltip_long": "From 0 to 100 (default 40). Raise to keep natural warmth on the cheeks; lower to soften strong cheek redness.",
+        "guide_anchor": "06-retouch-da#deu-mau-da"
+      },
+      "even_body_match": {
+        "label": "Match face and body",
+        "tooltip_short": "Shifts neck and nearby body skin toward facial skin colour.",
+        "tooltip_long": "From 0 to 100 (default 0). Adjusts chroma and bounded lightness on neck and nearby body skin, fading with distance below the chin. Skipped when neck or body masks are unavailable.",
+        "guide_anchor": "06-retouch-da#deu-mau-da"
+      },
+      "redness": {
+        "label": "Redness reduction",
+        "tooltip_short": "Softens diffuse redness and fine vessels on skin while keeping lightness.",
+        "tooltip_long": "Reduces excess local redness on facial skin without affecting lips or the background. Typical values: 20–60; leave some natural warmth.",
+        "guide_anchor": "06-retouch-da#khu-do"
+      },
+      "redness_amount": {
+        "label": "Redness reduction amount",
+        "tooltip_short": "Adjusts diffuse redness and fine vessel reduction from 0 to 100.",
+        "tooltip_long": "Reduces excess redness within a safe bound so skin never turns grey, preserving luminance. Arrows change by 1, Shift+arrow by 10. Typical values: 20–60.",
+        "guide_anchor": "06-retouch-da#khu-do"
+      },
+      "redness_keep_flush": {
+        "label": "Keep cheek flush (redness)",
+        "tooltip_short": "Protects natural cheek flush while reducing redness elsewhere on skin.",
+        "tooltip_long": "From 0 to 100 (default 40). Softens redness on the nose, chin or outer cheeks while retaining rosy warmth on the apples of the cheeks.",
+        "guide_anchor": "06-retouch-da#khu-do"
+      },
+      "tone_preset": {
+        "label": "Skin tone",
+        "tooltip_short": "Choose a relative skin tone aesthetic; keeps original tone by default.",
+        "tooltip_long": "Applies a bounded relative shift from the subject's own skin colour. Every tone preset is an aesthetic choice, not a beauty benchmark. Only verified presets are offered.",
+        "guide_anchor": "06-retouch-da#tong-da"
+      },
+      "tone_keep": {
+        "label": "Keep original tone",
+        "tooltip_short": "Leaves the subject's original skin tone unchanged.",
+        "tooltip_long": "Default setting for Skin tone. Makes no colour or lightness shift and preserves the subject's natural skin tone.",
+        "guide_anchor": "06-retouch-da#tong-da"
       },
       "cool_white": {
-        "label": "Cool-white skin",
-        "tooltip_short": "Brighter, slightly cool skin in Douyin style.",
-        "tooltip_long": "Raises brightness and shifts toward cool pink. When to use: Beauty, Chinese-style pre-wedding. Typical values: Amount 20–40. Watch out: Overdone looks grey-blue and sickly.",
-        "guide_anchor": "06-retouch-da#lam-min-da"
+        "label": "Bright cool skin",
+        "tooltip_short": "Slightly brighter, cooler relative shift on masked skin.",
+        "tooltip_long": "Raises lightness slightly, shifts hue cooler and lowers chroma slightly relative to original skin (origin: 冷白皮 / cool-fair). An aesthetic choice, not a beauty benchmark. Typical values: 20–40.",
+        "guide_anchor": "06-retouch-da#tong-da"
       },
       "warm_white": {
-        "label": "Warm-white skin",
-        "tooltip_short": "Bright, warm pink skin in Korean style.",
-        "tooltip_long": "Raises brightness while keeping peachy pink. When to use: Korean portraits, yearbook, ao dai. Typical values: Amount 20–40. Watch out: Too much loses facial structure.",
-        "guide_anchor": "06-retouch-da#lam-min-da"
+        "label": "Bright warm skin",
+        "tooltip_short": "Slightly brighter, warm relative shift on masked skin.",
+        "tooltip_long": "Raises lightness slightly, shifts hue gently warmer and softens chroma slightly relative to original skin (origin: 暖白皮 / warm-fair). An aesthetic choice, not a beauty benchmark. Typical values: 20–40.",
+        "guide_anchor": "06-retouch-da#tong-da"
+      },
+      "tone_cream": {
+        "label": "Cream skin",
+        "tooltip_short": "Soft bright tone that eases skin highlights and lowers chroma slightly.",
+        "tooltip_long": "Raises lightness gently, warms hue slightly, lowers chroma and softens bright skin highlights (origin: 奶油肌 / cream). An aesthetic choice, not a beauty benchmark. Typical values: 20–50.",
+        "guide_anchor": "06-retouch-da#tong-da"
+      },
+      "tone_honey": {
+        "label": "Honey skin",
+        "tooltip_short": "Warm honey-like skin tone without lightening the skin.",
+        "tooltip_long": "Keeps lightness gently grounded, shifts hue warmer and enriches chroma slightly relative to original skin (origin: 蜜糖肌 / honey). An aesthetic choice, not a beauty benchmark. Typical values: 20–50.",
+        "guide_anchor": "06-retouch-da#tong-da"
+      },
+      "tone_amount": {
+        "label": "Skin tone amount",
+        "tooltip_short": "Adjusts the selected skin tone preset strength from 0 to 100.",
+        "tooltip_long": "From 0 to 100. Safety caps limit hue, chroma, lightness and face-to-neck colour drift automatically. Arrows change by 1, Shift+arrow by 10.",
+        "guide_anchor": "06-retouch-da#tong-da"
+      },
+      "tone_apply_to": {
+        "label": "Apply skin tone to",
+        "tooltip_short": "Apply skin tone to face and neck/body, or to facial skin only.",
+        "tooltip_long": "Defaults to face and neck/body to avoid face-to-neck mismatch. Falls back to facial skin only when body masks are unavailable or multiple faces are present.",
+        "guide_anchor": "06-retouch-da#tong-da"
       },
       "neutral_db": {
         "label": "Neutral-gray Dodge & Burn",
@@ -4862,7 +4934,11 @@
     },
     "retouch": {
       "heal_target": "Target {x}%, {y}%",
-      "heal_source": "Sample source {x}%, {y}%"
+      "heal_source": "Sample source {x}%, {y}%",
+      "tone_all_skin": "Face and neck/body",
+      "tone_face_only": "Face only",
+      "info_body_mask_unavailable": "Body or neck mask unavailable. Using face only.",
+      "info_ctx_blocked": "The current profile blocks automatic skin tone presets."
     },
     "guard": {
       "severity": {
