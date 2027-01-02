@@ -10,6 +10,7 @@ locale_status: draft
 1. **Heal** (`H`): click a blemish, dust spot or small mark. The source is picked automatically; choose a manual source if nearby pixels do not match.
 2. **Clone** (`C`): Alt-click to sample, then paint over the target. Pick a source with similar brightness and texture.
 3. **Classic object removal** (`R`): paint over the object. Split large areas into several small passes; complex backgrounds may show seams.
+4. **Auto-detect blemishes**: scans facial skin using multiscale contrast heuristics (default sensitivity 50) while keeping moles, scars and freckles by default. The overlay encodes status by shape (filled circle = selected, hollow circle = unselected, triangle = kept by default). Press **Tab** to move through proposals, **Space** to toggle a spot, then click **Apply blemishes** to commit in one History step and adjust **Blemish heal amount** as needed.
 Adjust brush size with `[` and `]`. Use feather and opacity to blend the repair into the image. Compare before and after with Backslash; use Undo to reverse a retouch edit.
 
 ## Face analysis {#phan-tich-khuon-mat}
@@ -58,7 +59,7 @@ Turn on **D&B observation overlay** to inspect light and shade on a gray backgro
 ## Advanced skin controls {#da-nang-cao}
 **Remove blemishes & Blemish cover**: remove spots (Sensitivity 50), then use Blemish cover (60–90) for dark marks. Leave a little texture for a natural result.
 **Wrinkle reduction**: Amount 30–50; do not remove wrinkles entirely.
-**Dark circles**: Amount 40–60; avoid pale streaks.
+**Dark circles**: adjust **Dark circle reduction** (typically 30–50) to brighten within a ceiling and restore chroma toward the subject's own cheek colour while preserving texture. Skipped automatically when neither cheek provides a valid reference.
 **Even skin tone**: Amount 40–70 to address red or yellow patches and differences between face and neck.
 **Whitening**:
 - *Cool whitening* (Douyin style): Amount 20–40; it can look blue-grey.
