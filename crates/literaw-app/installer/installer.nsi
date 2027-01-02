@@ -294,8 +294,8 @@ FunctionEnd
 {{#each language_files}}
   !include "{{this}}"
 {{/each}}
-!include "${TAURIDIR}/installer/lang/vi.nsh"
-!include "${TAURIDIR}/installer/lang/en.nsh"
+!include "${TAURIDIR}\installer\lang\vi.nsh"
+!include "${TAURIDIR}\installer\lang\en.nsh"
 
 ; LITERAW: all non-interactive entry points share the same prompt policy.
 !macro LR_SetNonInteractive

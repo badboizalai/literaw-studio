@@ -50,6 +50,16 @@ jobs:
             "TURBOJPEG_INCLUDE_DIR=$codec\include"
           ) >> $env:GITHUB_ENV
 
+      # Licence evidence for `notices generate`, which stage-runtime runs (SPEC-D07, tools/notices/about.toml).
+      - name: Collect cargo-about evidence
+        run: |
+          $PSNativeCommandUseErrorActionPreference = $true
+          cargo install cargo-about --version 0.9.3 --locked --features cli
+          New-Item -ItemType Directory -Force target/notices | Out-Null
+          cargo about generate --format json --locked -m crates/literaw-app/Cargo.toml -c tools/notices/about.toml -o target/notices/cargo-about.json
+
+      - run: pnpm build   # writes the Vite bundle trace that `notices generate` reads
+
       # Also builds LibRaw and exports LIBRAW_DIR for the app build.
       - run: ./scripts/stage-runtime.ps1
 
