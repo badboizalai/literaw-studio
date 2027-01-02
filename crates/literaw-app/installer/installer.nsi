@@ -33,13 +33,8 @@ ManifestDPIAwareness PerMonitorV2
 !include FileFunc.nsh
 !include x64.nsh
 !include WordFunc.nsh
-!include "FileAssociation.nsh"
 !include "Win\COM.nsh"
 !include "Win\Propkey.nsh"
-!include "Win\RestartManager.nsh"
-!include "StrFunc.nsh"
-${StrCase}
-${StrLoc}
 
 ; The tauri directory, i.e. the one holding `tauri.conf.json`. Defined here
 ; rather than with the other defines below because the installer hooks are
@@ -72,13 +67,11 @@ ${StrLoc}
 !define COPYRIGHT "{{copyright}}"
 !define OUTFILE "{{out_file}}"
 !define ARCH "{{arch}}"
-!define ALLOWDOWNGRADES "{{allow_downgrades}}"
 !define DISPLAYLANGUAGESELECTOR "{{display_language_selector}}"
 !define INSTALLWEBVIEW2MODE "{{install_webview2_mode}}"
 !define WEBVIEW2INSTALLERARGS "{{webview2_installer_args}}"
 !define WEBVIEW2BOOTSTRAPPERPATH "{{webview2_bootstrapper_path}}"
 !define WEBVIEW2INSTALLERPATH "{{webview2_installer_path}}"
-!define MINIMUMWEBVIEW2VERSION "{{minimum_webview2_version}}"
 !define WINDOWSUNINSTKEY "Software\Microsoft\Windows\CurrentVersion\Uninstall"
 !define UNINSTKEY "${WINDOWSUNINSTKEY}\${PRODUCTNAME}"
 !define MANUKEY "Software\${MANUFACTURER}"
@@ -99,22 +92,18 @@ Var InstallerArgs
 Var PassiveMode    ; /P
 Var UpdateMode     ; /UPDATE
 Var NoShortcutMode ; /NS
+Var NonInteractive ; /S, /P, or /UPDATE
 
 ; Start menu folder picked in the start menu page,
 ; also used by the uninstaller to find the shortcut to delete
 Var AppStartMenuFolder
 
-; Uninstall registry key of a previous WiX installation,
-; empty when we are not migrating away from WiX
+; The pinned shortcut functions still read these when migrating old shortcuts.
 Var WixUninstallKey
+Var OldMainBinaryName
 
 ; Install directory of a previous installation, read from the registry
 Var PreviousInstallDir
-
-; Main binary name of a previous installation, read from the registry.
-; We used to use the product name as main binary name,
-; so this is not necessarily `${MAINBINARYNAME}.exe`
-Var OldMainBinaryName
 
 ; Install directory passed with `/D=`, empty if there is none.
 ; Kept because `MULTIUSER_INIT` overwrites $INSTDIR when install mode is `both`
@@ -132,7 +121,6 @@ Var VersionCompareResult
 !include "console.nsh"
 !include "context.nsh"
 !include "dpi.nsh"
-!include "process.nsh"
 !include "shell.nsh"
 
 ; Functions built on top of the macros above
@@ -250,16 +238,11 @@ VIAddVersionKey "ProductVersion" "${VERSION}"
   !insertmacro MULTIUSER_PAGE_INSTALLMODE
 !endif
 
-; 4. Custom page to ask user if he wants to reinstall/uninstall
-;    only if a previous installation was detected
-!include "pages\reinstall.nsh"
-Page custom PageReinstall PageLeaveReinstall
-
-; 5. Choose install directory page
+; 4. Choose install directory page
 !define MUI_PAGE_CUSTOMFUNCTION_PRE SkipIfPassive
 !insertmacro MUI_PAGE_DIRECTORY
 
-; 6. Start menu shortcut page
+; 5. Start menu shortcut page
 !if "${STARTMENUFOLDER}" != ""
   !define MUI_PAGE_CUSTOMFUNCTION_PRE SkipIfPassive
   !define MUI_STARTMENUPAGE_DEFAULTFOLDER "${STARTMENUFOLDER}"
@@ -268,10 +251,10 @@ Page custom PageReinstall PageLeaveReinstall
 !endif
 !insertmacro MUI_PAGE_STARTMENU Application $AppStartMenuFolder
 
-; 7. Installation page
+; 6. Installation page
 !insertmacro MUI_PAGE_INSTFILES
 
-; 8. Finish page
+; 7. Finish page
 ;
 ; Don't auto jump to finish page after installation page,
 ; because the installation page has useful info that can be used debug any issues with the installer.
@@ -304,20 +287,25 @@ FunctionEnd
 !insertmacro MUI_UNPAGE_INSTFILES
 
 ;Languages
-; PageReinstall reads the misspelled `choowHowToInstall` as a fallback, and makensis warns
-; about a language string that is read but never set, so default it to an empty string for
-; every language. This runs before the language files are included, so a custom language
-; file that only defines the old spelling overrides the default and the fallback shows its
-; text. `0` as the language id means the language inserted right above.
-; TODO: remove the `choowHowToInstall` fallback in a future major version
 {{#each languages}}
 !insertmacro MUI_LANGUAGE "{{this}}"
-LangString choowHowToInstall 0 ""
 {{/each}}
 !insertmacro MUI_RESERVEFILE_LANGDLL
 {{#each language_files}}
   !include "{{this}}"
 {{/each}}
+!include "${TAURIDIR}/installer/lang/vi.nsh"
+!include "${TAURIDIR}/installer/lang/en.nsh"
+
+; LITERAW: all non-interactive entry points share the same prompt policy.
+!macro LR_SetNonInteractive
+  StrCpy $NonInteractive 0
+  ${If} ${Silent}
+  ${OrIf} $PassiveMode = 1
+  ${OrIf} $UpdateMode = 1
+    StrCpy $NonInteractive 1
+  ${EndIf}
+!macroend
 
 Function .onInit
   ${GetParameters} $InstallerArgs
@@ -336,10 +324,9 @@ Function .onInit
     StrCpy $UpdateMode 1
   ${EndIf}
 
+  !insertmacro LR_SetNonInteractive
   !if "${DISPLAYLANGUAGESELECTOR}" == "true"
-    ; LITERAW (REQ-D01-21): /P and /UPDATE are non-interactive; do not show language dialog.
-    ${If} $PassiveMode <> 1
-    ${AndIf} $UpdateMode <> 1
+    ${If} $NonInteractive = 0
       !insertmacro MUI_LANGDLL_DISPLAY
     ${EndIf}
   !endif
@@ -377,40 +364,108 @@ Function .onInit
     Call SelectInstallScope ; LITERAW
   !endif
 
-  ; LITERAW (REQ-D01-14): downgrades are always blocked where nobody can confirm them
-  ; (silent, passive, update), with exit code 2 and no dialog.
-  ${If} ${Silent}
-  ${OrIf} $PassiveMode = 1
-  ${OrIf} $UpdateMode = 1
-    ; Compare with the same installation the reinstall page would: a WiX one first
-    Call FindWixInstall
-    ${If} $WixSearchResult != ""
-      ReadRegStr $ExistingVersion HKLM "$WixSearchResult" "DisplayVersion"
+FunctionEnd
+
+!macro LR_CheckAppStopped
+  !define LR_RETRY lr_retry_${__LINE__}
+  ${LR_RETRY}:
+  ; The main process and both helper modes run from the same executable.
+  nsis_tauri_utils::FindProcess "${MAINBINARYNAME}.exe"
+  Pop $0
+  ${If} $0 != 1
+    ${If} $NonInteractive = 0
+      MessageBox MB_RETRYCANCEL|MB_ICONEXCLAMATION "$(installer_running_app)" IDRETRY ${LR_RETRY}
     ${Else}
-      ReadRegStr $ExistingVersion SHCTX "${UNINSTKEY}" "DisplayVersion"
+      !insertmacro WriteErrorToConsole "$(installer_running_app)$\n"
     ${EndIf}
-    nsis_tauri_utils::SemverCompare "${VERSION}" $ExistingVersion
-    Pop $VersionCompareResult
-    ; If downgrading
-    ${If} $VersionCompareResult = -1
-      !insertmacro WriteErrorToConsole "$(silentDowngrades)"
+    SetErrorLevel 1
+    Quit
+  ${EndIf}
+  !undef LR_RETRY
+!macroend
+
+; All checks in this section run before WebView2 or any write to the destination.
+Section -Preflight
+  !insertmacro LR_CheckAppStopped
+  ReadRegStr $ExistingVersion SHCTX "${UNINSTKEY}" "DisplayVersion"
+  nsis_tauri_utils::SemverCompare "${VERSION}" $ExistingVersion
+  Pop $VersionCompareResult
+  ${If} $VersionCompareResult = -1
+    ${If} $NonInteractive = 1
+      !insertmacro WriteErrorToConsole "$(installer_downgrade_warning)$\n"
       SetErrorLevel 2
-      Abort
+      Quit
     ${EndIf}
+    MessageBox MB_YESNO|MB_ICONEXCLAMATION|MB_DEFBUTTON2 "$(installer_downgrade_warning)" IDYES +3
+    SetErrorLevel 1
+    Quit
+  ${EndIf}
+SectionEnd
+
+; LITERAW: bootstrap the runtime in NSIS's private temporary directory.
+!if "${INSTALLWEBVIEW2MODE}" != ""
+!define WEBVIEW2CLIENT "Microsoft\EdgeUpdate\Clients\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}"
+Function ReadWebview2Version
+  ${If} ${RunningX64}
+    ReadRegStr $0 HKLM "SOFTWARE\WOW6432Node\${WEBVIEW2CLIENT}" "pv"
+  ${Else}
+    ReadRegStr $0 HKLM "SOFTWARE\${WEBVIEW2CLIENT}" "pv"
+  ${EndIf}
+  ${If} $0 == ""
+  ${OrIf} $0 == "0.0.0.0"
+    ReadRegStr $0 HKCU "SOFTWARE\${WEBVIEW2CLIENT}" "pv"
+  ${EndIf}
+  ${If} $0 == "0.0.0.0"
+    StrCpy $0 ""
   ${EndIf}
 FunctionEnd
 
-; Sections run in the order they are declared,
-; so this has to stay above `Section Install`
-!include "webview2.nsh"
-
-; LITERAW (REQ-D01-08): the runtime is still missing when the WebView2 section aborted,
-; which runs before `Section Install`, so $INSTDIR has not been created.
-Function .onInstFailed
-  ${If} $Webview2Version == ""
-    SetErrorLevel 3
+Section WebView2
+  Call ReadWebview2Version
+  ${If} $0 != ""
+    Goto webview_ready
   ${EndIf}
-FunctionEnd
+  InitPluginsDir
+  StrCpy $1 "$PLUGINSDIR\WebView2Setup.exe"
+  StrCpy $2 -1
+  SetOverwrite try
+  ClearErrors
+  !if "${INSTALLWEBVIEW2MODE}" == "downloadBootstrapper"
+    DetailPrint "$(webview2Downloading)"
+    ; URLMon handles Microsoft's HTTPS download without a second installer dialog.
+    System::Call 'urlmon::URLDownloadToFileW(p 0, w "https://go.microsoft.com/fwlink/p/?LinkId=2124703", w r1, i 0, p 0) i .r2'
+    StrCmp $2 "0" 0 webview_failed
+    IfFileExists "$1" +2
+    Goto webview_failed
+  !else if "${INSTALLWEBVIEW2MODE}" == "embedBootstrapper"
+    File "/oname=$1" "${WEBVIEW2BOOTSTRAPPERPATH}"
+    IfErrors webview_failed
+  !else if "${INSTALLWEBVIEW2MODE}" == "offlineInstaller"
+    File "/oname=$1" "${WEBVIEW2INSTALLERPATH}"
+    IfErrors webview_failed
+  !endif
+
+  DetailPrint "$(installingWebview2)"
+  StrCpy $2 -1
+  ClearErrors
+  ExecWait '"$1" ${WEBVIEW2INSTALLERARGS} /install' $2
+  IfErrors webview_failed
+  StrCmp $2 "0" 0 webview_failed
+  Call ReadWebview2Version
+  StrCmp $0 "" webview_failed webview_ready
+
+webview_failed:
+  DetailPrint "$(installer_webview2_failed) ($2)"
+  ${If} $NonInteractive = 1
+    !insertmacro WriteErrorToConsole "$(installer_webview2_failed) ($2)$\n"
+  ${Else}
+    MessageBox MB_OK|MB_ICONEXCLAMATION "$(installer_webview2_failed) ($2)"
+  ${EndIf}
+  SetErrorLevel 3
+  Quit
+webview_ready:
+SectionEnd
+!endif
 
 ; Size of the installation in KB and the amount of files and directories
 ; it contains, only the size is used but `${GetSize}` needs all three
@@ -419,37 +474,37 @@ Var InstalledFileCount
 Var InstalledDirCount
 
 Section Install
+  ; WebView2 installation may take long enough for the app to have reopened.
+  !insertmacro LR_CheckAppStopped
+  ClearErrors
   SetOutPath $INSTDIR
+  IfErrors install_access_failed
+  GetTempFileName $0 "$INSTDIR"
+  IfErrors install_access_failed
+  Delete "$0"
+  IfErrors install_access_failed
 
-  !ifmacrodef NSIS_HOOK_PREINSTALL
-    !insertmacro NSIS_HOOK_PREINSTALL
-  !endif
-
-  !insertmacro CheckIfAppIsRunning "$INSTDIR\${MAINBINARYNAME}.exe" "${PRODUCTNAME}"
+  ; Report a failed write without the stock File retry dialog in /S or /P.
+  SetOverwrite try
 
   ; Copy main executable
   File "${MAINBINARYSRCPATH}"
+  IfErrors install_access_failed
 
   ; Copy resources
   {{#each resources_dirs}}
-    CreateDirectory "$INSTDIR\\{{this}}"
+    CreateDirectory "$INSTDIR\{{this}}"
+    IfErrors install_access_failed
   {{/each}}
   {{#each resources}}
     File /a "/oname={{this.[1]}}" "{{no-escape @key}}"
+    IfErrors install_access_failed
   {{/each}}
 
   ; Copy external binaries
   {{#each binaries}}
     File /a "/oname={{this}}" "{{no-escape @key}}"
-  {{/each}}
-
-  ; Create file associations
-  {{#each file_associations as |association| ~}}
-    {{#each association.ext as |ext| ~}}
-      {{#with (association-description association.description ext) as |description| ~}}
-         !insertmacro APP_ASSOCIATE "{{ext}}" "{{or association.name ext}}" "{{description}}" "$\"$INSTDIR\${MAINBINARYNAME}.exe$\",0" "Open with ${PRODUCTNAME}" "$\"$INSTDIR\${MAINBINARYNAME}.exe$\" $\"%1$\""
-      {{/with}}
-    {{/each}}
+    IfErrors install_access_failed
   {{/each}}
 
   ; Register deep links
@@ -462,6 +517,7 @@ Section Install
 
   ; Create uninstaller
   WriteUninstaller "$INSTDIR\uninstall.exe"
+  IfErrors install_access_failed
 
   ; Save $INSTDIR in registry for future installations
   WriteRegStr SHCTX "${MANUPRODUCTKEY}" "" $INSTDIR
@@ -471,15 +527,12 @@ Section Install
     ; or when uninstalling
     WriteRegStr SHCTX "${UNINSTKEY}" $MultiUser.InstallMode 1
   !endif
+  IfErrors install_access_failed
 
-  ; Remove old main binary if it doesn't match new main binary name
+  ; Read the old executable name for shortcut migration.
+  StrCpy $WixUninstallKey ""
   ReadRegStr $OldMainBinaryName SHCTX "${UNINSTKEY}" "MainBinaryName"
-  ${If} $OldMainBinaryName != ""
-  ${AndIf} $OldMainBinaryName != "${MAINBINARYNAME}.exe"
-    Delete "$INSTDIR\$OldMainBinaryName"
-  ${EndIf}
-
-  ; Save current MAINBINARYNAME for future updates
+  ClearErrors ; older installs may not have saved the name
   WriteRegStr SHCTX "${UNINSTKEY}" "MainBinaryName" "${MAINBINARYNAME}.exe"
 
   ; Registry information for add/remove programs
@@ -491,6 +544,7 @@ Section Install
   WriteRegStr SHCTX "${UNINSTKEY}" "UninstallString" "$\"$INSTDIR\uninstall.exe$\""
   WriteRegDWORD SHCTX "${UNINSTKEY}" "NoModify" "1"
   WriteRegDWORD SHCTX "${UNINSTKEY}" "NoRepair" "1"
+  IfErrors install_access_failed
 
   ${GetSize} "$INSTDIR" "/M=uninstall.exe /S=0K /G=0" $InstalledSize $InstalledFileCount $InstalledDirCount
   IntOp $InstalledSize $InstalledSize + ${ESTIMATEDSIZE}
@@ -502,6 +556,8 @@ Section Install
     WriteRegStr SHCTX "${UNINSTKEY}" "URLUpdateInfo" "${HOMEPAGE}"
     WriteRegStr SHCTX "${UNINSTKEY}" "HelpLink" "${HOMEPAGE}"
   !endif
+
+  IfErrors install_access_failed
 
   ; Create start menu shortcut
   !insertmacro MUI_STARTMENU_WRITE_BEGIN Application
@@ -519,10 +575,19 @@ Section Install
     !insertmacro NSIS_HOOK_POSTINSTALL
   !endif
 
-  ; Auto close this page for passive mode
-  ${If} $PassiveMode = 1
+  ${If} $NonInteractive = 1
     SetAutoClose true
   ${EndIf}
+  SetErrorLevel 0
+  Goto install_done
+
+install_access_failed:
+  ${If} $NonInteractive = 1
+    !insertmacro WriteErrorToConsole "$INSTDIR$\n"
+  ${EndIf}
+  SetErrorLevel 4
+  Quit
+install_done:
 SectionEnd
 
 ; Arguments passed with the `/ARGS` flag,
@@ -550,8 +615,6 @@ Function un.onInit
     !insertmacro MULTIUSER_UNINIT
   !endif
 
-  !insertmacro MUI_UNGETLANGUAGE
-
   ${un.GetParameters} $InstallerArgs
   ${GetOptions} $InstallerArgs "/P" $PassiveMode
   ${IfNot} ${Errors}
@@ -563,9 +626,20 @@ Function un.onInit
     StrCpy $UpdateMode 1
   ${EndIf}
 
+  !insertmacro LR_SetNonInteractive
+  ${If} $NonInteractive = 0
+    !insertmacro MUI_UNGETLANGUAGE
+  ${EndIf}
   !if "${INSTALLMODE}" == "both"
     Call un.SelectInstallScope ; LITERAW
   !endif
+
+  ; Do not act on an arbitrary directory supplied through NSIS's _?= argument.
+  ReadRegStr $0 SHCTX "${UNINSTKEY}" "InstallLocation"
+  ${If} $0 != '$\"$INSTDIR$\"'
+    SetErrorLevel 4
+    Abort
+  ${EndIf}
 FunctionEnd
 
 {{#if deep_link_protocols}}
@@ -574,34 +648,116 @@ FunctionEnd
 Var DeepLinkCommand
 {{/if}}
 
+; Return the leaf attributes only if every component is physical and readable.
+; Zero means the path cannot be verified. GetParent returns C: at the drive root.
+Function un.PhysicalPathAttributes
+  Pop $0
+  StrCpy $1 0
+  ${DoWhile} $0 != ""
+    StrCpy $2 $0 1 -1
+    ${If} $2 == ":"
+      StrLen $2 $0
+      ${If} $2 = 2
+        Push $1
+        Return
+      ${EndIf}
+      ${ExitDo}
+    ${EndIf}
+    System::Call 'kernel32::GetFileAttributesW(w r0) i .r2'
+    ${If} $2 = -1
+      ${ExitDo}
+    ${EndIf}
+    IntOp $3 $2 & 0x400 ; FILE_ATTRIBUTE_REPARSE_POINT
+    ${If} $3 != 0
+      ${ExitDo}
+    ${EndIf}
+    ${If} $1 = 0
+      StrCpy $1 $2
+    ${EndIf}
+    ${un.GetParent} $0 $0
+  ${Loop}
+  Push 0
+FunctionEnd
+
+; Delete the verified object through its handle. A path replaced after the
+; attributes check must not redirect deletion through a junction.
+Function un.RemovePhysicalPath
+  Pop $5 ; expected file type, 0 for a file or 0x10 for a directory
+  Pop $0
+  ; DELETE | FILE_READ_ATTRIBUTES, no sharing for delete/rename,
+  ; OPEN_EXISTING, FILE_FLAG_BACKUP_SEMANTICS | FILE_FLAG_OPEN_REPARSE_POINT.
+  System::Call 'kernel32::CreateFileW(w r0, i 0x10080, i 3, p 0, i 3, i 0x02200000, p 0) p .r1'
+  ${If} $1 P= -1
+    Push 0
+    Return
+  ${EndIf}
+  StrCpy $4 1 ; an unverifiable path is skipped
+  System::Call 'kernel32::GetFinalPathNameByHandleW(p r1, w .r2, i ${NSIS_MAX_STRLEN}, i 0) i .r3'
+  ${If} $3 > 0
+  ${AndIf} $3 < ${NSIS_MAX_STRLEN}
+  ${AndIf} $2 == "\\?\$0"
+    ; FileAttributeTagInfo, then FileDispositionInfo (one BOOLEAN).
+    System::Call 'kernel32::GetFileInformationByHandleEx(p r1, i 9, *l .r3, i 8) i .r2'
+    IntOp $3 $3 & 0x410 ; FILE_ATTRIBUTE_REPARSE_POINT | FILE_ATTRIBUTE_DIRECTORY
+    ${If} $2 != 0
+    ${AndIf} $3 = $5
+      System::Call 'kernel32::SetFileInformationByHandle(p r1, i 4, *i 1, i 1) i .r4'
+    ${EndIf}
+  ${EndIf}
+  System::Call 'kernel32::CloseHandle(p r1)'
+  Push $4
+FunctionEnd
+
+!macro LR_DeleteInstalledFile PATH
+  Push "${PATH}"
+  Call un.PhysicalPathAttributes
+  Pop $0
+  ${If} $0 != 0
+    IntOp $0 $0 & 0x10 ; FILE_ATTRIBUTE_DIRECTORY
+    ${If} $0 = 0
+      Push "${PATH}"
+      Push 0
+      Call un.RemovePhysicalPath
+      Pop $0
+      ${If} $0 = 0
+        Goto uninstall_write_failed
+      ${EndIf}
+    ${EndIf}
+  ${EndIf}
+!macroend
+
+!macro LR_RemoveEmptyDir PATH
+  Push "${PATH}"
+  Call un.PhysicalPathAttributes
+  Pop $0
+  IntOp $0 $0 & 0x10
+  ${If} $0 != 0
+    Push "${PATH}"
+    Push 0x10
+    Call un.RemovePhysicalPath
+    Pop $0
+  ${EndIf}
+!macroend
+
+!ifmacrodef LR_HOOK_FUNCTIONS
+  !insertmacro LR_HOOK_FUNCTIONS
+!endif
+
 Section Uninstall
+  !insertmacro LR_CheckAppStopped
+
+  ; Only entries from the bundle and empty directories belong to the uninstaller.
+  !insertmacro LR_DeleteInstalledFile "$INSTDIR\${MAINBINARYNAME}.exe"
+  {{#each resources}}
+    !insertmacro LR_DeleteInstalledFile "$INSTDIR\{{this.[1]}}"
+  {{/each}}
+  {{#each binaries}}
+    !insertmacro LR_DeleteInstalledFile "$INSTDIR\{{this}}"
+  {{/each}}
 
   !ifmacrodef NSIS_HOOK_PREUNINSTALL
     !insertmacro NSIS_HOOK_PREUNINSTALL
   !endif
-
-  !insertmacro CheckIfAppIsRunning "$INSTDIR\${MAINBINARYNAME}.exe" "${PRODUCTNAME}"
-
-  ; Delete the app directory and its content from disk
-  ; Copy main executable
-  Delete "$INSTDIR\${MAINBINARYNAME}.exe"
-
-  ; Delete resources
-  {{#each resources}}
-    Delete "$INSTDIR\\{{this.[1]}}"
-  {{/each}}
-
-  ; Delete external binaries
-  {{#each binaries}}
-    Delete "$INSTDIR\\{{this}}"
-  {{/each}}
-
-  ; Delete app associations
-  {{#each file_associations as |association| ~}}
-    {{#each association.ext as |ext| ~}}
-      !insertmacro APP_UNASSOCIATE "{{ext}}" "{{or association.name ext}}"
-    {{/each}}
-  {{/each}}
 
   ; Delete deep links
   {{#each deep_link_protocols as |protocol| ~}}
@@ -613,12 +769,12 @@ Section Uninstall
 
 
   ; Delete uninstaller
-  Delete "$INSTDIR\uninstall.exe"
+  !insertmacro LR_DeleteInstalledFile "$INSTDIR\uninstall.exe"
 
   {{#each resources_ancestors}}
-  RMDir /REBOOTOK "$INSTDIR\\{{this}}"
+    !insertmacro LR_RemoveEmptyDir "$INSTDIR\{{this}}"
   {{/each}}
-  RMDir "$INSTDIR"
+  !insertmacro LR_RemoveEmptyDir "$INSTDIR"
 
   ; Remove shortcuts if not updating
   ${If} $UpdateMode <> 1
@@ -680,11 +836,16 @@ Section Uninstall
     !insertmacro NSIS_HOOK_POSTUNINSTALL
   !endif
 
-  ; Auto close if passive mode or updating
-  ${If} $PassiveMode = 1
-  ${OrIf} $UpdateMode = 1
+  ${If} $NonInteractive = 1
     SetAutoClose true
   ${EndIf}
+  SetErrorLevel 0
+  Goto uninstall_done
+
+uninstall_write_failed:
+  SetErrorLevel 4
+  Quit
+uninstall_done:
 SectionEnd
 
 !if "${INSTALLMODE}" == "both"
@@ -733,12 +894,11 @@ Function SelectInstallScope
   StrCpy $MultiUser.Privileges "Admin"
 
   ${If} $R2 != "AllUsers"
+    Call MultiUser.InstallMode.CurrentUser
     Return
   ${EndIf}
   ${If} $0 != "Admin"
-    ${If} ${Silent}
-    ${OrIf} $PassiveMode = 1
-    ${OrIf} $UpdateMode = 1
+    ${If} $NonInteractive = 1
       SetErrorLevel 4
       Abort
     ${EndIf}
@@ -779,12 +939,17 @@ Function un.SelectInstallScope
   UserInfo::GetAccountType
   Pop $0
   ${If} $0 != "Admin"
-    ${If} ${Silent}
-    ${OrIf} $PassiveMode = 1
+    ${If} $NonInteractive = 1
       SetErrorLevel 4
       Abort
     ${EndIf}
-    ExecShell "runas" "$INSTDIR\uninstall.exe" "$InstallerArgs"
+    SetShellVarContext current
+    ClearErrors
+    ExecShell "runas" "$INSTDIR\uninstall.exe" '$InstallerArgs /ORIGINALPROFILE="$PROFILE"'
+    ${If} ${Errors}
+      SetErrorLevel 1
+      Abort
+    ${EndIf}
     Quit
   ${EndIf}
 FunctionEnd
@@ -810,13 +975,15 @@ Function GetPreviousInstallLocation
   ${GetParent} $PreviousInstallDir $PreviousInstallDir
 FunctionEnd
 
-Function Skip
-  Abort
-FunctionEnd
+!if "${STARTMENUFOLDER}" == ""
+  Function Skip
+    Abort
+  FunctionEnd
+!endif
 
 Function SkipIfPassive
-  ${IfThen} $PassiveMode = 1  ${|} Abort ${|}
+  ${IfThen} $NonInteractive = 1  ${|} Abort ${|}
 FunctionEnd
 Function un.SkipIfPassive
-  ${IfThen} $PassiveMode = 1  ${|} Abort ${|}
+  ${IfThen} $NonInteractive = 1  ${|} Abort ${|}
 FunctionEnd

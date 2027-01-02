@@ -77,7 +77,7 @@ status: Active
 - **Routing:** model=sonnet · effort=high · agent=implementer-rust (Opus review hook vì đụng registry)
 - **Test trước:** TC-E2E-PKG-003, TC-E2E-PKG-004, TC-E2E-PKG-005 (registry), TC-E2E-PKG-006, TC-E2E-PKG-007 (fixture tệp ngoài payload, junction và gỡ im lặng)
 - **DoD:** DoD chung + các test ở mục "Test trước" xanh trên VM Win11.
-- **Trạng thái:** Todo
+- **Trạng thái:** In Progress — chờ ma trận kiểm thử trên VM Windows.
 
 ## T-D01-08 — Kiểm mở RAW từ Explorer qua shell hiện có
 - **Refs:** REQ-D01-11, AC-D01-07
