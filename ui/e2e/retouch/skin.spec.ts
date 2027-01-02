@@ -86,7 +86,7 @@ async function openSkin(page: Page, locale: string) {
               replace([...layers.filter((layer) => layer.id !== id), {
                 ...old, id, type: input.type, params: input.params, face_ref: input.faceRef, ai: input.ai,
               }]);
-              return { layerId: id, paramsVersion: version, metrics: [], scaleFallback: false, featureNotices: [] };
+              return { layerId: id, paramsVersion: version, metrics: [], scaleFallback: false, featureNotices: [], liquifyNotices: [] };
             }
             case "dev_undo":
               layers = undo.pop() ?? layers;

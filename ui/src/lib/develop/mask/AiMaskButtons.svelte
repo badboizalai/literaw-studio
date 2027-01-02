@@ -200,7 +200,7 @@
             status = { key: "common.mask.ai_regenerated" };
           }
         }
-      }),
+      }).catch(() => () => {}),
       events.jobFailed.listen(({ payload }) => {
         if (!alive) return;
         if (pendingJobId && payload.jobId === pendingJobId) {
@@ -208,7 +208,7 @@
         } else if (pendingTask && !pendingJobId) {
           early.set(payload.jobId, { error: payload.error });
         }
-      }),
+      }).catch(() => () => {}),
       events.jobCancelled.listen(({ payload }) => {
         if (!alive) return;
         if (pendingJobId && payload.jobId === pendingJobId) {
@@ -216,7 +216,7 @@
         } else if (pendingTask && !pendingJobId) {
           early.set(payload.jobId, { cancelled: true });
         }
-      }),
+      }).catch(() => () => {}),
     ];
 
     return () => {

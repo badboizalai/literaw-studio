@@ -1588,14 +1588,14 @@
         "guide_anchor": "06-retouch-da#lam-min-da"
       },
       "panel": {
-        "label": "Da",
-        "tooltip_short": "Làm mịn da và chỉnh sáng tối cục bộ.",
+        "label": "Da, mắt, răng, môi",
+        "tooltip_short": "Làm mịn da, chỉnh sáng tối và retouch mắt, răng, môi.",
         "tooltip_long": "Chọn khuôn mặt hoặc dùng mức tự động cho các mặt đủ điều kiện.",
         "guide_anchor": "06-retouch-da#lam-min-da"
       },
       "smooth_off": {
         "label": "Tắt mức tự động",
-        "tooltip_short": "Gỡ các lớp làm mịn tự động trong vùng chọn.",
+        "tooltip_short": "Gỡ các lớp da, mắt và răng tự động trong vùng chọn.",
         "tooltip_long": "Lớp chỉnh tay và nét D&B được giữ. Dùng Ctrl+Z để hoàn tác.",
         "guide_anchor": "06-retouch-da#lam-min-da"
       },
@@ -1729,14 +1729,14 @@
       },
       "eye_brighten": {
         "label": "Sáng mắt",
-        "tooltip_short": "Làm sáng tròng đen và lòng trắng nhẹ.",
-        "tooltip_long": "Làm sáng mắt dựa trên mask mắt AI. Khi nào dùng: Mắt tối, ảnh thiếu sáng. Giá trị thường dùng: Lượng 20–40. Lưu ý: Làm trắng mắt quá thành mắt zombie.",
+        "tooltip_short": "Nâng sáng nhẹ lòng trắng và mống mắt, giữ điểm phản sáng.",
+        "tooltip_long": "Chỉnh từ 0 đến 100. Mức tự động Nhẹ, Vừa và Cao (ảnh viện) lần lượt đặt 10, 20, 30. Giữ điểm phản sáng, đồng tử và màu mống mắt.",
         "guide_anchor": "07-tao-dang-khuon-mat-va-co-the#mat-rang-moi"
       },
       "eye_redness": {
-        "label": "Xóa đỏ mắt",
-        "tooltip_short": "Giảm mạch máu đỏ trong lòng trắng mắt.",
-        "tooltip_long": "Giảm bão hòa đỏ trong tròng trắng. Khi nào dùng: Mắt đỏ do mệt hoặc đèn flash. Giá trị thường dùng: Lượng 40–70. Lưu ý: Làm hết đỏ trông giả; để lại chút.",
+        "label": "Giảm mạch đỏ mắt",
+        "tooltip_short": "Giảm độ đỏ của mạch máu trong lòng trắng.",
+        "tooltip_long": "Chỉnh từ 0 đến 100. Một phần sắc đỏ của mạch được giữ lại để lòng trắng trông tự nhiên.",
         "guide_anchor": "07-tao-dang-khuon-mat-va-co-the#mat-rang-moi"
       },
       "eye_enhance": {
@@ -1753,14 +1753,62 @@
       },
       "lips_color": {
         "label": "Màu môi",
-        "tooltip_short": "Đổi hoặc làm đậm màu môi.",
-        "tooltip_long": "Chỉnh màu và độ sáng của môi theo mask AI. Khi nào dùng: Môi nhạt, muốn tông đỏ, hồng, cam. Giá trị thường dùng: Lượng 20–40. Lưu ý: Làm đậm quá loang ra da xung quanh.",
+        "tooltip_short": "Chỉnh riêng độ bão hòa, sắc môi và độ bóng.",
+        "tooltip_long": "Chọn mặt rồi chỉnh từng thanh theo màu môi hiện tại. Lớp màu môi chỉ được tạo khi chỉnh tay.",
         "guide_anchor": "07-tao-dang-khuon-mat-va-co-the#mat-rang-moi"
       },
       "lips_gloss": {
         "label": "Môi bóng",
         "tooltip_short": "Thêm độ bóng cho môi.",
         "tooltip_long": "Thêm điểm sáng giống son bóng. Khi nào dùng: Ảnh beauty, quảng cáo son. Giá trị thường dùng: Lượng 10–30. Lưu ý: Quá nhiều làm môi ướt giả.",
+        "guide_anchor": "07-tao-dang-khuon-mat-va-co-the#mat-rang-moi"
+      },
+      "lips_saturation": {
+        "label": "Độ bão hòa môi",
+        "tooltip_short": "Giảm hoặc tăng độ đậm của màu môi.",
+        "tooltip_long": "Kéo về phía âm để màu dịu đi hoặc về phía dương để màu đậm lên. Khoảng −100 đến 100, mốc 0 giữ độ bão hòa.",
+        "guide_anchor": "07-tao-dang-khuon-mat-va-co-the#mat-rang-moi"
+      },
+      "lips_hue": {
+        "label": "Sắc môi",
+        "tooltip_short": "Dịch sắc độ của màu môi.",
+        "tooltip_long": "Khoảng −100 đến 100 tương ứng góc đổi sắc từ −20° đến 20°. Mốc 0 giữ sắc độ hiện tại.",
+        "guide_anchor": "07-tao-dang-khuon-mat-va-co-the#mat-rang-moi"
+      },
+      "layer_enabled": {
+        "label": "Bật lớp",
+        "tooltip_short": "Bật hoặc tắt hiệu ứng của nhóm đang chỉnh.",
+        "tooltip_long": "Tắt tạm để so sánh hiệu ứng của lớp. Giá trị các thanh vẫn được giữ để bạn có thể bật lại.",
+        "guide_anchor": "07-tao-dang-khuon-mat-va-co-the#mat-rang-moi"
+      },
+      "layer_opacity": {
+        "label": "Độ đậm lớp",
+        "tooltip_short": "Điều chỉnh mức hòa trộn của lớp từ 0 đến 100%.",
+        "tooltip_long": "Ở 0% lớp không làm đổi ảnh. Ở 100% áp đủ hiệu ứng mà các thanh của nhóm đang đặt.",
+        "guide_anchor": "07-tao-dang-khuon-mat-va-co-the#mat-rang-moi"
+      },
+      "info_teeth_not_visible": {
+        "label": "Không thấy đủ răng.",
+        "tooltip_short": "Vùng răng nhìn thấy quá nhỏ.",
+        "tooltip_long": "Ứng dụng bỏ qua thao tác làm trắng khi ảnh không cho thấy đủ răng.",
+        "guide_anchor": "07-tao-dang-khuon-mat-va-co-the#mat-rang-moi"
+      },
+      "info_low_confidence": {
+        "label": "Vùng ít tin cậy.",
+        "tooltip_short": "Vùng chỉnh sửa khó xác định.",
+        "tooltip_long": "Kiểm tra vùng đang chỉnh bằng Trước/Sau. Nếu thiếu vùng cần thiết, thao tác sẽ được bỏ qua.",
+        "guide_anchor": "07-tao-dang-khuon-mat-va-co-the#mat-rang-moi"
+      },
+      "info_face_profile": {
+        "label": "Khuôn mặt nghiêng.",
+        "tooltip_short": "Góc mặt nghiêng hạn chế phân tích vùng.",
+        "tooltip_long": "Chế độ tự động bỏ qua vùng trên khuôn mặt nghiêng. Kiểm tra thông báo của nhóm trước khi chỉnh tay.",
+        "guide_anchor": "07-tao-dang-khuon-mat-va-co-the#mat-rang-moi"
+      },
+      "info_face_too_small": {
+        "label": "Khuôn mặt quá nhỏ.",
+        "tooltip_short": "Mặt nhỏ khiến vùng chỉnh sửa khó xác định.",
+        "tooltip_long": "Chế độ tự động bỏ qua vùng này. Có thể chọn một khuôn mặt lớn hơn trong ảnh.",
         "guide_anchor": "07-tao-dang-khuon-mat-va-co-the#mat-rang-moi"
       }
     },
@@ -3159,6 +3207,12 @@
     }
   },
   "common": {
+    "features": {
+      "auto_layer": "Lớp tự động {index}",
+      "manual_layer": "Lớp chỉnh tay {index}",
+      "eyes": "Mắt",
+      "teeth": "Răng"
+    },
     "installer": {
       "lang": {
         "title": "Chọn ngôn ngữ cài đặt"

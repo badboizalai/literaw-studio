@@ -3,7 +3,9 @@
 //! Types mirror `specs/features/SPEC-L02-xmp-import/contracts/xmp_types.rs`.
 
 pub mod map;
+pub mod parse;
 pub use map::*;
+pub use parse::*;
 
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};

@@ -62,8 +62,14 @@ date:
 - [ ] Điều 1.1, 1.4, 12.1, 13
 
 ## 6. Vấn đề tồn đọng & ngoại lệ
-- Q-P13-01…10; CHG: 06 §1.1 (ví dụ model ĐỎ), 06 §2 (200 entry, `history.*`), NFR-030, TC-UNIT-SIDE-004.
+- Q-P13-01…10: follow-up về 06 §1.1, 06 §2, NFR-030, FR-181, TC-UNIT-SIDE-004 đã áp dụng (kiểm 2027-01-02, xem §8). Còn lại: DEC-015 (800 ms, "≤ 2 s sau thao tác cuối") và cách đọc AC-P13-08 → CHG-0112 (chờ Tech Lead duyệt).
 - V-P13-Q08: kết quả đo/xác nhận từ Q-P13-08 phải ghi vào báo cáo xác minh trước khi Release (xem spec §9).
 
 ## 7. Ký duyệt
 QA: ___  Tech Lead: ___  PM: ___
+
+## 8. Rà soát T-P13-18 (2027-01-02)
+- Không chạy lại test và không đổi trạng thái AC ở §1: T-P13-18 là tài liệu, không thêm TC nào đạt.
+- Đã kiểm: mọi tệp test/bench/workflow được §1 dẫn đều có trong repo (`crates/literaw-io/tests/sidecar_*.rs`, `fault_injection.rs`, `crates/literaw-io/benches/sidecar.rs`, `crates/literaw-app/tests/{session_sidecar,sidecar_state,history_session,history_ipc}.rs`, `.github/workflows/fuzz.yml`, `ui/tests/contract/history.model.test.ts`). Các đích `--lib` (`face::matching`, `face_ref`, `batch_tests`, `meta_lifecycle_tests`) nằm trong mô-đun `src/`.
+- Follow-up Q-P13-01/02/03/05/06/07/10 đã áp dụng trong tài liệu; còn DEC-015 và cách đọc AC-P13-08 → CHG-0112.
+- RTM: thêm dòng SPEC-P13 ở `docs/03-requirements/04_RTM.md` §5.
