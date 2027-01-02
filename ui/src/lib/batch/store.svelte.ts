@@ -1,17 +1,27 @@
 import { SvelteMap } from "svelte/reactivity";
 import { commands, events, type AutoSyncState_Serialize, type BatchStarted, type CopyGroup, type JobDone, type JobFailed_Serialize, type SyncReport_Serialize } from "../ipc/bindings";
-import { LiteRawError, unwrap } from "../ipc/client";
+import { LiteRawError, normalizeError, unwrap } from "../ipc/client";
 
 export const defaultGroups = ["tone", "color", "look", "detail", "effects", "wb", "optics"] as const;
-export const visibleGroups = [...defaultGroups, "crop_aspect", "crop", "masks", "retouch"] as const;
+export const visibleGroups = [...defaultGroups, "crop_aspect", "crop", "masks", "retouch", "liquify"] as const;
+
+export type LiquifySummary = { images: number; faces: number; level: number };
 
 export function initialGroups(saved: unknown): CopyGroup[] {
   const groups = Array.isArray(saved) ? visibleGroups.filter((group) => saved.includes(group)) : [];
   return groups.length ? groups : [...defaultGroups];
 }
 
-export function groupTool(group: Exclude<CopyGroup, "liquify">) {
+export function groupTool(group: CopyGroup) {
   return `batch.group.${group}` as const;
+}
+
+function extractLiquifySummary(error: unknown): LiquifySummary | undefined {
+  const ipc = normalizeError(error);
+  if (ipc.code !== "E_INVALID_ARG" || ipc.params?.path !== "groups") return undefined;
+  const { images, faces, level } = ipc.params;
+  if (typeof images !== "number" || typeof faces !== "number" || typeof level !== "number") return undefined;
+  return { images, faces, level };
 }
 
 type Terminal = { done: JobDone } | { failed: JobFailed_Serialize } | { cancelled: true };
@@ -81,6 +91,25 @@ export function createBatchStore(fail: (error: unknown) => void) {
     }
   }
 
+  async function probeLiquify(invoke: () => Promise<Result>): Promise<LiquifySummary | undefined> {
+    if (busy) return undefined;
+    busy = true;
+    try {
+      const reply = await invoke();
+      if (reply.status === "error") {
+        const summary = extractLiquifySummary(reply.error);
+        if (summary) return summary;
+        fail(new LiteRawError(normalizeError(reply.error)));
+      }
+      return undefined;
+    } catch (e) {
+      fail(e);
+      return undefined;
+    } finally {
+      busy = false;
+    }
+  }
+
   return {
     connect,
     get copiedGroups() { return copiedGroups; },
@@ -102,10 +131,14 @@ export function createBatchStore(fail: (error: unknown) => void) {
         busy = false;
       }
     },
-    paste: (targets: string[], retouchScale?: number) =>
-      run(() => commands.batchPaste({ targets, liquifyConfirmed: false, ...(retouchScale === undefined ? {} : { retouchScale }) })),
-    sync: (source: string, targets: string[], groups: CopyGroup[], retouchScale?: number) =>
-      run(() => commands.batchSync({ source, targets, groups, liquifyConfirmed: false, ...(retouchScale === undefined ? {} : { retouchScale }) })),
+    previewPasteLiquify: (targets: string[], retouchScale?: number) =>
+      probeLiquify(() => commands.batchPaste({ targets, liquifyConfirmed: false, ...(retouchScale === undefined ? {} : { retouchScale }) })),
+    previewSyncLiquify: (source: string, targets: string[], groups: CopyGroup[], retouchScale?: number) =>
+      probeLiquify(() => commands.batchSync({ source, targets, groups, liquifyConfirmed: false, ...(retouchScale === undefined ? {} : { retouchScale }) })),
+    paste: (targets: string[], retouchScale?: number, liquifyConfirmed = false) =>
+      run(() => commands.batchPaste({ targets, liquifyConfirmed, ...(retouchScale === undefined ? {} : { retouchScale }) })),
+    sync: (source: string, targets: string[], groups: CopyGroup[], retouchScale?: number, liquifyConfirmed = false) =>
+      run(() => commands.batchSync({ source, targets, groups, liquifyConfirmed, ...(retouchScale === undefined ? {} : { retouchScale }) })),
     match: (reference: string, targets: string[], exposure: boolean, wb: boolean) =>
       run(() => commands.batchMatch({ reference, targets, exposure, wb }), undefined, true),
     async undo(id = lastBatch) {

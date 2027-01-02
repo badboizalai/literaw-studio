@@ -22,9 +22,10 @@ use tokio_util::sync::CancellationToken;
 use crate::batch::autosync::{AutoSync, Scope, Selection};
 use crate::batch::{
     AutoSyncState, BatchHistory, BatchStarted, BatchTarget, CopyGroup, CopyResult,
-    DEFAULT_RETOUCH_SCALE, FailItem, MAX_REPORT_ITEMS, MAX_TARGETS, MatchProxy, MatchRequest,
-    PasteRequest, ReferenceStats, SettingsClipboard, SkipItem, SkipReason, SyncReport, SyncRequest,
-    faces_from_set, match_plan, sidecar_code, validate_retouch_scale,
+    DEFAULT_RETOUCH_SCALE, FailItem, LiquifyPreview, MAX_REPORT_ITEMS, MAX_TARGETS, MatchProxy,
+    MatchRequest, PasteRequest, ReferenceStats, SettingsClipboard, SkipItem, SkipReason,
+    SyncReport, SyncRequest, faces_from_set, match_plan, preview_liquify, sidecar_code,
+    validate_retouch_scale,
 };
 use crate::ipc::error::{ErrorCode, IpcError};
 use crate::ipc::guard::{IpcResult, MAX_COMMAND_PAYLOAD, ipc_guard, serialized_command_size};
@@ -109,11 +110,18 @@ fn invalid(path: &'static str) -> IpcError {
     IpcError::new(ErrorCode::InvalidArg).with_param("path", path)
 }
 
-fn validate_groups(groups: &[CopyGroup]) -> IpcResult<()> {
-    if groups.is_empty() || groups.contains(&CopyGroup::Liquify) {
+fn validate_groups(groups: &[CopyGroup], allow_liquify: bool) -> IpcResult<()> {
+    if groups.is_empty() || (!allow_liquify && groups.contains(&CopyGroup::Liquify)) {
         return Err(invalid("groups"));
     }
     Ok(())
+}
+
+fn liquify_confirm_error(preview: LiquifyPreview) -> IpcError {
+    invalid("groups")
+        .with_param("images", f64::from(preview.images))
+        .with_param("faces", f64::from(preview.faces))
+        .with_param("level", f64::from(preview.level))
 }
 
 fn validate_scale(scale: Option<f32>) -> IpcResult<f32> {
@@ -287,6 +295,7 @@ struct ApplyCtx {
     analysis: RetouchAnalysisStore,
 }
 
+#[allow(clippy::too_many_arguments)]
 fn apply(
     ctx: &ApplyCtx,
     history: &mut BatchHistory,
@@ -295,6 +304,7 @@ fn apply(
     groups: &[CopyGroup],
     targets: &[String],
     retouch_scale: f32,
+    liquify_confirmed: bool,
 ) -> IpcResult<SyncReport> {
     let total = u32::try_from(targets.len()).unwrap_or(u32::MAX);
     tracing::info!(job_id = %job.id().0, total, "batch apply");
@@ -342,6 +352,7 @@ fn apply(
         &resolved,
         Some(&ctx.analysis),
         retouch_scale,
+        liquify_confirmed,
     );
     report.failed_count += failed_count;
     let room = MAX_REPORT_ITEMS
@@ -538,7 +549,7 @@ pub async fn batch_copy(
     let sessions = sessions.inner().clone();
     let writer = writer.inner().clone();
     ipc_guard("batch_copy", || async move {
-        validate_groups(&groups)?;
+        validate_groups(&groups, true)?;
         if !serialized_command_size(&(&image_id, &groups))
             .is_ok_and(|size| size <= MAX_COMMAND_PAYLOAD)
         {
@@ -605,9 +616,19 @@ pub async fn batch_paste(
         let mut groups = request
             .groups
             .unwrap_or_else(|| snapshot.clipboard.groups.clone());
-        validate_groups(&groups)?;
+        validate_groups(&groups, true)?;
         groups.retain(|group| snapshot.clipboard.groups.contains(group));
-        validate_groups(&groups)?;
+        validate_groups(&groups, true)?;
+        if groups.contains(&CopyGroup::Liquify) && !request.liquify_confirmed {
+            let source_layers = snapshot
+                .clipboard
+                .values
+                .get("/retouch/layers")
+                .and_then(serde_json::Value::as_array)
+                .map_or(&[][..], Vec::as_slice);
+            let preview = preview_liquify(source_layers, &request.targets, &ctx.analysis);
+            return Err(liquify_confirm_error(preview));
+        }
         let worker_ctx = ctx.clone();
         enqueue(
             &batch.queue,
@@ -622,6 +643,7 @@ pub async fn batch_paste(
                     &groups,
                     &request.targets,
                     retouch_scale,
+                    request.liquify_confirmed,
                 )
             },
         )
@@ -652,7 +674,7 @@ pub async fn batch_sync(
     let jobs = jobs.inner().clone();
     ipc_guard("batch_sync", || async move {
         validate_targets(&request.targets, &request)?;
-        validate_groups(&request.groups)?;
+        validate_groups(&request.groups, true)?;
         let retouch_scale = validate_scale(request.retouch_scale)?;
         request.targets.retain(|id| id != &request.source);
         if request.targets.is_empty() {
@@ -663,6 +685,23 @@ pub async fn batch_sync(
         let source = spawn_blocking(move || lookup_library.batch_image(&source_id))
             .await
             .map_err(|_| IpcError::new(ErrorCode::Unknown))??;
+        if request.groups.contains(&CopyGroup::Liquify) && !request.liquify_confirmed {
+            let preview_ctx = ctx.clone();
+            let source_id = request.source.clone();
+            let targets = request.targets.clone();
+            let preview = spawn_blocking(move || -> IpcResult<LiquifyPreview> {
+                let (target, _) = resolve(source_id, source, false, &CancellationToken::new())?;
+                let params = current_params(&preview_ctx.sessions, &preview_ctx.writer, &target)?;
+                Ok(preview_liquify(
+                    &params.retouch.layers,
+                    &targets,
+                    &preview_ctx.analysis,
+                ))
+            })
+            .await
+            .map_err(|_| IpcError::new(ErrorCode::Unknown))??;
+            return Err(liquify_confirm_error(preview));
+        }
         let worker_ctx = ctx.clone();
         enqueue(
             &batch.queue,
@@ -686,6 +725,7 @@ pub async fn batch_sync(
                     &request.groups,
                     &request.targets,
                     retouch_scale,
+                    request.liquify_confirmed,
                 )
             },
         )
@@ -820,7 +860,7 @@ pub async fn batch_auto_sync_set(
             return Ok(batch.auto_sync.set(None));
         }
         if let Some(groups) = &groups {
-            validate_groups(groups)?;
+            validate_groups(groups, false)?;
         }
         let mut groups = groups.unwrap_or_else(|| {
             serde_json::from_value::<Vec<CopyGroup>>(
@@ -886,6 +926,7 @@ pub async fn batch_auto_sync_set(
                             &groups,
                             &targets,
                             DEFAULT_RETOUCH_SCALE,
+                            false,
                         )
                     },
                 ));
