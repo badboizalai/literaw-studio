@@ -104,6 +104,9 @@ try {
     $report = ConvertFrom-Json -InputObject $result.Stdout -AsHashtable -NoEnumerate
     if ($report -isnot [System.Collections.IDictionary] -or
         $report.version -isnot [string] -or [string]::IsNullOrWhiteSpace($report.version) -or
+        $report.libraw -isnot [System.Collections.IDictionary] -or
+        $report.ort -isnot [System.Collections.IDictionary] -or
+        $report.ort.cpu -isnot [System.Collections.IDictionary] -or
         $report.libraw.ok -isnot [bool] -or !$report.libraw.ok -or
         $report.ort.cpu.ok -isnot [bool] -or !$report.ort.cpu.ok -or
         $report.libraw.dims -isnot [array] -or $report.libraw.dims.Count -ne 2 -or
