@@ -9,7 +9,7 @@ date:
 ## 1. Ma trận AC
 | AC | REQ | Test (TC) | Kết quả | Bằng chứng (link CI/artifact) |
 |---|---|---|---|---|
-| AC-D05-01 | REQ-D05-01, -02 | TC-INT-INFRA-001 | Chưa chạy | |
+| AC-D05-01 | REQ-D05-01, -02 | TC-INT-INFRA-001 | Chưa chạy | T-D05-01: đã viết `infra/envs/bootstrap/tests/bootstrap.tftest.hcl`; phiên agent không được phép chạy `terraform`; 3 root env thuộc T-D05-07 |
 | AC-D05-02 | REQ-D05-03 | TC-INT-INFRA-002 | Chưa chạy | |
 | AC-D05-03 | REQ-D05-04, -05 | TC-INT-INFRA-003 | Chưa chạy | |
 | AC-D05-04 | REQ-D05-06, -07 | TC-INT-INFRA-003, TC-INT-INFRA-004 | Chưa chạy | |
