@@ -17,7 +17,7 @@ status: Draft
 - **Routing:** model=sonnet · effort=high · agent=test-writer (Opus review)
 - **Test trước:** TC-UNIT-LIC-001, TC-UNIT-LIC-002, TC-UNIT-LIC-003, TC-UNIT-LIC-004
 - **DoD:** DoD chung (đầu tệp) + test biên dịch được, đỏ có chủ đích.
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #807)
 
 ## T-D04-02 — `format.rs` + `verify.rs` + KeyRing + JCS
 - **Refs:** REQ-D04-01, REQ-D04-02, REQ-D04-03, REQ-D04-04, AC-D04-01, AC-D04-02, AC-D04-03

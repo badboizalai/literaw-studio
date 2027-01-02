@@ -36,6 +36,9 @@ export async function openPaths(paths: string[]): Promise<Target | "unsupported"
   return "unsupported";
 }
 
+/** True once the host has handed over paths: the app was opened with files (REQ-D06-03). */
+export let openedByHost = false;
+
 /** Listens for drops and for paths from the host; returns the cleanup. */
 export function watchOpenPaths(onOpened: (target: Target) => void): () => void {
   const open = async ({ payload }: { payload: Drop }) => {
@@ -43,7 +46,10 @@ export function watchOpenPaths(onOpened: (target: Target) => void): () => void {
     const target = await openPaths(payload.paths);
     if (target !== "unsupported") onOpened(target);
   };
-  const fromHost = events.appOpenPaths.listen(open);
+  const fromHost = events.appOpenPaths.listen((event) => {
+    openedByHost = true;
+    void open(event);
+  });
   const dropped = listen("tauri://drag-drop", open);
   // Without a catch here, a failed subscription stays unhandled until unmount.
   dropped.catch(console.warn);
