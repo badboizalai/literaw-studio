@@ -75,6 +75,7 @@
   import { LiteRawError, normalizeError, unwrap } from "../../ipc/client";
   import FacePicker from "./FacePicker.svelte";
   import FeaturesPanel from "./FeaturesPanel.svelte";
+  import LiquifyPanel from "./LiquifyPanel.svelte";
 
   type Dict = Record<string, unknown>;
   type Layer = {
@@ -84,10 +85,11 @@
   };
   type Sign = "dodge" | "burn";
 
-  let { store, imageId, longEdge = 1, setSkinTool, toggleSkinCompare }: {
+  let { store, imageId, longEdge = 1, imageSize, setSkinTool, toggleSkinCompare }: {
     store: DevelopParamStore;
     imageId?: string;
     longEdge?: number;
+    imageSize?: { width: number; height: number };
     setSkinTool?: (tool: CanvasTool | null) => boolean;
     toggleSkinCompare?: () => void;
   } = $props();
@@ -332,6 +334,7 @@
     {/each}
   </div>
   <FeaturesPanel {store} {face} bind:notices={featureNotices} />
+  <LiquifyPanel {store} {face} {imageSize} {setSkinTool} />
   {#if selectedLayer && settings}
     <label>
       <span>{tTool("retouch.skin.smooth_mode", "label")}</span>

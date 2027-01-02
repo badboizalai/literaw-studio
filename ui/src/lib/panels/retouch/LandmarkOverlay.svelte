@@ -37,6 +37,37 @@
     return faces;
   }
 
+  type Points = readonly (readonly (number | null)[])[];
+
+  /** SPEC-R05 REQ-R05-22: post-warp control points and influence ellipse of the selected face. */
+  export function drawLiquifyOverlay(
+    ctx: CanvasRenderingContext2D,
+    overlay: { controlPoints: Points; ellipsePoints: Points },
+    toCss: (u: number, v: number) => readonly [number, number],
+  ) {
+    const css = (points: Points) => points.flatMap(([u, v]) =>
+      typeof u === "number" && typeof v === "number" ? [toCss(u, v)] : []);
+    const [first, ...rest] = css(overlay.ellipsePoints);
+    if (first) {
+      ctx.beginPath();
+      ctx.moveTo(...first);
+      for (const point of rest) ctx.lineTo(...point);
+      ctx.closePath();
+      ctx.strokeStyle = "#000";
+      ctx.lineWidth = 3;
+      ctx.stroke();
+      ctx.strokeStyle = "#fff";
+      ctx.lineWidth = 1;
+      ctx.stroke();
+    }
+    for (const [x, y] of css(overlay.controlPoints)) {
+      ctx.fillStyle = "#000";
+      ctx.fillRect(x - 3, y - 3, 6, 6);
+      ctx.fillStyle = "#fff";
+      ctx.fillRect(x - 2, y - 2, 4, 4);
+    }
+  }
+
   // MediaPipe (Apache-2.0), from literaw-ai/src/face/regions.rs.
   const CONTOURS = [
     [10, 109, 67, 103, 54, 21, 162, 127, 234, 93, 132, 58, 172, 136, 150, 149, 176, 148,
