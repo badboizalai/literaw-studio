@@ -55,12 +55,12 @@ use literaw_retouch::{
 };
 
 use super::skin::{
-    Bands, SkinError, SkinInputs, SkinSkip, SkinTarget, crop, intersect, level_scale, native_width,
-    pack_f16, project, rows,
+    Bands, SkinError, SkinInputs, SkinSkip, SkinTarget, crop, face_canonical_roi, intersect,
+    level_scale, native_width, pack_f16, project, rows,
 };
 use crate::{
     graph::{CacheKey, Roi, develop::FeatureAnalysis},
-    mask::coord::RenderRegion,
+    mask::coord::{CoordMap, RenderRegion},
 };
 
 const IMPL_VERSION: u32 = TONE_IMPL_VERSION;
@@ -976,6 +976,67 @@ impl PreparedLayer<'_> {
         }
         Ok(())
     }
+}
+
+/// [`face_canonical_roi`] widened to the face's `Neck` mask, which `body_match`, the face-neck cap
+/// and `face_neck_de` measure.
+#[must_use]
+pub fn tone_canonical_roi(
+    face: &Face,
+    analysis: Option<&FeatureAnalysis>,
+    coords: &dyn CoordMap,
+    frame: [u32; 2],
+) -> Roi {
+    let neck = analysis
+        .filter(|a| has_reliable_neck(a, face.face_id))
+        .and_then(|a| a.masks.plane(MaskClass::Neck, Some(&face.face_id)))
+        .and_then(|plane| mask_bounds(&plane));
+    let Some([x0, y0, x1, y1]) = neck else {
+        return face_canonical_roi(face, coords, frame);
+    };
+    let b = face.bbox;
+    let (x, y) = (b.x.min(x0), b.y.min(y0));
+    let mut wide = face.clone();
+    wide.bbox = RectN {
+        x,
+        y,
+        w: (b.x + b.w).max(x1) - x,
+        h: (b.y + b.h).max(y1) - y,
+    };
+    face_canonical_roi(&wide, coords, frame)
+}
+
+/// `[x0, y0, x1, y1]` of the non-zero texels in normalized image coordinates.
+fn mask_bounds(plane: &MaskPlane) -> Option<[f32; 4]> {
+    let stride = (plane.w as usize).max(1);
+    let (mut min, mut max) = ([usize::MAX; 2], [0; 2]);
+    for (y, row) in plane.data.chunks_exact(stride).enumerate() {
+        let (Some(first), Some(last)) = (
+            row.iter().position(|&v| v > 0),
+            row.iter().rposition(|&v| v > 0),
+        ) else {
+            continue;
+        };
+        min = [min[0].min(first), min[1].min(y)];
+        max = [max[0].max(last + 1), y + 1];
+    }
+    if min[0] == usize::MAX {
+        return None;
+    }
+    let m = plane.to_analysis.m;
+    let corners = [[min[0], min[1]], [max[0], min[1]], [min[0], max[1]], max].map(|[x, y]| {
+        let (x, y) = (x as f32, y as f32);
+        m.map(|row| row[0] * x + row[1] * y + row[2])
+    });
+    Some(corners.iter().fold(
+        [
+            f32::INFINITY,
+            f32::INFINITY,
+            f32::NEG_INFINITY,
+            f32::NEG_INFINITY,
+        ],
+        |[x0, y0, x1, y1], &[x, y]| [x0.min(x), y0.min(y), x1.max(x), y1.max(y)],
+    ))
 }
 
 fn stage_includes(stage: Stage, layer: Option<&ToneLayer>) -> bool {

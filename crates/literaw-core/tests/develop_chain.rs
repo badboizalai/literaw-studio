@@ -5870,3 +5870,734 @@ fn n15_r02_blemish_and_dark_circle_cross_tile_order_and_thresholds() {
         assert!(ssim >= 0.98, "L2 vs export SSIM = {ssim:.4}");
     }
 }
+/// T-R03-13 scene: face 1 (`W_f` = 220) straddles the 512 px tile seam with neck and body below
+/// it, face 2 (`W_f` = 160) is on the right, and skin-coloured background surrounds both.
+mod r03 {
+    use std::collections::BTreeMap;
+
+    use literaw_ai::{
+        face::{
+            Affine2, AnalysisSpace, Face, FaceId, FaceQuality, FaceSet, FaceTimings, Keypoints6,
+            LANDMARK_COUNT, Point3N, PointN, Pose, RectN,
+            regions::{
+                CHEEK_LEFT, CHEEK_RIGHT, EYE_CORNER_OUTER_LEFT, EYE_CORNER_OUTER_RIGHT, FACE_OVAL,
+                SKIN_PATCH_FOREHEAD, SKIN_PATCH_LEFT, SKIN_PATCH_RIGHT,
+            },
+        },
+        parsing::{Capability, FaceMasks, MaskClass, MaskPlane, MaskSet, MaskSource},
+        runtime::{Precision, ProviderClass},
+    };
+    use literaw_color::oklab::OklabWork;
+    use literaw_core::{
+        graph::develop::FeatureAnalysis,
+        mask::{
+            coord::{CoordMap, RenderRegion},
+            stroke::GuideSource,
+        },
+        params::mask::MaskError,
+    };
+
+    use super::*;
+
+    pub const W: u32 = 1152;
+    pub const H: u32 = 448;
+    /// (centre x, centre y, `W_f`) of each face.
+    pub const FACES: [(f32, f32, f32); 2] = [(512.0, 144.0, 220.0), (928.0, 144.0, 160.0)];
+
+    pub struct Grid;
+    impl CoordMap for Grid {
+        fn s_to_o(&self, level: u8, [x, y]: [f32; 2]) -> [f32; 2] {
+            let s = 2_f32.powi(i32::from(level));
+            [x * s / W as f32, y * s / H as f32]
+        }
+        fn o_pixel_size(&self) -> [u32; 2] {
+            [W, H]
+        }
+        fn o_to_s_l0(&self, [u, v]: [f32; 2]) -> Option<[f64; 2]> {
+            Some([f64::from(u) * f64::from(W), f64::from(v) * f64::from(H)])
+        }
+    }
+    impl GuideSource for Grid {
+        fn oklab(&self, _: RenderRegion) -> Result<Vec<[f32; 3]>, MaskError> {
+            Ok(Vec::new())
+        }
+    }
+
+    fn face((cx, cy, fw): (f32, f32, f32), id: u64) -> Face {
+        let at = |u: f32, v: f32| Point3N {
+            x: (cx + u * fw) / W as f32,
+            y: (cy + v * fw) / H as f32,
+            z: 0.0,
+        };
+        let mut points = Box::new([at(0.0, 0.0); LANDMARK_COUNT]);
+        points[usize::from(CHEEK_LEFT)] = at(0.28, 0.22);
+        points[usize::from(CHEEK_RIGHT)] = at(-0.28, 0.22);
+        points[usize::from(EYE_CORNER_OUTER_LEFT)] = at(0.16, -0.08);
+        points[usize::from(EYE_CORNER_OUTER_RIGHT)] = at(-0.16, -0.08);
+        points[152] = at(0.0, 0.50);
+        for (patch, [u, v]) in [
+            (SKIN_PATCH_LEFT, [0.22, 0.08]),
+            (SKIN_PATCH_RIGHT, [-0.22, 0.08]),
+            (SKIN_PATCH_FOREHEAD, [0.0, -0.28]),
+        ] {
+            let ring = [[-0.08, -0.05], [0.08, -0.05], [0.08, 0.05], [-0.08, 0.05]];
+            for (&idx, [du, dv]) in patch.iter().zip(ring) {
+                points[usize::from(idx)] = at(u + du, v + dv);
+            }
+        }
+        for (k, &idx) in FACE_OVAL.iter().enumerate() {
+            let theta = std::f32::consts::TAU * k as f32 / FACE_OVAL.len() as f32;
+            points[usize::from(idx)] = at(0.48 * theta.cos(), 0.52 * theta.sin());
+        }
+        Face {
+            face_id: FaceId(id),
+            bbox: RectN {
+                x: (cx - 0.5 * fw) / W as f32,
+                y: (cy - 0.55 * fw) / H as f32,
+                w: fw / W as f32,
+                h: 1.1 * fw / H as f32,
+            },
+            score: 1.0,
+            presence: Some(1.0),
+            keypoints: Keypoints6([PointN { x: 0.0, y: 0.0 }; 6]),
+            landmarks: Some(points),
+            iod_px: fw * 0.45,
+            face_w_px: fw,
+            face_h_px: fw,
+            pose: Pose {
+                yaw_deg: 0.0,
+                pitch_deg: 0.0,
+                roll_deg: 0.0,
+            },
+            quality: FaceQuality::default(),
+            roi_passes: 1,
+        }
+    }
+
+    pub fn in_face(i: usize, x: u32, y: u32) -> bool {
+        let (cx, cy, fw) = FACES[i];
+        let dx = (x as f32 + 0.5 - cx) / (0.48 * fw);
+        let dy = (y as f32 + 0.5 - cy) / (0.52 * fw);
+        dx * dx + dy * dy <= 1.0
+    }
+
+    /// Neck box under a face.
+    fn in_neck(i: usize, x: u32, y: u32) -> bool {
+        let (cx, cy, fw) = FACES[i];
+        !in_face(i, x, y)
+            && (x as f32 - cx).abs() <= 0.25 * fw
+            && (cy + 0.48 * fw..=cy + 0.95 * fw).contains(&(y as f32))
+    }
+
+    /// Body of face 1, including its neck.
+    pub fn in_body(x: u32, y: u32) -> bool {
+        in_neck(0, x, y) || ((340..700).contains(&x) && y >= 340)
+    }
+
+    fn plane(f: impl Fn(u32, u32) -> u8) -> MaskPlane {
+        let data: Vec<u8> = (0..H)
+            .flat_map(|y| (0..W).map(move |x| (x, y)))
+            .map(|(x, y)| f(x, y))
+            .collect();
+        MaskPlane::new(
+            W,
+            H,
+            Affine2 {
+                m: [[1.0 / W as f32, 0.0, 0.0], [0.0, 1.0 / H as f32, 0.0]],
+            },
+            data.into(),
+            1.0,
+            MaskSource::Polygon,
+        )
+    }
+
+    pub fn analysis(faces: usize, body: bool) -> (FeatureAnalysis, Arc<FaceSet>) {
+        let on = |b: bool| u8::from(b) * 255;
+        let list: Vec<Face> = (0..faces).map(|i| face(FACES[i], i as u64 + 1)).collect();
+        let masks = (0..faces)
+            .map(|i| FaceMasks {
+                face_id: FaceId(i as u64 + 1),
+                planes: [
+                    (MaskClass::FaceSkin, plane(|x, y| on(in_face(i, x, y)))),
+                    (MaskClass::Neck, plane(|x, y| on(in_neck(i, x, y)))),
+                ]
+                .into(),
+            })
+            .collect();
+        let mut global = BTreeMap::new();
+        if body {
+            global.insert(MaskClass::BodySkin, plane(|x, y| on(in_body(x, y))));
+        }
+        let owner = plane(|x, y| {
+            (0..faces)
+                .find(|&i| in_face(i, x, y))
+                .map_or(255, |i| i as u8)
+        });
+        let analysis = FeatureAnalysis {
+            key: *blake3::hash(&[faces as u8, u8::from(body)]).as_bytes(),
+            source_size_l0: [W, H],
+            coords: Arc::new(Grid),
+            guide: Arc::new(Grid),
+            masks: Arc::new(MaskSet {
+                capability: Capability::Reduced,
+                faceset_hash: [13; 32],
+                mask_w: W,
+                mask_h: H,
+                global,
+                faces: masks,
+                face_owner: Some(owner),
+                models: Vec::new(),
+                impl_version: 1,
+            }),
+            faces: Vec::new(),
+        };
+        let faces = Arc::new(FaceSet {
+            faces: list,
+            space: AnalysisSpace {
+                width_px_full: W,
+                height_px_full: H,
+                orientation: 1,
+                lens_profile_hash: [0; 32],
+            },
+            rejected_count: 0,
+            models: vec!["fixture@1".into()],
+            precision: Precision::Fp32,
+            provider_class: ProviderClass::Cpu,
+            impl_version: 1,
+            timings_ms: FaceTimings::default(),
+        });
+        (analysis, faces)
+    }
+
+    /// Skin with chroma blotches, one red patch per face (on the seam for face 1), and a darker,
+    /// yellower neck and body.
+    pub fn image() -> Arc<LinearImage> {
+        let ok = OklabWork::new().unwrap();
+        let data = (0..H)
+            .flat_map(|y| (0..W).map(move |x| (x, y)))
+            .map(|(x, y)| {
+                let (fx, fy) = (x as f32, y as f32);
+                let da = 0.009 * (fx * 0.07).sin() * (fy * 0.06).cos();
+                let db = 0.009 * (fx * 0.055 + fy * 0.045).cos();
+                let red: f32 = [(512.0, 176.0), (950.0, 160.0)]
+                    .iter()
+                    .map(|&(cx, cy)| {
+                        0.036 * (-0.5 * ((fx - cx).hypot(fy - cy) / 9.0).powi(2)).exp()
+                    })
+                    .sum();
+                let lab = if in_body(x, y) || in_neck(1, x, y) {
+                    [0.64, 0.050 + 0.5 * da, 0.072 + 0.5 * db]
+                } else {
+                    [
+                        0.70 + 0.010 * (fx * 0.02).sin(),
+                        0.054 + da + red,
+                        0.064 + db,
+                    ]
+                };
+                let [r, g, b] = ok.to_work(lab.map(f64::from)).map(|c| c as f32);
+                [r, g, b, 0.0]
+            })
+            .collect();
+        Arc::new(LinearImage { w: W, h: H, data })
+    }
+
+    /// One executor over the scene, with the entry points of preview and tiled export.
+    pub struct Scene {
+        pub exec: Arc<DevelopExecutor>,
+        pub l0: Arc<LinearImage>,
+        pub pyramid: PreviewPyramid,
+        pub faces: Arc<FaceSet>,
+        pub base: DevelopParams,
+        pub ctx: RenderCtx,
+        pub cancel: CancellationToken,
+    }
+
+    impl Scene {
+        pub fn new(faces: usize, body: bool, max_delta_l: Option<f32>) -> Self {
+            let (analysis, faces) = analysis(faces, body);
+            let l0 = image();
+            let mut pyramid = PreviewPyramid::new(W, H);
+            pyramid.build_from(0, &l0).unwrap();
+            let mut exec = DevelopExecutor::new(
+                DevelopConfig {
+                    color: SourceColor::WorkingRgb,
+                    long_edge_l0: W,
+                    noise_model: None,
+                    cfa: None,
+                    lut_loader: None,
+                },
+                cache(),
+            )
+            .unwrap()
+            .with_feature_analysis(analysis)
+            .with_face_set(Arc::clone(&faces));
+            if let Some(limit) = max_delta_l {
+                exec.set_max_delta_l(limit);
+            }
+            let mut base = DevelopParams::default();
+            base.denoise.chroma = 0;
+            base.sharpen.amount = 0;
+            Self {
+                exec: Arc::new(exec),
+                l0,
+                pyramid,
+                faces,
+                base,
+                ctx: render_ctx("b3:t-r03-13"),
+                cancel: CancellationToken::new(),
+            }
+        }
+
+        pub fn with(&self, layers: &[serde_json::Value]) -> DevelopParams {
+            let mut params = self.base.clone();
+            params.retouch.layers = layers.to_vec();
+            params
+        }
+
+        pub fn request<'a>(
+            &'a self,
+            params: &'a DevelopParams,
+            map: &'a GeomMap,
+            level: u8,
+        ) -> PreviewRequest<'a> {
+            PreviewRequest {
+                params,
+                map,
+                ctx: &self.ctx,
+                session: "r03",
+                level,
+                quality: Quality::Settled,
+                pyramid_gen: 0,
+                output: None,
+                cancel: &self.cancel,
+            }
+        }
+
+        pub fn preview(&self, params: &DevelopParams) -> Vec<u8> {
+            let map = identity(self.pyramid.dims(2));
+            self.exec
+                .render_preview(&self.pyramid, &self.request(params, &map, 2))
+                .unwrap()
+                .rgba8
+        }
+
+        pub fn export(
+            &self,
+            (device, queue): &(wgpu::Device, wgpu::Queue),
+            image: &Arc<LinearImage>,
+            params: &DevelopParams,
+            bits: BitDepth,
+            tile: u32,
+        ) -> Vec<u8> {
+            let output = OutputTransform::new(
+                OutputTarget {
+                    kind: TargetKind::Srgb,
+                    icc_hash: None,
+                    bits,
+                    dither: false,
+                },
+                None,
+            )
+            .unwrap();
+            let map = identity((W, H));
+            // Cache keys identify the source by hash, so another image needs another one.
+            let mut ctx = self.ctx.clone();
+            if !Arc::ptr_eq(image, &self.l0) {
+                ctx.source_fast_hash = blake3::hash(bytemuck::cast_slice(&image.data)).to_string();
+            }
+            let mut src = self
+                .exec
+                .tile_source(
+                    ExportSource::Linear(Arc::clone(image)),
+                    params.clone(),
+                    ctx,
+                    "r03-export",
+                    0,
+                    false,
+                    self.cancel.clone(),
+                )
+                .with_geometry(&map);
+            let mut sink = RecordingSink::default();
+            let req = ExportRender {
+                session: "r03-export",
+                map: &map,
+                output: &output,
+                lut: None,
+                pre_n17_halo: src.pre_n17_halo(),
+                heal_ops: &[],
+                post: None,
+                tile,
+            };
+            TileExporter::new(device, queue)
+                .export(&req, &mut src, &mut sink, &self.cancel, &|_, _| {})
+                .unwrap();
+            sink.pixels
+        }
+    }
+
+    pub fn layer(
+        kind: &str,
+        face: u8,
+        opacity: u8,
+        params: &serde_json::Value,
+    ) -> serde_json::Value {
+        json!({
+            "id": format!("{kind}-{face}"),
+            "type": kind,
+            "enabled": true,
+            "opacity": opacity,
+            "face_ref": {"faceId": format!("{face:016x}")},
+            "ai": {"task": "face_parts", "classes": ["face_skin"]},
+            "params": params
+        })
+    }
+
+    pub fn redness(face: u8, opacity: u8) -> serde_json::Value {
+        layer("skin_redness", face, opacity, &json!({"amount": 90}))
+    }
+
+    pub fn even(face: u8, opacity: u8, body_match: u8) -> serde_json::Value {
+        let params = json!({"amount": 80, "body_match": body_match});
+        layer("skin_even", face, opacity, &params)
+    }
+
+    pub fn tone(face: u8, opacity: u8, apply_to: &str) -> serde_json::Value {
+        let params = json!({"preset": "cool_white", "amount": 100, "apply_to": apply_to});
+        layer("skin_tone", face, opacity, &params)
+    }
+
+    /// Largest 8-bit change inside `inside`, at preview level 2.
+    pub fn change(a: &[u8], b: &[u8], inside: impl Fn(u32, u32) -> bool) -> u8 {
+        let w = W.div_ceil(4) as usize;
+        a.chunks_exact(4)
+            .zip(b.chunks_exact(4))
+            .enumerate()
+            .filter(|(i, _)| inside((i % w * 4 + 2) as u32, (i / w * 4 + 2) as u32))
+            .flat_map(|(_, (p, q))| (0..3).map(move |c| p[c].abs_diff(q[c])))
+            .max()
+            .unwrap()
+    }
+}
+
+// TC-INT-SKIN-072, TC-INT-PIPE-010 (T-R03-13): redness, even and tone alone and together with R01
+// reach preview and tiled export through the executor, in DEC-074 order whatever the document
+// order. Export equals the node reference; 512/1024 tiles equal the full frame; L2 matches export.
+#[test]
+fn n15_r03_layers_match_the_node_reference_in_preview_and_export() {
+    use literaw_core::mask::coord::RenderRegion;
+    use literaw_core::nodes::retouch::skin::{
+        SkinEdit, SkinInputs, SkinNode, SkinTarget, face_canonical_roi,
+    };
+    use literaw_core::nodes::retouch::tone::{
+        ToneEdit, ToneInputs, ToneNode as SkinToneNode, tone_canonical_roi,
+    };
+    use literaw_retouch::{skin::decode_layer as decode_skin, tone::decode_layer as decode_tone};
+    use r03::{H, W};
+
+    let scene = r03::Scene::new(1, true, None);
+    let smooth = r03::layer(
+        "skin_smooth",
+        1,
+        100,
+        &json!({"mode": "highpass", "amount": 60, "texture": 50, "dnb": 30}),
+    );
+    let cases = [
+        ("redness", vec![r03::redness(1, 100)]),
+        ("even", vec![r03::even(1, 100, 60)]),
+        ("tone", vec![r03::tone(1, 100, "all_skin")]),
+        (
+            "combined",
+            vec![
+                r03::tone(1, 70, "all_skin"),
+                smooth,
+                r03::even(1, 80, 60),
+                r03::redness(1, 90),
+            ],
+        ),
+    ];
+
+    // The nodes run directly on the pixels N15 receives.
+    let map = identity((W, H));
+    let (_, _, pre) = scene
+        .exec
+        .render_pre_n15(
+            &scene.l0,
+            &scene.pyramid,
+            &scene.request(&scene.base, &map, 0),
+            0,
+        )
+        .unwrap();
+    let pre: Vec<[f32; 3]> = pre.as_chunks::<3>().0.to_vec();
+    let slice = |px: &[[f32; 3]], r: RenderRegion| -> Vec<[f32; 3]> {
+        assert_eq!(r.level, 0, "the ROI is measured at L0");
+        (r.y..r.y + r.h)
+            .flat_map(|y| {
+                let start = (y * W + r.x) as usize;
+                px[start..start + r.w as usize].iter().copied()
+            })
+            .collect()
+    };
+    let full = RenderRegion {
+        level: 0,
+        x: 0,
+        y: 0,
+        w: W,
+        h: H,
+    };
+    let (analysis, _) = r03::analysis(1, true);
+    let face = &scene.faces.faces[0];
+    let roi = face_canonical_roi(face, &r03::Grid, [W, H]);
+    let tone_roi = tone_canonical_roi(face, Some(&analysis), &r03::Grid, [W, H]);
+    assert!(
+        tone_roi.y + tone_roi.h >= 353,
+        "the neck down to y = 353 is measured"
+    );
+    let reference = |layers: &[serde_json::Value]| -> Vec<[f32; 3]> {
+        let opacity = |raw: &serde_json::Value| raw["opacity"].as_u64().unwrap() as u8;
+        let tones: Vec<_> = (layers.iter())
+            .filter_map(|raw| Some((decode_tone(raw).ok()??, opacity(raw))))
+            .collect();
+        let skins: Vec<_> = (layers.iter())
+            .filter_map(|raw| Some((decode_skin(raw).ok()?, opacity(raw))))
+            .collect();
+        let tone_edits: Vec<_> = (tones.iter())
+            .map(|(layer, opacity)| ToneEdit {
+                layer: Some(layer),
+                face: Some(face),
+                canonical_roi: tone_roi,
+                opacity: *opacity,
+                enabled: true,
+                automatic: false,
+            })
+            .collect();
+        let skin_edits: Vec<_> = (skins.iter())
+            .map(|(layer, opacity)| SkinEdit {
+                layer,
+                target: SkinTarget::Face(face),
+                canonical_roi: roi,
+                opacity: *opacity,
+                enabled: true,
+                automatic: false,
+            })
+            .collect();
+        let node = SkinToneNode::default();
+        let skin_node = SkinNode::default();
+        let read_n15 = |r| Ok(slice(&pre, r));
+        let n15 = SkinInputs {
+            frame: [W, H],
+            input_key: CacheKey([1; 32]),
+            analysis: Some(&analysis),
+            coords: &r03::Grid,
+            read_rgb: &read_n15,
+            cancel: &scene.cancel,
+        };
+        let before = node
+            .prepare_pre_smooth(ToneInputs::from_n15(n15), &tone_edits)
+            .unwrap()
+            .render(full)
+            .unwrap();
+        let read_before = |r| Ok(slice(&before, r));
+        let smoothed = skin_node
+            .prepare(
+                SkinInputs {
+                    input_key: CacheKey([2; 32]),
+                    read_rgb: &read_before,
+                    ..n15
+                },
+                &skin_edits,
+            )
+            .unwrap()
+            .render(full, false)
+            .unwrap()
+            .pixels;
+        let read_smoothed = |r| Ok(slice(&smoothed, r));
+        node.prepare_post_smooth(
+            ToneInputs {
+                n15_input: Some(n15),
+                ..ToneInputs::from_n15(SkinInputs {
+                    input_key: CacheKey([3; 32]),
+                    read_rgb: &read_smoothed,
+                    ..n15
+                })
+            },
+            &tone_edits,
+        )
+        .unwrap()
+        .render(full)
+        .unwrap()
+    };
+
+    let neutral = scene.preview(&scene.base);
+    // As in the app, the export has its own executor: a preview without L0 caches upsampled bands.
+    let exporter = r03::Scene::new(1, true, None);
+    let gpu = gpu();
+    for (name, layers) in &cases {
+        let params = scene.with(layers);
+        let preview = scene.preview(&params);
+        assert!(
+            r03::change(&preview, &neutral, |x, y| r03::in_face(0, x, y)) >= 3,
+            "{name} must change the face"
+        );
+        assert_eq!(
+            r03::change(&preview, &neutral, |x, _| x > 760),
+            0,
+            "{name} must leave the background alone"
+        );
+        let mut reversed = layers.clone();
+        reversed.reverse();
+        assert!(
+            scene.preview(&scene.with(&reversed)) == preview,
+            "{name}: document order must not matter"
+        );
+
+        let expected = reference(layers);
+        let Some(gpu) = &gpu else { continue };
+        let image = Arc::new(LinearImage {
+            w: W,
+            h: H,
+            data: expected.iter().map(|&[r, g, b]| [r, g, b, 0.0]).collect(),
+        });
+        let full_u8 = exporter.export(gpu, &exporter.l0, &params, BitDepth::U8, 2048);
+        let lsb = |a: &[u8], b: &[u8]| {
+            let code = |px: &[u8]| u16::from_le_bytes([px[0], px[1]]);
+            (a.chunks_exact(2).zip(b.chunks_exact(2)))
+                .map(|(a, b)| code(a).abs_diff(code(b)))
+                .max()
+                .unwrap()
+        };
+        let u16_512 = exporter.export(gpu, &exporter.l0, &params, BitDepth::U16, 512);
+        let u16_1024 = exporter.export(gpu, &exporter.l0, &params, BitDepth::U16, 1024);
+        let ref_u16 = exporter.export(gpu, &image, &scene.base, BitDepth::U16, 1024);
+        let reference_lsb = lsb(&u16_1024, &ref_u16);
+        let max_lsb = lsb(&u16_512, &u16_1024);
+        eprintln!("T-R03-13 {name}: 16-bit vs reference {reference_lsb}, 512 vs 1024 {max_lsb}");
+        assert!(
+            reference_lsb <= 1,
+            "{name}: export vs node reference = {reference_lsb} LSB"
+        );
+        assert!(max_lsb <= 1, "{name}: 16-bit tile diff {max_lsb}");
+        for tile in [512, 1024] {
+            let tiled = exporter.export(gpu, &exporter.l0, &params, BitDepth::U8, tile);
+            let (max, _, _) = delta_e_stats(&full_u8, 3, &tiled, 3);
+            assert!(max <= 0.1, "{name}: {tile} px tiles vs full = {max}");
+        }
+        let shrunk = linear_to_srgb_rgb8(&downsample2x(&downsample2x(&srgb_u8_to_linear_image(
+            &full_u8, 3, W, H,
+        ))));
+        let (_, p95, _) = delta_e_stats(&preview, 4, &shrunk, 3);
+        let ssim = ssim_luma(&preview, 4, &shrunk, 3);
+        eprintln!("T-R03-13 {name}: L2 vs export p95={p95:.4} ssim={ssim:.4}");
+        assert!(p95 <= 1.0, "{name}: L2 vs export p95 = {p95}");
+        assert!(ssim >= 0.98, "{name}: L2 vs export SSIM = {ssim}");
+    }
+
+    // An upstream edit reaches the cached statistics.
+    let mut brighter = scene.with(&cases[3].1);
+    brighter.exposure.ev = 0.35;
+    let warm = scene.preview(&brighter);
+    assert!(
+        warm == r03::Scene::new(1, true, None).preview(&brighter),
+        "a warm cache must give the pixels of a cold one"
+    );
+}
+
+// TC-INT-SKIN-073, TC-INT-PIPE-010 (T-R03-13): faces keep their own opacity, a missing or shared
+// body mask falls back to the face, legacy layers are identity, and the context caps skin_tone.
+#[test]
+fn n15_r03_masks_faces_legacy_and_context_cap() {
+    use r03::{FACES, in_body, in_face};
+
+    let two = r03::Scene::new(2, true, None);
+    let neutral = two.preview(&two.base);
+    let both = |second: u8| {
+        two.preview(&two.with(&[
+            r03::tone(1, 100, "all_skin"),
+            r03::tone(2, second, "all_skin"),
+            r03::even(1, 100, 100),
+            r03::redness(2, second),
+        ]))
+    };
+    let (strong, weak, off) = (both(100), both(30), both(0));
+    let second = |x, y| in_face(1, x, y);
+    let (strong_by, weak_by) = (
+        r03::change(&strong, &neutral, second),
+        r03::change(&weak, &neutral, second),
+    );
+    assert!(
+        weak_by > 0 && strong_by > weak_by,
+        "{strong_by} vs {weak_by}"
+    );
+    assert_eq!(r03::change(&off, &neutral, second), 0);
+    for other in [&weak, &off] {
+        assert_eq!(
+            r03::change(other, &strong, |x, _| (x as f32) < FACES[1].0 - FACES[1].2),
+            0,
+            "the opacity of face 2 must not reach face 1"
+        );
+    }
+    // The body mask has no owner while there are two faces.
+    let body = |x, y| in_body(x, y) && !in_face(0, x, y) && y > 290;
+    assert_eq!(r03::change(&strong, &neutral, body), 0);
+
+    let single = r03::Scene::new(1, true, None);
+    let no_body = r03::Scene::new(1, false, None);
+    let all_skin = [r03::tone(1, 100, "all_skin"), r03::even(1, 100, 100)];
+    let face_only = [r03::tone(1, 100, "face_only"), r03::even(1, 100, 0)];
+    let with_body = single.preview(&single.with(&all_skin));
+    assert!(r03::change(&with_body, &neutral, body) > 0);
+    let fallback = no_body.preview(&no_body.with(&all_skin));
+    assert!(fallback == no_body.preview(&no_body.with(&face_only)));
+    assert_eq!(r03::change(&fallback, &neutral, body), 0);
+
+    // Legacy layers: no face binding, or no params.
+    let mut unbound = r03::tone(1, 100, "all_skin");
+    unbound.as_object_mut().unwrap().remove("face_ref");
+    let mut bare = r03::even(1, 100, 0);
+    bare.as_object_mut().unwrap().remove("params");
+    let legacy = single.with(&[unbound, bare]);
+    assert!(single.preview(&legacy) == neutral);
+    assert!(!DevelopExecutor::has_unsupported_retouch(&legacy, false));
+    let active = single.with(&all_skin);
+    assert!(DevelopExecutor::has_unsupported_retouch(&active, false));
+    assert!(!DevelopExecutor::has_unsupported_retouch(&active, true));
+    let mut invalid = r03::redness(1, 100);
+    invalid["params"]["amount"] = json!(101);
+    assert!(DevelopExecutor::has_unsupported_retouch(
+        &single.with(&[invalid]),
+        true
+    ));
+
+    // The metrics R06 reads come from the whole stack, and a tighter context lowers both the
+    // measured change and the pixels. 2 is the lowest limit R06 accepts; the preset stays under 4.
+    let tight = r03::Scene::new(1, true, Some(2.0));
+    let params = single.with(&[
+        r03::layer(
+            "skin_smooth",
+            1,
+            100,
+            &json!({"mode": "highpass", "amount": 20, "texture": 50, "dnb": 0}),
+        ),
+        r03::tone(1, 100, "all_skin"),
+    ]);
+    let observe = |scene: &r03::Scene| {
+        let map = identity((r03::W, r03::H));
+        let request = scene.request(&params, &map, 0);
+        let seen = scene
+            .exec
+            .observe_retouch(&scene.l0, &scene.pyramid, &request, 512.0)
+            .unwrap();
+        seen.skin.into_iter().next().unwrap()
+    };
+    let (open, capped) = (observe(&single), observe(&tight));
+    eprintln!(
+        "T-R03-13 mean dLab: default {:?} A={} | limit 2 {:?} A={}",
+        open.mean_dlab, open.tone_amount, capped.mean_dlab, capped.tone_amount
+    );
+    assert!(open.mean_dlab[0] > 2.0 && open.mean_dlab[0] <= 6.05);
+    assert!(capped.mean_dlab[0] <= 2.05);
+    assert!(capped.tone_amount < open.tone_amount);
+    assert_eq!(open.tone_preset.as_deref(), Some("cool_white"));
+    assert_eq!(open.smoothing_pct, 20, "the R01 fields stay filled");
+    assert!(open.mode.is_some() && open.face_neck_de.is_some());
+    assert!(tight.preview(&params) != single.preview(&params));
+}

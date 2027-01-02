@@ -438,12 +438,16 @@ impl PreparedSkin<'_> {
             metrics.trs = 1.0;
             metrics.trs_reliable = false;
         }
+        self.fill_smoothing(face.face_id, &mut metrics);
+        self.source.check_cancel()?;
+        Ok(Some(metrics))
+    }
+
+    /// Writes the mode and strength of the last `skin_smooth` layer of the face.
+    pub fn fill_smoothing(&self, face_id: FaceId, metrics: &mut SkinMetrics) {
         for layer in self.layers.iter().rev() {
             if let Pass::Smooth(p) = &layer.pass
-                && layer
-                    .target
-                    .face()
-                    .is_some_and(|f| f.face_id == face.face_id)
+                && layer.target.face().is_some_and(|f| f.face_id == face_id)
             {
                 metrics.mode = Some(p.mode);
                 metrics.smoothing_pct = p.amount;
@@ -454,8 +458,6 @@ impl PreparedSkin<'_> {
                 break;
             }
         }
-        self.source.check_cancel()?;
-        Ok(Some(metrics))
     }
 }
 

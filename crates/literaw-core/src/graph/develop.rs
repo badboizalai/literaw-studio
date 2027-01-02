@@ -35,6 +35,7 @@ use literaw_retouch::skin::{
     SkinLayer, decode_layer as decode_skin_layer,
     metrics::{SkinMetrics, measurement_level},
 };
+use literaw_retouch::tone::{IMPL_VERSION as TONE_IMPL_VERSION, decode_layer as decode_tone_layer};
 use rayon::prelude::*;
 use tokio_util::sync::CancellationToken;
 use tracing::{debug_span, field};
@@ -100,6 +101,9 @@ use crate::nodes::retouch::liquify::{LiquifyWarp, WarpFilter as LiquifyFilter};
 use crate::nodes::retouch::skin::{
     PreparedSkin, SkinEdit, SkinError, SkinInputs, SkinNode, SkinTarget, face_canonical_roi,
 };
+use crate::nodes::retouch::tone::{
+    PreparedTone, ToneEdit, ToneInputs, ToneNode as SkinToneNode, tone_canonical_roi,
+};
 use crate::nodes::sharpen::{SharpenParamsGpu, SharpenResolved};
 use crate::nodes::tone::{GREY, TONE_CONSTS_V1, ToneNode, ToneParamsGpu, ToneResolved, Y_REC2020};
 use crate::nodes::wb::WbResolved;
@@ -125,6 +129,8 @@ const WARN_N06_PROFILE: u32 = 1 << 6;
 const WARN_N13_LUT: u32 = 1 << 8;
 const WARN_N14_AI: u32 = 1 << 9;
 const WARN_N15_RETOUCH: u32 = 1 << 10;
+/// `ResolvedContext.max_delta_l` without a context profile.
+const DEFAULT_MAX_DELTA_L: f32 = 8.0;
 const WARN_N16_EFFECTS: u32 = 1 << 11;
 const WARN_N14_NOISE: u32 = 1 << 12;
 
@@ -380,6 +386,8 @@ pub struct DevelopExecutor {
     blemish: BlemishNode,
     dark_circle: DarkCircleNode,
     skin: SkinNode,
+    skin_tone: SkinToneNode,
+    max_delta_l: f32,
     default_srgb_u8: Arc<OutputTransform>,
     cache: Arc<dyn NodeCache>,
     n17_oob: Mutex<HashMap<CacheKey, bool>>,
@@ -450,6 +458,8 @@ impl DevelopExecutor {
             blemish: BlemishNode::default(),
             dark_circle: DarkCircleNode::default(),
             skin: SkinNode::default(),
+            skin_tone: SkinToneNode::default(),
+            max_delta_l: DEFAULT_MAX_DELTA_L,
             default_srgb_u8,
             config,
             cache,
@@ -614,6 +624,12 @@ impl DevelopExecutor {
         self.faces = Some(faces);
     }
 
+    /// Sets `ResolvedContext.max_delta_l` of the image, which caps `skin_tone` (REQ-R03-08).
+    /// Preview, export and metrics of one image must use the same value.
+    pub fn set_max_delta_l(&mut self, max_delta_l: f32) {
+        self.max_delta_l = max_delta_l;
+    }
+
     /// Drops an invalidated image analysis before rendering the next generation.
     pub fn clear_retouch_analysis(&mut self) {
         self.faces = None;
@@ -633,15 +649,15 @@ impl DevelopExecutor {
         params.retouch.layers.iter().any(is_r02_layer)
     }
 
-    /// Whether `params` needs the N15 multi-level skin/retouch context (R01 or R02).
+    /// Whether `params` needs the N15 multi-level skin/retouch context (R01, R02 or R03).
     #[must_use]
     pub fn needs_skin_context(params: &DevelopParams) -> bool {
-        params.retouch.layers.iter().any(is_skin_or_r02_layer)
+        params.retouch.layers.iter().any(is_skin_stack_layer)
     }
 
     /// Whether `params.retouch.layers` contains any layer that the executor cannot render yet:
-    /// unsupported retouch types, malformed R01/R02 layers, or R01/R02 layers requiring AI
-    /// analysis when `has_analysis` is `false`.
+    /// unsupported retouch types, malformed R01/R02/R03 layers, or layers of these requiring AI
+    /// analysis when `has_analysis` is `false`. Legacy R03 layers are identity, so they pass.
     #[must_use]
     pub fn has_unsupported_retouch(params: &DevelopParams, has_analysis: bool) -> bool {
         let masks = decode_masks(params).ok();
@@ -661,6 +677,10 @@ impl DevelopExecutor {
                     return true;
                 };
                 return parsed.validate().is_err() || !has_analysis;
+            }
+            if is_r03_layer(layer) {
+                return decode_tone_layer(layer)
+                    .map_or(true, |decoded| decoded.is_some() && !has_analysis);
             }
             if !is_skin_layer(layer) {
                 return true;
@@ -1363,7 +1383,7 @@ impl DevelopExecutor {
         Ok((w, h, Arc::clone(rgb)))
     }
 
-    /// Measures R01 and returns the actual pre/post R04 crops at the retouch observation scale.
+    /// Measures the R01–R03 skin stack and returns the actual pre/post R04 crops at the retouch observation scale.
     /// Runs the same pre-N15 passes, skin preparation and feature operators as preview.
     ///
     /// # Errors
@@ -1401,11 +1421,19 @@ impl DevelopExecutor {
         args.local = local.as_ref();
         let work = OklabWork::new().map_err(|error| ExecError::Other(error.to_string()))?;
         self.with_preview_skin_context(l0, req, size, Some(pyramid), &args, |ctx| {
-            self.with_prepared_skin(&args, ctx, ctx.read_rgb, |skin| {
+            self.with_prepared_skin(&args, ctx, ctx.read_rgb, |skin, stack| {
                 let mut observed = RetouchObservation::default();
                 for face in &faces.faces {
-                    let roi = face_canonical_roi(face, analysis.coords.as_ref(), ctx.l0_size);
-                    if let Some(metrics) = skin.measure_face(face, roi).map_err(skin_to_exec)? {
+                    let roi = tone_canonical_roi(
+                        face,
+                        Some(analysis),
+                        analysis.coords.as_ref(),
+                        ctx.l0_size,
+                    );
+                    if let Some(mut metrics) =
+                        stack.measure_face(face, roi).map_err(skin_to_exec)?
+                    {
+                        skin.fill_smoothing(face.face_id, &mut metrics);
                         observed.skin.push(metrics);
                     }
                     let Some(feature) = analysis.faces.iter().find(|f| f.id == face.face_id) else {
@@ -1413,7 +1441,7 @@ impl DevelopExecutor {
                     };
                     if let Some(crop) = self.observe_features(
                         &args,
-                        &skin,
+                        stack,
                         feature,
                         face.face_w_px,
                         face_width,
@@ -1431,7 +1459,7 @@ impl DevelopExecutor {
     fn observe_features(
         &self,
         args: &PreN17Args<'_>,
-        skin: &PreparedSkin<'_>,
+        stack: &PreparedTone<'_>,
         face: &FeatureFace,
         native_width: f32,
         face_width: f32,
@@ -1453,8 +1481,9 @@ impl DevelopExecutor {
             return Ok(None);
         };
         let read = |roi| {
-            skin.render(region_of(roi, level), false)
-                .map(|out| out.pixels.into_flattened())
+            stack
+                .render(region_of(roi, level))
+                .map(Vec::into_flattened)
                 .map_err(skin_to_exec)
         };
         let crop =
@@ -2584,8 +2613,9 @@ impl DevelopExecutor {
             return Ok(prev);
         }
         let warp = self.liquify_warp(args.params);
-        let skin = layers.iter().any(is_skin_or_r02_layer);
+        let skin = layers.iter().any(is_skin_stack_layer);
         let has_r02 = layers.iter().any(is_r02_layer);
+        let has_r03 = layers.iter().any(is_r03_layer);
         let features = layers.iter().any(is_feature_layer);
         if self.feature_analysis.is_none()
             && (features
@@ -2595,7 +2625,7 @@ impl DevelopExecutor {
             self.warn_once(WARN_N15_RETOUCH, "N15", "retouch analysis is unavailable");
         }
         if layers.iter().any(|layer| {
-            !(is_skin_or_r02_layer(layer)
+            !(is_skin_stack_layer(layer)
                 || is_feature_layer(layer)
                 || warp.is_some()
                     && matches!(
@@ -2626,6 +2656,11 @@ impl DevelopExecutor {
             ext.extend_from_slice(b"R01");
             if has_r02 {
                 ext.extend_from_slice(b"R02");
+            }
+            if has_r03 {
+                ext.extend_from_slice(b"R03");
+                ext.extend_from_slice(&TONE_IMPL_VERSION.to_le_bytes());
+                ext.extend_from_slice(&self.max_delta_l.to_le_bytes());
             }
             ext.extend_from_slice(&ctx.l0_size[0].to_le_bytes());
             ext.extend_from_slice(&ctx.l0_size[1].to_le_bytes());
@@ -2725,24 +2760,27 @@ impl DevelopExecutor {
             (skin_ctx.read_rgb)(region)
         };
 
-        self.with_prepared_skin(args, skin_ctx, &read_rgb, |prepared| {
-            let out = prepared
-                .render(region_of(args.roi, args.level), false)
+        self.with_prepared_skin(args, skin_ctx, &read_rgb, |_, stack| {
+            let out = stack
+                .render(region_of(args.roi, args.level))
                 .map_err(skin_to_exec)?;
-            Ok(Some(out.pixels.into_flattened()))
+            Ok(Some(out.into_flattened()))
         })
     }
 
+    /// Prepares the skin stack in DEC-074 order. `observe` gets the R01 part and the end of the
+    /// stack, which renders and measures everything from the N15 input to after `skin_tone`.
     #[allow(clippy::too_many_lines)] // Keep mask and layer readers alive for the prepared stack.
     fn with_prepared_skin<T>(
         &self,
         args: &PreN17Args<'_>,
         skin_ctx: &SkinContext<'_>,
         read_rgb: &(dyn Fn(RenderRegion) -> Result<Vec<[f32; 3]>, SkinError> + Sync),
-        observe: impl FnOnce(PreparedSkin<'_>) -> Result<T, ExecError>,
+        observe: impl FnOnce(&PreparedSkin<'_>, &PreparedTone<'_>) -> Result<T, ExecError>,
     ) -> Result<T, ExecError> {
         let mut blemish_layers = Vec::new();
         let mut dark_circle_layers = Vec::new();
+        let mut tone_layers = Vec::new();
         let mut decoded_layers = Vec::new();
         for layer in &args.params.retouch.layers {
             if is_blemish_layer(layer) {
@@ -2758,6 +2796,10 @@ impl DevelopExecutor {
                     && parsed.validate().is_ok()
                 {
                     dark_circle_layers.push((parsed, layer));
+                }
+            } else if is_r03_layer(layer) {
+                if let Ok(Some(parsed)) = decode_tone_layer(layer) {
+                    tone_layers.push((parsed, layer));
                 }
             } else if is_skin_layer(layer)
                 && let Ok(parsed) = decode_skin_layer(layer)
@@ -2781,6 +2823,7 @@ impl DevelopExecutor {
                 .iter()
                 .map(|(_, r)| *r)
                 .chain(dark_circle_layers.iter().map(|(_, r)| *r))
+                .chain(tone_layers.iter().map(|(_, r)| *r))
                 .chain(decoded_layers.iter().map(|(_, r)| *r));
             let references: Vec<_> = all_raw
                 .filter_map(|raw| {
@@ -2810,7 +2853,8 @@ impl DevelopExecutor {
             })
         };
 
-        // DEC-074 order: blemish -> dark_circle -> R01 (skin_smooth -> dnb_manual).
+        // DEC-074 order: blemish -> dark_circle -> skin_redness -> skin_even ->
+        // R01 (skin_smooth -> dnb_manual) -> skin_tone.
         let base_inputs = SkinInputs {
             frame: skin_ctx.l0_size,
             input_key: self.skin_input_key(args, skin_ctx),
@@ -2890,6 +2934,43 @@ impl DevelopExecutor {
             }
         };
 
+        let mut tone_edits = Vec::with_capacity(tone_layers.len());
+        for (parsed, raw) in &tone_layers {
+            let face = resolve_face(raw);
+            tone_edits.push(ToneEdit {
+                layer: Some(parsed),
+                face,
+                canonical_roi: face.map_or(full_roi, |f| {
+                    tone_canonical_roi(f, self.feature_analysis.as_ref(), coords, skin_ctx.l0_size)
+                }),
+                opacity: u8::try_from(raw["opacity"].as_u64().unwrap_or(100).min(100))
+                    .unwrap_or(100),
+                enabled: raw["enabled"].as_bool().unwrap_or(true),
+                automatic: raw["auto"].as_bool().unwrap_or(false),
+            });
+        }
+        let after_dc = SkinInputs {
+            input_key: prepared_dc
+                .as_ref()
+                .map_or(dc_inputs.input_key, PreparedDarkCircle::key),
+            read_rgb: &after_dc_read,
+            ..base_inputs
+        };
+        let pre_smooth = self
+            .skin_tone
+            .prepare_pre_smooth(
+                ToneInputs {
+                    source: after_dc,
+                    // Without R02 the source is the N15 input: do not read it twice.
+                    n15_input: (prepared_blemish.is_some() || prepared_dc.is_some())
+                        .then_some(base_inputs),
+                    max_delta_l: self.max_delta_l,
+                },
+                &tone_edits,
+            )
+            .map_err(skin_to_exec)?;
+        let pre_smooth_read = |region: RenderRegion| pre_smooth.render(region);
+
         let needs_masks = decoded_layers
             .iter()
             .any(|(_, raw)| raw["mask"]["ref"].is_string());
@@ -2932,7 +3013,7 @@ impl DevelopExecutor {
                 let mask_key = CacheKey(*hash.finalize().as_bytes());
                 let reader: BoxedAlpha<'_> = Box::new(move |region: RenderRegion| {
                     let pixels = if reads_pixels(mask) {
-                        after_dc_read(region)?
+                        pre_smooth_read(region)?
                     } else {
                         Vec::new()
                     };
@@ -2999,13 +3080,28 @@ impl DevelopExecutor {
         }
 
         let inputs = SkinInputs {
-            input_key: prepared_dc
-                .as_ref()
-                .map_or(dc_inputs.input_key, PreparedDarkCircle::key),
-            read_rgb: &after_dc_read,
+            input_key: pre_smooth.key(),
+            read_rgb: &pre_smooth_read,
             ..base_inputs
         };
-        observe(self.skin.prepare(inputs, &edits).map_err(skin_to_exec)?)
+        let skin = self.skin.prepare(inputs, &edits).map_err(skin_to_exec)?;
+        let smooth_read = |region: RenderRegion| Ok(skin.render(region, false)?.pixels);
+        let stack = self
+            .skin_tone
+            .prepare_post_smooth(
+                ToneInputs {
+                    source: SkinInputs {
+                        input_key: skin.key(),
+                        read_rgb: &smooth_read,
+                        ..base_inputs
+                    },
+                    n15_input: Some(base_inputs),
+                    max_delta_l: self.max_delta_l,
+                },
+                &tone_edits,
+            )
+            .map_err(skin_to_exec)?;
+        observe(&skin, &stack)
     }
 
     fn skin_input_key(&self, args: &PreN17Args<'_>, skin_ctx: &SkinContext<'_>) -> CacheKey {
@@ -4199,8 +4295,15 @@ fn is_r02_layer(layer: &serde_json::Value) -> bool {
     is_blemish_layer(layer) || is_dark_circle_layer(layer)
 }
 
-fn is_skin_or_r02_layer(layer: &serde_json::Value) -> bool {
-    is_skin_layer(layer) || is_r02_layer(layer)
+fn is_r03_layer(layer: &serde_json::Value) -> bool {
+    matches!(
+        layer["type"].as_str(),
+        Some("skin_redness" | "skin_even" | "skin_tone")
+    )
+}
+
+fn is_skin_stack_layer(layer: &serde_json::Value) -> bool {
+    is_skin_layer(layer) || is_r02_layer(layer) || is_r03_layer(layer)
 }
 
 fn skin_face_id(reference: &serde_json::Value) -> Option<FaceId> {
