@@ -107,8 +107,8 @@ Routing SDD §7.2: toán màu/WGSL = Sonnet high (Opus nếu fail 2 lần); IPC/
 - **Routing:** model=sonnet · effort=medium · agent=implementer-rust
 - **Test trước:** TC-INT-SKIN-070 (wire cũ/mới, level, context, info, lỗi xác thực, upsert/undo nguyên tử)
 - **DoD:**
-  - [ ] Bindings và contract sinh theo F04; capability-audit và test IPC xanh
-- **Trạng thái:** Todo
+  - [x] Bindings và contract sinh theo F04; capability-audit và test IPC xanh
+- **Trạng thái:** Done (PR #791)
 
 ## T-R03-10 — UI nhóm Màu da + i18n vi/en + tooltip + a11y
 - **Refs:** REQ-R03-22, AC-R03-14, Q3
