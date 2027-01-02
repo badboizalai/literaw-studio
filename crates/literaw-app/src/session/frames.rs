@@ -12,6 +12,7 @@ use std::sync::atomic::{AtomicU8, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 
 use literaw_core::graph::{LutLoader, NodeCache, Roi};
+use literaw_core::nodes::color_base::ProfileLoader;
 use literaw_core::pyramid::PreviewPyramid;
 use literaw_core::settings::SettingsStore;
 use literaw_gpu::adapters::Api;
@@ -837,6 +838,7 @@ pub struct Previews {
     pub(super) emit: Arc<dyn Fn(DevEvent) + Send + Sync>,
     pub(super) cache: Arc<dyn NodeCache>,
     pub(super) lut_loader: Option<LutLoader>,
+    pub(super) profile_loader: ProfileLoader,
     pub(super) retouch_analysis: RetouchAnalysisStore,
     pub(super) gpu: DevelopHost,
     pub(super) gpu_choice: Arc<dyn Fn() -> GpuChoice + Send + Sync>,
@@ -989,6 +991,7 @@ pub fn mount_preview_with_gpu<R: Runtime>(
     });
     let previews = Previews {
         lut_loader: crate::ipc::look::render_loader(app),
+        profile_loader: crate::profiles::store::render_loader(app),
         retouch_analysis: retouch_analysis_store(app),
         emit: Arc::new(move |event| {
             let sent = match event {
