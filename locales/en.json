@@ -1636,14 +1636,14 @@
         "guide_anchor": "06-retouch-da#lam-min-da"
       },
       "panel": {
-        "label": "Skin",
-        "tooltip_short": "Smooth skin and adjust local brightness.",
+        "label": "Skin, eyes, teeth, lips",
+        "tooltip_short": "Smooth skin, adjust brightness and retouch eyes, teeth and lips.",
         "tooltip_long": "Select a face or apply a level to all eligible faces.",
         "guide_anchor": "06-retouch-da#lam-min-da"
       },
       "smooth_off": {
-        "label": "Turn off auto smoothing",
-        "tooltip_short": "Remove automatic smoothing layers from the selection.",
+        "label": "Turn off auto retouch",
+        "tooltip_short": "Remove automatic skin, eye and teeth layers from the selection.",
         "tooltip_long": "Manual layers and D&B strokes are kept. Press Ctrl+Z to undo.",
         "guide_anchor": "06-retouch-da#lam-min-da"
       },
@@ -1777,14 +1777,14 @@
       },
       "eye_brighten": {
         "label": "Brighten eyes",
-        "tooltip_short": "Lightly brightens iris and whites.",
-        "tooltip_long": "Brightens eyes using the AI eye mask. When to use: Dark eyes, dim shots. Typical values: Amount 20–40. Watch out: Over-whitening gives a zombie look.",
+        "tooltip_short": "Gently lift the whites and irises while preserving catchlights.",
+        "tooltip_long": "Adjust from 0 to 100. Light, Medium and High (studio) set 10, 20 and 30 respectively. Catchlights, pupils and iris colour are preserved.",
         "guide_anchor": "07-tao-dang-khuon-mat-va-co-the#mat-rang-moi"
       },
       "eye_redness": {
-        "label": "Reduce eye redness",
-        "tooltip_short": "Reduces red veins in eye whites.",
-        "tooltip_long": "Lowers red saturation in the sclera. When to use: Tired eyes or flash red-eye. Typical values: Amount 40–70. Watch out: Removing all red looks fake; leave some.",
+        "label": "Reduce red eye veins",
+        "tooltip_short": "Reduce the redness of blood vessels in the whites of the eyes.",
+        "tooltip_long": "Adjust from 0 to 100. Some vessel redness remains to keep the whites looking natural.",
         "guide_anchor": "07-tao-dang-khuon-mat-va-co-the#mat-rang-moi"
       },
       "eye_enhance": {
@@ -1801,14 +1801,62 @@
       },
       "lips_color": {
         "label": "Lip colour",
-        "tooltip_short": "Change or deepen lip colour.",
-        "tooltip_long": "Adjusts lip hue and brightness via the AI lip mask. When to use: Pale lips, wanting red, pink or coral. Typical values: Amount 20–40. Watch out: Strong amounts bleed onto surrounding skin.",
+        "tooltip_short": "Adjust lip saturation, hue and gloss separately.",
+        "tooltip_long": "Select a face and adjust each slider relative to the current lip colour. Set lip colour manually.",
         "guide_anchor": "07-tao-dang-khuon-mat-va-co-the#mat-rang-moi"
       },
       "lips_gloss": {
         "label": "Lip gloss",
         "tooltip_short": "Adds shine to lips.",
         "tooltip_long": "Adds specular highlight like lip gloss. When to use: Beauty, lipstick ads. Typical values: Amount 10–30. Watch out: Too much looks wet and fake.",
+        "guide_anchor": "07-tao-dang-khuon-mat-va-co-the#mat-rang-moi"
+      },
+      "lips_saturation": {
+        "label": "Lip saturation",
+        "tooltip_short": "Soften or intensify the lip colour.",
+        "tooltip_long": "Use negative values for softer colour and positive values for stronger colour. The range is −100 to 100, with 0 preserving saturation.",
+        "guide_anchor": "07-tao-dang-khuon-mat-va-co-the#mat-rang-moi"
+      },
+      "lips_hue": {
+        "label": "Lip hue",
+        "tooltip_short": "Shift the hue of the lip colour.",
+        "tooltip_long": "The range −100 to 100 shifts the hue angle by −20° to 20°. Zero preserves the current hue.",
+        "guide_anchor": "07-tao-dang-khuon-mat-va-co-the#mat-rang-moi"
+      },
+      "layer_enabled": {
+        "label": "Enable layer",
+        "tooltip_short": "Toggle the effect for this group.",
+        "tooltip_long": "Turn the layer off temporarily to compare its effect. The slider settings are kept for when you turn it back on.",
+        "guide_anchor": "07-tao-dang-khuon-mat-va-co-the#mat-rang-moi"
+      },
+      "layer_opacity": {
+        "label": "Layer opacity",
+        "tooltip_short": "Adjust how much of the layer blends in, from 0 to 100%.",
+        "tooltip_long": "At 0% the layer has no effect. At 100% the layer applies the full effect set by the group's sliders.",
+        "guide_anchor": "07-tao-dang-khuon-mat-va-co-the#mat-rang-moi"
+      },
+      "info_teeth_not_visible": {
+        "label": "Teeth hard to see.",
+        "tooltip_short": "Too little of the teeth is visible.",
+        "tooltip_long": "The app skips whitening when the photo shows too little of the teeth.",
+        "guide_anchor": "07-tao-dang-khuon-mat-va-co-the#mat-rang-moi"
+      },
+      "info_low_confidence": {
+        "label": "Low region confidence.",
+        "tooltip_short": "The editing region is hard to identify.",
+        "tooltip_long": "Inspect the region with Before/After. The app skips the edit if a required region is missing.",
+        "guide_anchor": "07-tao-dang-khuon-mat-va-co-the#mat-rang-moi"
+      },
+      "info_face_profile": {
+        "label": "Face turned to the side.",
+        "tooltip_short": "The angle makes the region harder to analyse.",
+        "tooltip_long": "Automatic retouch skips the region on a face turned to the side. Check the group notice before editing manually.",
+        "guide_anchor": "07-tao-dang-khuon-mat-va-co-the#mat-rang-moi"
+      },
+      "info_face_too_small": {
+        "label": "The face is too small.",
+        "tooltip_short": "A small face makes the editing region hard to identify.",
+        "tooltip_long": "Automatic retouch skips this region. You can select a larger face in the photo.",
         "guide_anchor": "07-tao-dang-khuon-mat-va-co-the#mat-rang-moi"
       }
     },
@@ -3207,6 +3255,12 @@
     }
   },
   "common": {
+    "features": {
+      "auto_layer": "Automatic layer {index}",
+      "manual_layer": "Manual layer {index}",
+      "eyes": "Eyes",
+      "teeth": "Teeth"
+    },
     "installer": {
       "lang": {
         "title": "Choose installer language"

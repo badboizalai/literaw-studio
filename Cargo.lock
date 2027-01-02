@@ -3649,6 +3649,7 @@ dependencies = [
  "literaw-core",
  "literaw-io",
  "proptest",
+ "quick-xml 0.43.0",
  "schemars 1.2.3",
  "serde",
  "serde_json",
