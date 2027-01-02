@@ -13,14 +13,15 @@ use literaw_ai::face::{
     AnalysisSource, Face, FaceAnalyzer, FaceError, FaceId, FaceOptions, FaceQuality, FaceSet,
     LANDMARK_COUNT, Landmarks478, Point3N,
 };
+use literaw_core::graph::FeatureAnalysis;
 use serde::{Deserialize, Serialize};
 use specta::Type;
 use std::collections::HashMap;
 use std::fmt;
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::time::Instant;
-use tauri::State;
 use tauri::ipc::Channel;
+use tauri::{AppHandle, Manager, Runtime, State};
 
 /// Maximum serialized JSON byte size for `ret_analyze_faces` summary and `job://done` payload
 /// (REQ-M03-10, `contracts/ipc-face.md` §1).
@@ -304,6 +305,60 @@ struct SessionFaces {
     cached: HashMap<(String, bool), Arc<FaceSet>>,
     /// Latest `FaceSet` per session for `ret_face_landmarks_stream` and face-requiring commands.
     latest: HashMap<String, Arc<FaceSet>>,
+}
+
+/// Resolved A02 (`FaceSet`) and A04 (`FeatureAnalysis`) analysis for one image,
+/// shared between preview and closed-sidecar export (CHG-0095, T-R01-14).
+#[derive(Clone)]
+pub struct ImageRetouchAnalysis {
+    pub faces: Arc<FaceSet>,
+    pub analysis: Arc<FeatureAnalysis>,
+}
+
+/// Per-image store of resolved retouch analysis keyed by `image_id` so preview and export
+/// resolve the exact same `FaceSet` and `FeatureAnalysis`, including after a session closes.
+#[derive(Clone, Default)]
+pub struct RetouchAnalysisStore {
+    by_image: Arc<Mutex<HashMap<String, ImageRetouchAnalysis>>>,
+}
+
+impl RetouchAnalysisStore {
+    /// Registers or replaces the resolved analysis for `image_id`.
+    pub fn set(
+        &self,
+        image_id: impl Into<String>,
+        faces: Arc<FaceSet>,
+        analysis: Arc<FeatureAnalysis>,
+    ) {
+        self.by_image
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .insert(image_id.into(), ImageRetouchAnalysis { faces, analysis });
+    }
+
+    /// Returns the resolved analysis for `image_id`, if present.
+    #[must_use]
+    pub fn get(&self, image_id: &str) -> Option<ImageRetouchAnalysis> {
+        self.by_image
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .get(image_id)
+            .cloned()
+    }
+
+    /// Removes the cached analysis for `image_id`.
+    pub fn remove(&self, image_id: &str) {
+        self.by_image
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .remove(image_id);
+    }
+}
+
+/// Returns the app's shared [`RetouchAnalysisStore`], managing a default one if not yet mounted.
+pub fn retouch_analysis_store<R: Runtime>(app: &AppHandle<R>) -> RetouchAnalysisStore {
+    app.manage(RetouchAnalysisStore::default());
+    app.state::<RetouchAnalysisStore>().inner().clone()
 }
 
 /// Host state for M03 face analysis IPC commands.

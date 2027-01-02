@@ -32,6 +32,7 @@ use crate::ipc::events::{
     DevDegraded, DevOpenFailed, DevParamsChanged, DevRenderState, emit_checked,
 };
 use crate::ipc::frames::{Bin, MAX_FRAME_LEN};
+use crate::ipc::retouch_faces::{RetouchAnalysisStore, retouch_analysis_store};
 
 /// Which of the two images of a session a frame shows (SPEC-U04, CHG-0044).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize, Type)]
@@ -836,6 +837,7 @@ pub struct Previews {
     pub(super) emit: Arc<dyn Fn(DevEvent) + Send + Sync>,
     pub(super) cache: Arc<dyn NodeCache>,
     pub(super) lut_loader: Option<LutLoader>,
+    pub(super) retouch_analysis: RetouchAnalysisStore,
     pub(super) gpu: DevelopHost,
     pub(super) gpu_choice: Arc<dyn Fn() -> GpuChoice + Send + Sync>,
     pub(super) samples: SampleFrames,
@@ -987,6 +989,7 @@ pub fn mount_preview_with_gpu<R: Runtime>(
     });
     let previews = Previews {
         lut_loader: crate::ipc::look::render_loader(app),
+        retouch_analysis: retouch_analysis_store(app),
         emit: Arc::new(move |event| {
             let sent = match event {
                 DevEvent::Params(e) => emit_checked(&handle, &e),

@@ -86,7 +86,7 @@ export const commands = {
 	 * Built-in and user export presets (REQ-P12-24).
 	 * 
 	 * # Errors
-	 * `E_UNKNOWN` without `APPDATA`; `E_PRESET_INVALID` for a malformed built-in; I/O errors.
+	 * `E_UNKNOWN` if the app paths cannot be resolved; `E_PRESET_INVALID` for a malformed built-in; I/O errors.
 	 */
 	expPresetList: (options?: InvokeOptions) => typedError<PresetEntry_Serialize[], IpcError_Serialize>(__TAURI_INVOKE("exp_preset_list", undefined, options)),
 	/**
@@ -185,7 +185,7 @@ export const commands = {
 	 * Lists LUTs in the library.
 	 * 
 	 * # Errors
-	 * `E_UNKNOWN` without `APPDATA`; I/O errors.
+	 * `E_UNKNOWN` if the app paths cannot be resolved; I/O errors.
 	 */
 	lookList: (options?: InvokeOptions) => typedError<LutRecord_Serialize[], IpcError_Serialize>(__TAURI_INVOKE("look_list", undefined, options)),
 	/**

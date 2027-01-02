@@ -20,6 +20,7 @@ use super::error::{ErrorCode, IpcError};
 use super::guard::ipc_guard;
 use super::jobs::{JobHandle, JobId, JobKind, JobRegistry};
 use crate::library::Library;
+use crate::paths::AppPaths;
 pub use crate::storage::move_dir::{MovableDir, MoveMode};
 use crate::storage::move_dir::{MoveContext, start_move};
 
@@ -100,6 +101,7 @@ impl Drop for MoveLockGuard {
 pub struct StorageState {
     scan: Mutex<Scan>,
     defaults: Mutex<Option<StorageDefaults>>,
+    paths: Option<AppPaths>,
     move_active: AtomicBool,
     cache_write_locked: AtomicBool,
 }
@@ -111,9 +113,22 @@ impl StorageState {
         Self {
             scan: Mutex::default(),
             defaults: Mutex::new(Some(defaults)),
+            paths: None,
             move_active: AtomicBool::new(false),
             cache_write_locked: AtomicBool::new(false),
         }
+    }
+
+    /// Creates storage state with the installed or portable app defaults.
+    #[must_use]
+    pub fn for_paths(paths: &AppPaths) -> Self {
+        let mut state = Self::with_defaults(StorageDefaults {
+            cache_dir: paths.data_local().join("cache"),
+            models_dir: paths.data_local().join("models"),
+            presets_dir: paths.config().join("presets"),
+        });
+        state.paths = Some(paths.clone());
+        state
     }
 
     /// Sets the default `cache`/`models`/`presets` paths (called once during app setup).
@@ -129,12 +144,29 @@ impl StorageState {
             .lock()
             .unwrap_or_else(PoisonError::into_inner)
             .clone();
-        resolve_configured(dir, settings).unwrap_or_else(|| match (dir, fallback) {
-            (MovableDir::Cache, Some(d)) => d.cache_dir,
-            (MovableDir::Models, Some(d)) => d.models_dir,
-            (MovableDir::Presets, Some(d)) => d.presets_dir,
-            _ => PathBuf::new(),
-        })
+        self.configured_dir(dir, settings)
+            .unwrap_or_else(|| match (dir, fallback) {
+                (MovableDir::Cache, Some(d)) => d.cache_dir,
+                (MovableDir::Models, Some(d)) => d.models_dir,
+                (MovableDir::Presets, Some(d)) => d.presets_dir,
+                _ => PathBuf::new(),
+            })
+    }
+
+    fn accepts_path(&self, path: &Path) -> bool {
+        self.paths
+            .as_ref()
+            .is_none_or(|paths| paths.storage_override(path).is_some())
+    }
+
+    fn configured_dir(&self, dir: MovableDir, settings: &Settings) -> Option<PathBuf> {
+        let raw = match dir {
+            MovableDir::Cache => settings.paths.cache_dir.as_deref(),
+            MovableDir::Models => settings.paths.models_dir.as_deref(),
+            MovableDir::Presets => settings.paths.presets_dir.as_deref(),
+        };
+        raw.filter(|p| !p.trim().is_empty() && self.accepts_path(Path::new(p)))
+            .map(PathBuf::from)
     }
 
     /// Resolves the active path for `dir`, falling back to `local_data` subdirs if defaults were
@@ -191,15 +223,6 @@ impl StorageState {
     }
 }
 
-fn resolve_configured(dir: MovableDir, settings: &Settings) -> Option<PathBuf> {
-    let raw = match dir {
-        MovableDir::Cache => settings.paths.cache_dir.as_deref(),
-        MovableDir::Models => settings.paths.models_dir.as_deref(),
-        MovableDir::Presets => settings.paths.presets_dir.as_deref(),
-    };
-    raw.filter(|p| !p.trim().is_empty()).map(PathBuf::from)
-}
-
 fn mib(bytes: u64) -> u32 {
     u32::try_from(bytes.div_ceil(1 << 20)).unwrap_or(u32::MAX)
 }
@@ -216,8 +239,7 @@ pub fn stats(
     jobs: &JobRegistry,
 ) -> Result<Vec<CacheStat>, IpcError> {
     let thumbs = library.cache_info()?;
-    let cache = resolve_configured(MovableDir::Cache, settings)
-        .unwrap_or_else(|| ai.data_dir().join("cache"));
+    let cache = state.resolve_dir_with_fallback(MovableDir::Cache, settings, ai.data_dir());
     let temp_dir = ai.data_dir().join("temp");
 
     let (ai_used, temp_used, start) = {
@@ -497,6 +519,9 @@ pub async fn paths_move(
     let jobs = jobs.inner().clone();
     ipc_guard("paths_move", || async move {
         tauri::async_runtime::spawn_blocking(move || {
+            if !state.accepts_path(Path::new(&dest)) {
+                return Err(IpcError::new(ErrorCode::InvalidArg).with_param("path", "dest"));
+            }
             let current = settings.get();
             let src = state.resolve_dir_with_fallback(dir, &current, &local_data);
             start_move(MoveContext {

@@ -85,7 +85,7 @@ Routing SDD §7.2: logic luật/limit/phân giải = Sonnet medium–high; IPC/U
   - [ ] Code + test xanh
   - [ ] fmt, clippy -D warnings
   - [ ] RTM + verification.md cập nhật
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #752)
 
 ## T-R06-07 — IPC + sự kiện
 - **Refs:** REQ-R06-12, REQ-R06-16, REQ-R06-20, REQ-R06-23, REQ-R06-27, contracts/ipc-guardrails.md

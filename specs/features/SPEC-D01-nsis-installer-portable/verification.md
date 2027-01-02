@@ -19,8 +19,8 @@ date:
 | AC-D01-08 | REQ-D01-10 | TC-E2E-PKG-005 | Chưa chạy | |
 | AC-D01-09 | REQ-D01-12 | TC-E2E-PKG-006 | Chưa chạy | |
 | AC-D01-10 | REQ-D01-13, REQ-D01-21 | TC-E2E-PKG-007 | Chưa chạy | |
-| AC-D01-11 | REQ-D01-15, REQ-D01-16 | TC-E2E-PKG-008, TC-UNIT-PKG-003 | Chưa chạy | |
-| AC-D01-12 | REQ-D01-17 | TC-E2E-PKG-003 | Chưa chạy | |
+| AC-D01-11 | REQ-D01-15, REQ-D01-16 | TC-E2E-PKG-008, TC-UNIT-PKG-003 | Một phần | T-D01-04: TC-UNIT-PKG-003 Pass (`cargo test -p literaw-app --test paths`: WSL 7/7, Windows 4/4); còn chờ TC-E2E-PKG-008 trên VM (T-D01-11) |
+| AC-D01-12 | REQ-D01-17 | TC-E2E-PKG-003 | Một phần | T-D01-04: TC-UNIT-PKG-003 kiểm thiếu WebView2 thoát mã 3 trước khi tạo dữ liệu; MessageBox trên VM chưa chạy |
 | AC-D01-13 | REQ-D01-18 | TC-E2E-PKG-009 | Chưa chạy | |
 | AC-D01-14 | REQ-D01-19 | TC-PERF-PKG-001 | Chưa chạy | |
 | AC-D01-15 | REQ-D01-22 | TC-E2E-PKG-010 | Chưa chạy | |
