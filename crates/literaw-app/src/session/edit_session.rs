@@ -275,6 +275,7 @@ impl EditSession {
     /// Stops the decode and the render thread, even while a command still holds the session.
     pub(crate) fn end(&self) {
         self.closed.cancel();
+        self.skin.close_retouch(&self.id);
     }
 
     pub(super) fn view(&self) -> (Roi, u8) {
@@ -1148,6 +1149,7 @@ impl EditSession {
     }
 
     fn publish_change(&self, store: &ParamStore, version: u32, source: ChangeSource) {
+        self.skin.invalidate_retouch(&self.id, store.get());
         {
             let mut guard = self.guard();
             guard.observation = None;

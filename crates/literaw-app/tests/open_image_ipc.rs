@@ -3,6 +3,8 @@
 
 #[path = "../../literaw-raw/tests/common/mod.rs"]
 mod fixture;
+#[path = "open_image_ipc/local_photo.rs"]
+mod local_photo;
 #[path = "open_image_ipc/speed.rs"]
 mod speed;
 
@@ -45,6 +47,27 @@ async fn mask_ai_generate(
 ) -> Result<literaw_app::ipc::mask_ai::MaskAiResult, literaw_app::ipc::error::IpcError> {
     literaw_app::ipc::mask_ai::mask_ai_generate_for(
         &app, &sessions, &jobs, session_id, task, options,
+    )
+    .await
+}
+
+#[tauri::command]
+async fn ret_apply_auto(
+    app: tauri::AppHandle<MockRuntime>,
+    sessions: tauri::State<'_, SessionRegistry>,
+    session_id: String,
+    level: literaw_app::ipc::retouch_skin::SkinLevel,
+    face_ids: Option<Vec<String>>,
+    context_id: Option<String>,
+) -> Result<literaw_app::ipc::retouch_skin::ApplyAutoResult, literaw_app::ipc::error::IpcError> {
+    literaw_app::ipc::retouch_skin::ret_apply_auto_for(
+        &app,
+        &sessions,
+        &session_id,
+        level,
+        face_ids.as_deref(),
+        context_id.as_deref(),
+        None,
     )
     .await
 }
@@ -167,7 +190,7 @@ impl Fixture {
     }
 
     fn with_cache(gpu: DevelopHost, vignette: bool, bytes: &[u8], cpu_bytes: u64) -> Self {
-        Self::with_services(gpu, vignette, bytes, cpu_bytes, false)
+        Self::with_services(gpu, vignette, bytes, cpu_bytes, None)
     }
 
     #[allow(clippy::too_many_lines)]
@@ -176,7 +199,7 @@ impl Fixture {
         vignette: bool,
         bytes: &[u8],
         cpu_bytes: u64,
-        scene_masks: bool,
+        ai: Option<(literaw_ai::registry::Policy, std::path::PathBuf)>,
     ) -> Self {
         let dir = tempfile::tempdir().unwrap();
         let lens_dirs = if vignette {
@@ -222,6 +245,8 @@ impl Fixture {
             .invoke_handler(tauri::generate_handler![
                 commands::dev_open_image,
                 mask_ai_generate,
+                literaw_app::ipc::retouch_faces::ret_analyze_faces,
+                ret_apply_auto,
                 commands::dev_close_image,
                 commands::dev_set_viewport,
                 commands::dev_frame_consumed,
@@ -240,12 +265,12 @@ impl Fixture {
             .events(literaw_app::ipc::events())
             .mount_events(&app)
             .unwrap();
-        if scene_masks {
+        if let Some((policy, ort)) = ai {
             let ai = literaw_app::ipc::ai::AiState::new(
                 literaw_app::ipc::ai::AiConfig {
                     data_dir: dir.path().to_path_buf(),
                     bundled_dir: dir.path().join("models"),
-                    policy: literaw_ai::registry::Policy::production(),
+                    policy,
                     base_url: "https://example.invalid".into(),
                     backoff: [Duration::ZERO; 3],
                 },
@@ -256,7 +281,7 @@ impl Fixture {
                 app.handle(),
                 &ai,
                 dir.path(),
-                dir.path().join("onnxruntime.dll"),
+                ort,
             )
             .unwrap();
         }
@@ -2682,7 +2707,16 @@ fn production_scene_mask_generates_renders_and_regenerates() {
         };
         pixel.copy_from_slice(&u16::try_from(value).unwrap().to_le_bytes());
     }
-    let fx = Fixture::with_services(DevelopHost::default(), false, &dng, 64 << 20, true);
+    let fx = Fixture::with_services(
+        DevelopHost::default(),
+        false,
+        &dng,
+        64 << 20,
+        Some((
+            literaw_ai::registry::Policy::production(),
+            "onnxruntime.dll".into(),
+        )),
+    );
     let params = json!({"denoise": {"chroma": 0}, "sharpen": {"amount": 0}});
     fx.write_sidecar(&json!({"params": params}));
     let opened = fx.open(&fx.raw_id);
@@ -3014,4 +3048,297 @@ fn check_profile_flow(label: &str, host: DevelopHost) {
         "{label}: reopened preview matches"
     );
     fx.close(session2);
+}
+
+mod retouch_startup {
+    use super::*;
+    use literaw_ai::cache::AiResultCache;
+    use literaw_ai::face::{
+        AnalysisSpace, BlazeFaceShort, FACE_IMPL_VERSION, Face, FaceId, FaceLandmarks478,
+        FaceOptions, FaceQuality, FaceSet, FaceTimings, Keypoints6, Point3N, PointN, Pose, RectN,
+        encode_face_set, face_cache_key, face_params_hash,
+    };
+    use literaw_ai::registry::Policy;
+    use literaw_ai::runtime::{Precision, ProviderClass};
+    use literaw_core::graph::{
+        NodeId, analysis_ctx_hash, default_registry, develop::analysis_lens_hash,
+    };
+    use sha2::{Digest, Sha256};
+
+    const MODELS: [&str; 2] = [BlazeFaceShort::MODEL_ID, FaceLandmarks478::MODEL_ID];
+    const MODEL: &[u8] = b"cache-only fixture; no inference";
+    const W: u32 = 192;
+    const H: u32 = 160;
+
+    fn fixture() -> Fixture {
+        let mut policy = Policy::production();
+        let mut lock: Value = serde_json::from_slice(&policy.bundled_lock).unwrap();
+        lock["models"]
+            .as_array_mut()
+            .unwrap()
+            .retain(|entry| MODELS.iter().any(|id| entry["id"] == *id));
+        let mut digest = String::with_capacity(64);
+        for b in Sha256::digest(MODEL) {
+            let _ = std::fmt::Write::write_fmt(&mut digest, format_args!("{b:02x}"));
+        }
+        for entry in lock["models"].as_array_mut().unwrap() {
+            entry["ship"] = json!(true);
+            entry["verdict"] = json!("GREEN");
+            entry["files"] = json!([{
+                "name": "fixture.onnx",
+                "format": "onnx",
+                "precision": "fp32",
+                "size": MODEL.len(),
+                "sha256": digest,
+                "bundled": true,
+            }]);
+        }
+        policy.bundled_lock = serde_json::to_vec(&lock).unwrap();
+
+        let mut dng = resized(raw(false), W, H);
+        let start = dng.len() - (W * H * 2) as usize;
+        for (i, pixel) in dng[start..].chunks_exact_mut(2).enumerate() {
+            let sample = match (i % 2, (i / W as usize) % 2) {
+                (0, 0) => 25_000u16,
+                (1, 1) => 12_000,
+                _ => 17_000,
+            };
+            pixel.copy_from_slice(&sample.to_le_bytes());
+        }
+        let ai = Some((policy, "onnxruntime.dll".into()));
+        Fixture::with_services(DevelopHost::default(), false, &dng, 64 << 20, ai)
+    }
+
+    fn seed_face_cache(fx: &Fixture) {
+        use literaw_core::{compare::SourceFrame, geom::GeomMap, params::DevelopParams};
+        let mut landmarks: Vec<_> =
+            include_str!("../../../tools/gen-landmark-regions/data/canonical_face_model.obj")
+                .lines()
+                .filter_map(|line| line.strip_prefix("v "))
+                .map(|line| {
+                    let mut xyz = line
+                        .split_ascii_whitespace()
+                        .map(|v| v.parse::<f32>().unwrap());
+                    Point3N {
+                        x: 0.5 + 0.047 * xyz.next().unwrap(),
+                        y: 0.49 - 0.038 * xyz.next().unwrap(),
+                        z: 0.0,
+                    }
+                })
+                .collect();
+        landmarks.extend([landmarks[33]; 5]);
+        landmarks.extend([landmarks[263]; 5]);
+        let face = Face {
+            face_id: FaceId(1),
+            bbox: RectN {
+                x: 0.13,
+                y: 0.15,
+                w: 0.74,
+                h: 0.74,
+            },
+            score: 1.0,
+            presence: Some(1.0),
+            keypoints: Keypoints6([PointN { x: 0.5, y: 0.5 }; 6]),
+            landmarks: Some(landmarks.into_boxed_slice().try_into().ok().unwrap()),
+            iod_px: 46.0,
+            face_w_px: 116.0,
+            face_h_px: 142.0,
+            pose: Pose {
+                yaw_deg: 0.0,
+                pitch_deg: 0.0,
+                roll_deg: 0.0,
+            },
+            quality: FaceQuality::default(),
+            roi_passes: 1,
+        };
+        let models = MODELS.map(|id| {
+            let dir = fx.dir.path().join("models").join(id).join("1.0.0");
+            fs::create_dir_all(&dir).unwrap();
+            fs::write(dir.join("fixture.onnx"), MODEL).unwrap();
+            format!("{id}@1.0.0")
+        });
+        let map = GeomMap::of_image(
+            &DevelopParams::default().geometry,
+            &SourceFrame {
+                size: (W, H),
+                exif: 6,
+                focal_35mm: None,
+            },
+            None,
+        );
+        let lens = analysis_lens_hash(&map);
+        let hash = literaw_core::raw::fast_hash_file(&fx.dir.path().join("test.dng"))
+            .unwrap()
+            .0;
+        let context = analysis_ctx_hash(
+            default_registry().get(NodeId("A01")).unwrap(),
+            &hash,
+            6,
+            &lens,
+        );
+        let key = face_cache_key(
+            &face_params_hash(&FaceOptions::default()),
+            &context,
+            &models.each_ref().map(String::as_str),
+            FACE_IMPL_VERSION,
+        );
+        let faces = FaceSet {
+            faces: vec![face],
+            space: AnalysisSpace {
+                width_px_full: H,
+                height_px_full: W,
+                orientation: 6,
+                lens_profile_hash: lens,
+            },
+            rejected_count: 0,
+            models: models.into(),
+            precision: Precision::Fp32,
+            provider_class: ProviderClass::Cpu,
+            impl_version: FACE_IMPL_VERSION,
+            timings_ms: FaceTimings::default(),
+        };
+        AiResultCache::open(
+            fx.dir.path().join("ai"),
+            fx.dir.path().join("index.db"),
+            16 << 20,
+        )
+        .unwrap()
+        .store(&key, &encode_face_set(&faces));
+    }
+
+    fn analyze(fx: &Fixture, session: &Value) -> Result<Value, String> {
+        let result = fx
+            .invoke("ret_analyze_faces", json!({"sessionId": session}))
+            .unwrap();
+        let Some(id) = result.get("jobId") else {
+            return Ok(result);
+        };
+        loop {
+            match fx.exports.recv_timeout(WAIT).unwrap() {
+                JobEvent::Done(done) if done.job_id.0 == *id => return Ok(done.summary),
+                JobEvent::Failed(failed) if failed.job_id.0 == *id => {
+                    return Err(failed.error.code.as_str().to_owned());
+                }
+                _ => {}
+            }
+        }
+    }
+
+    // TC-INT-SKIN-001 — real open, A02/A03 and automatic layer with the startup state.
+    #[test]
+    fn production_retouch_open_analyze_apply_close() {
+        use literaw_app::ipc::retouch_faces::FaceIpcState;
+        let fx = fixture();
+        seed_face_cache(&fx);
+        let open = fx.open(&fx.raw_id);
+        let id = &open["sessionId"];
+        let sid = id.as_str().unwrap();
+        assert_eq!(
+            analyze(&fx, id).unwrap()["faces"][0]["faceId"],
+            "0000000000000001"
+        );
+        let state = fx.app.state::<Arc<FaceIpcState>>();
+        let applied = fx
+            .invoke(
+                "ret_apply_auto",
+                json!({"sessionId": id, "level": "natural"}),
+            )
+            .unwrap();
+        assert!(
+            !applied["layerIds"].as_array().unwrap().is_empty(),
+            "{applied}"
+        );
+        assert!(
+            fx.app
+                .state::<literaw_app::ipc::retouch_faces::RetouchAnalysisStore>()
+                .get(&fx.raw_id)
+                .is_some()
+        );
+        let session = fx.app.state::<SessionRegistry>().get(sid).unwrap();
+        let deadline = Instant::now() + WAIT;
+        let metrics = loop {
+            let metrics = session.skin_metrics();
+            if !metrics.faces.is_empty() || Instant::now() > deadline {
+                break metrics;
+            }
+            std::thread::sleep(Duration::from_millis(20));
+        };
+        assert_eq!(metrics.faces.len(), 1, "the real backend measured the face");
+        assert_eq!(
+            metrics.liquify.len(),
+            1,
+            "the real backend measured liquify for the face"
+        );
+        let faces = state.require_faces(sid).unwrap();
+        let overlay = session
+            .liquify_overlay(&faces.faces, "0000000000000001")
+            .unwrap();
+        assert!(!overlay.ellipse_points.is_empty());
+        let jobs = fx.app.state::<JobRegistry>();
+        let blemish = session
+            .blemish_detect(
+                &jobs,
+                &faces.faces,
+                literaw_app::ipc::retouch_blemish::DetectOptions {
+                    sensitivity: 50,
+                    keep_moles: true,
+                    keep_freckles: true,
+                },
+                None,
+            )
+            .unwrap();
+        if let literaw_app::ipc::retouch_blemish::BlemishDetectResponse::Job { job_id } = blemish {
+            loop {
+                match fx.exports.recv_timeout(WAIT).unwrap() {
+                    JobEvent::Done(done) if done.job_id == job_id => {
+                        assert!(done.summary["detectionId"].as_str().is_some());
+                        break;
+                    }
+                    JobEvent::Failed(failed) if failed.job_id == job_id => {
+                        panic!("blemish detect failed: {:?}", failed.error);
+                    }
+                    _ => {}
+                }
+            }
+        }
+        drop(session);
+        fx.invoke(
+            "dev_set_params",
+            json!({"sessionId": id, "patch": {"geometry": {"rotate": 90}}}),
+        )
+        .unwrap();
+        assert_eq!(
+            state.require_faces(sid).unwrap_err().code.as_str(),
+            "E_INVALID_STATE"
+        );
+        assert!(
+            fx.app
+                .state::<literaw_app::ipc::retouch_faces::RetouchAnalysisStore>()
+                .get(&fx.raw_id)
+                .is_none()
+        );
+        fx.close(id);
+        assert_eq!(
+            state.require_faces(sid).unwrap_err().code.as_str(),
+            "E_NOT_FOUND"
+        );
+    }
+
+    // TC-INT-SKIN-001 — absent mandatory A02 model completes the job with the documented error.
+    #[test]
+    fn production_retouch_missing_model_keeps_preview_available() {
+        let fx = fixture();
+        let open = fx.open(&fx.raw_id);
+        let id = &open["sessionId"];
+        assert_eq!(analyze(&fx, id), Err("E_MODEL_REQUIRED".into()));
+        let error = fx
+            .invoke(
+                "ret_apply_auto",
+                json!({"sessionId": id, "level": "natural"}),
+            )
+            .unwrap_err();
+        assert_eq!(error["code"], "E_MODEL_REQUIRED");
+        fx.first_final(id);
+        fx.close(id);
+    }
 }
