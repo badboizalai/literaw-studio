@@ -11,6 +11,7 @@ mod report;
 mod resolve;
 mod rules;
 mod skin;
+pub mod xmp;
 pub use skin::*;
 
 pub use assets::{LutAssetError, import_lut_asset};
