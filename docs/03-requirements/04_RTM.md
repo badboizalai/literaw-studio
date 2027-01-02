@@ -202,7 +202,7 @@
 | FR-184 | Kích hoạt license | US-109 | TC-INT-LIC-*, TC-E2E-LIC-* | MVP |
 | FR-185 | Kích hoạt offline | US-110 | TC-INT-LIC-*, TC-E2E-LIC-* | MVP |
 | FR-186 | Quản lý thiết bị | US-110 | TC-INT-LIC-*, TC-E2E-LIC-* | MVP |
-| FR-187 | Chống giả mạo nhẹ | US-109 | TC-INT-LIC-*, TC-E2E-LIC-* | MVP |
+| FR-187 | Chống giả mạo nhẹ | US-109 | TC-UNIT-LIC-*, TC-INT-LIC-*, TC-E2E-LIC-* | MVP |
 | FR-188 | Kiểm tra cập nhật | US-111 | TC-INT-UPD-*, TC-E2E-UPD-* | MVP |
 | FR-189 | Tải & cài cập nhật | US-112 | TC-INT-UPD-*, TC-E2E-UPD-* | v1 |
 | FR-190 | Rollback phiên bản | US-112 | TC-INT-UPD-*, TC-E2E-UPD-* | v1 |
@@ -418,13 +418,13 @@ Bảng RTM chưa có cột SPEC (DEC-009: `rtm-gen` sẽ sinh). Ánh xạ của 
 | FR-156…165; NFR-014, NFR-051, NFR-054, NFR-056, NFR-057, NFR-058, NFR-059 | SPEC-F05 | TC-UNIT-I18N-001…016, TC-UNIT-TIP-001, TC-UNIT-TIP-003…009, TC-INT-I18N-001, TC-E2E-I18N-001…002, TC-E2E-TIP-001…002, TC-PERF-I18N-001 |
 | FR-031, FR-032, FR-119, FR-150, FR-151, FR-155, FR-178; NFR-004, NFR-005, NFR-016…019, NFR-066 | SPEC-P02 | TC-UNIT-PARAM-001…008, TC-UNIT-PIPE-001…003, TC-UNIT-PIPE-006…013, TC-UNIT-PIPE-020…024, TC-INT-IPC-002/003/006/007, TC-INT-PIPE-012/013/015/020…023, TC-PERF-PIPE-001…003 |
 | FR-195; NFR-047, 048, 065 (phần cục bộ); FR-193 (phần tạo báo cáo cục bộ); NFR-015, NFR-031, NFR-050 (chưa đóng, xem verification §2, §8) | SPEC-F06 | TC-UNIT-LOG-001…011, TC-INT-LOG-001…006, TC-PERF-LOG-001…002 (002 chưa làm) |
-| FR-133, 134, 135, 137, 138, 139 | SPEC-U08 | TC-UNIT/INT/PERF/E2E-BAT-*, TC-E2E-005 |
-| FR-147 | SPEC-U08 (cạnh P12) | TC-PERF-BAT-005 |
+| FR-133, 134, 135, 137 (hoãn v1.x, CHG-0065), 138, 139 | SPEC-U08 | TC-UNIT/INT/PERF/E2E-BAT-*, TC-E2E-005, TC-E2E-016/018/021 ([báo cáo kiểm chứng](../../specs/features/SPEC-U08-batch-sync-group-queue/verification.md)) |
+| FR-147 | SPEC-U08 (cạnh P12) | TC-PERF-BAT-005, TC-E2E-005 ([báo cáo kiểm chứng](../../specs/features/SPEC-U08-batch-sync-group-queue/verification.md)) |
 | FR-176, FR-178 | SPEC-U09 | TC-INT-SET-002…006, TC-E2E-SET-003, TC-PERF-SET-001…002 |
 | FR-177, FR-181 | SPEC-U09 | TC-UNIT-SET-005, TC-INT-SET-007…009, TC-E2E-SET-004, TC-E2E-016/018/019 |
 | FR-171, FR-179 | SPEC-U01, SPEC-U09 | TC-UNIT-SET-006…008, TC-E2E-SET-005…007, TC-E2E-013/021 |
 | FR-180 | SPEC-U01, SPEC-U09 | TC-UNIT-SET-009, TC-E2E-SET-001…002, TC-E2E-014/019, TC-PERF-SET-003 |
-| FR-136 | SPEC-U08 (DEC-150) | TC-UNIT-BAT-007, TC-INT-BAT-014/015, TC-PERF-BAT-006, TC-E2E-BAT-008 |
+| FR-136 | SPEC-U08 (DEC-150) | TC-UNIT-BAT-007, TC-INT-BAT-014/015, TC-PERF-BAT-006, TC-E2E-BAT-008 ([báo cáo kiểm chứng](../../specs/features/SPEC-U08-batch-sync-group-queue/verification.md)) |
 | FR-106 | SPEC-R07 | TC-UNIT-BODY-003/008, TC-GOLD-BODY-001/003 |
 | FR-107 | SPEC-R07 | TC-UNIT-BODY-003/009, TC-GOLD-BODY-001 |
 | FR-108 | SPEC-R07 (ngoài phạm vi, v2) | — |

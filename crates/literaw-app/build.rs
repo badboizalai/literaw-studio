@@ -156,6 +156,7 @@ fn main() {
         "ctx_list",
         "ctx_get",
         "ctx_set_for_images",
+        "ctx_apply",
         "preset_list",
         "preset_get",
         "preset_import_file",
@@ -181,6 +182,8 @@ fn main() {
         "app_crash_dismiss",
         "app_diagnostics_preview",
         "app_diagnostics_create",
+        "priv_get_consent",
+        "priv_set_consent",
     ]);
     if let Err(e) = tauri_build::try_build(Attributes::new().app_manifest(manifest)) {
         eprintln!("tauri build failed: {e:#}");

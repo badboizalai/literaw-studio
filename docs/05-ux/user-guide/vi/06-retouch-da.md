@@ -58,17 +58,42 @@ Chọn **Cọ làm sáng** hoặc **Cọ làm tối** rồi tô trên ảnh. B�
 
 Bật **Lớp quan sát D&B** để xem biến thiên sáng tối trên nền xám. Khi nút có tiêu điểm, dùng **Space** hoặc **Enter** để bật và tắt. Trạng thái hiển thị dưới các nút. Lớp quan sát chỉ dùng trong vùng xem, không đổi lịch sử chỉnh sửa và không xuất ra ảnh.
 
+## Đều màu da {#deu-mau-da}
+
+**Đều màu da** giảm loang đỏ–vàng và cân bằng sắc độ giữa trán, má, mũi và cằm mà không làm phẳng khối sáng tối của khuôn mặt.
+
+- **Mức đều màu da** (0–100): thường dùng 30–70.
+- **Giữ ửng hồng** (0–100, mặc định 40): bảo toàn sắc ửng hồng tự nhiên trên vùng gò má.
+- **Khớp da cổ và thân** (0–100, mặc định 0): dịch màu vùng cổ và phần thân gần cằm về gần màu da mặt, suy giảm dần theo khoảng cách. Nếu ảnh không có mặt nạ thân/cổ đáng tin cậy hoặc có nhiều khuôn mặt, hệ thống sẽ giữ nguyên vùng thân và hiển thị thông báo.
+
+## Khử đỏ da {#khu-do}
+
+**Khử đỏ da** giảm các mảng đỏ lan tỏa và mạch máu mảnh trên vùng da mặt trong khi giữ nguyên độ sáng và không chạm vào môi hay nền ảnh.
+
+- **Mức khử đỏ da** (0–100): thường dùng 20–60. Giới hạn tự động giúp vùng da không bị xám.
+- **Giữ ửng hồng (khử đỏ)** (0–100, mặc định 40): giữ lại sắc hồng hào tự nhiên trên gò má khi giảm đỏ ở các vùng khác.
+
+## Tông da {#tong-da}
+
+Phần **Tông da** mặc định ở **Giữ tông da gốc** và chỉ thay đổi khi bạn chủ động chọn. Mọi tông da đều là **lựa chọn thẩm mỹ** theo phong cách bộ ảnh, không phải thước đo sắc đẹp hay xếp hạng tông da. Các biến đổi chạy tương đối theo màu da gốc của từng người và luôn có trần an toàn về sắc độ, độ sáng và chênh lệch mặt–cổ. Chỉ các tông đã vượt qua kiểm định đa dạng tông da và đánh giá chất lượng mới được mở để chọn mới; ảnh đã lưu tông trước đó vẫn mở và chỉnh mức độ được bình thường.
+
+| Tông da | Tên gốc tham chiếu | Hướng biến đổi tương đối |
+|---|---|---|
+| **Giữ tông da gốc** (`keep`) | — | Không đổi màu da (mặc định). |
+| **Da sáng lạnh** (`cool_white`) | 冷白皮 / cool-fair | Nâng sáng nhẹ, sắc lạnh nhẹ, giảm nhẹ bão hòa. |
+| **Da sáng ấm** (`warm_white`) | 暖白皮 / warm-fair | Nâng sáng nhẹ, sắc ấm hồng nhẹ, giảm rất nhẹ bão hòa. |
+| **Da kem** (`cream`) | 奶油肌 / cream | Nâng sáng nhẹ, ấm nhẹ, giảm nhẹ bão hòa và làm dịu vùng sáng mạnh. |
+| **Da mật ong** (`honey`) | 蜜糖肌 / honey | Không làm sáng da, sắc ấm và tăng nhẹ độ bão hòa. |
+
+Dùng phím mũi tên trong nhóm chọn tông da, **Mức tông da** (0–100) để điều chỉnh cường độ và **Phạm vi tông da** (**Mặt và cổ/thân** hoặc **Chỉ da mặt**) để giữ màu cổ đồng nhất với mặt.
+
 ## Da nâng cao {#da-nang-cao}
 **Xóa mụn & Che khuyết điểm**: Xóa mụn (độ nhạy 50) rồi dùng Che khuyết điểm (60–90) cho vết thâm. Để lại chút vết cho tự nhiên.
 **Xóa nếp nhăn**: Lượng 30–50, không xóa hẳn.
 **Quầng thâm mắt**: chỉnh **Mức giảm quầng thâm** (thường dùng 30–50) để nâng sáng có trần và hồi sắc theo màu má cùng khuôn mặt mà vẫn giữ kết cấu da. Nếu cả hai má không đủ tham chiếu, lớp sẽ tự bỏ qua.
-**Đều màu da**: Lượng 40–70 xử lý loang đỏ/vàng, mặt và cổ khác màu.
-**Da trắng**:
-- *Da trắng lạnh* (kiểu Douyin): Lượng 20–40 – dễ xám xanh.
-- *Da trắng ấm* (kiểu Hàn): Lượng 20–40 – giữ hồng đào.
 
 ## Lỗi thường gặp {#loi-thuong-gap}
 - **Da nhựa**: hạ Mức độ, tăng Giữ kết cấu; thông báo cảnh báo sẽ hiện.
-- **Da khác màu cổ**: dùng Đều màu da hoặc mask kéo xuống cổ.
-- **Ám xanh khi trắng da**: giảm Da trắng lạnh, dùng Da trắng ấm.
+- **Da khác màu cổ**: dùng **Khớp da cổ và thân** trong Đều màu da hoặc giữ phạm vi **Mặt và cổ/thân** ở Tông da.
+- **Ám lạnh khi nâng sáng da**: giảm **Mức tông da** hoặc quay về **Giữ tông da gốc**.
 - **Mất nốt ruồi**: bỏ chọn trong danh sách Tự tìm khuyết điểm.

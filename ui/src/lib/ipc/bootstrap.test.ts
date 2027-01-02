@@ -49,6 +49,14 @@ describe("bootstrap", () => {
     expect(calls).toEqual(["app_get_info"]);
   });
 
+  it("requires the IPC minor that exposes R03 skinTone and toneNotices", async () => {
+    const calls = core("0.61.0");
+    await expect(bootstrap(new VersionGate())).rejects.toMatchObject({
+      ipc: { code: "E_API_VERSION" },
+    });
+    expect(calls).toEqual(["app_get_info"]);
+  });
+
   // TC-INT-IPC-010 (UI half): a reload resyncs sessions and their paramsVersion.
   it("resyncs open sessions on every load", async () => {
     core(UI_API_VERSION.replace(/\.\d+$/, ".3"));

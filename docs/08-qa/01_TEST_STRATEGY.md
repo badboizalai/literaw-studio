@@ -109,7 +109,7 @@ Coverage là điều kiện cần, không đủ: module `color`/`curves` còn ph
 | ENV-VM-CLEAN | Hyper-V VM Windows 10 22H2 / 11 23H2/24H2 sạch, snapshot | Installer/upgrade/uninstall, WebView2 vắng mặt |
 | ENV-MOCK | Mock server (axum/wiremock) cho update, license, crash | Integration mạng |
 | ENV-BETA | Máy thật của beta tester | UAT |
-| ENV-STG | Update/license endpoint staging (Terraform workspace `staging`) | Test update thật trước release |
+| ENV-STG | Update/license endpoint staging (Terraform root `infra/envs/staging`) | Test update thật trước release |
 
 ## 7. Tiêu chí vào / ra (Entry / Exit Criteria)
 

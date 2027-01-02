@@ -356,6 +356,10 @@ fn memory_ledger(s: &Settings) -> (Arc<AtomicLedger>, Arc<MemoryNodeCache>) {
 fn wire_settings(app: &tauri::App, ai: &Arc<AiState>, pool: &Arc<Mutex<CpuPool>>) {
     literaw_app::i18n::install(app);
     let store = app.state::<Arc<SettingsStore>>().inner();
+    app.manage(literaw_app::privacy::PrivacyState::open(
+        Arc::clone(store),
+        literaw_app::privacy::SENTRY_DSN,
+    ));
     start_gpu_detection(app, store.get());
     let library = app.state::<Library>().inner().clone();
     let thumbs = app

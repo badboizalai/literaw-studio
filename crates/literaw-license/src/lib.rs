@@ -1,7 +1,17 @@
 //! `literaw-license` — Ed25519 license verification and license model.
 //!
-//! Skeleton crate (SPEC-F00 T-F00-02). Real API lands in later specs.
+//! SPEC-D04 `contracts/license_types.rs`.
 #![forbid(unsafe_code)]
+
+mod error;
+mod format;
+mod jcs;
+mod verify;
+
+pub use error::LicenseError;
+pub use format::{Claims, Edition, Feature, LicenseText};
+pub use jcs::canonicalize;
+pub use verify::{KeyRing, verify};
 
 /// Name of this crate; used by the skeleton doc test.
 ///

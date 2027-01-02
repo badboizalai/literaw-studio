@@ -17,19 +17,20 @@ status: Draft
 - **Routing:** model=sonnet · effort=high · agent=test-writer (Opus review)
 - **Test trước:** TC-UNIT-LIC-001, TC-UNIT-LIC-002, TC-UNIT-LIC-003, TC-UNIT-LIC-004
 - **DoD:** DoD chung (đầu tệp) + test biên dịch được, đỏ có chủ đích.
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #807)
 
 ## T-D04-02 — `format.rs` + `verify.rs` + KeyRing + JCS
 - **Refs:** REQ-D04-01, REQ-D04-02, REQ-D04-03, REQ-D04-04, AC-D04-01, AC-D04-02, AC-D04-03
 - **Depends:** T-D04-01
 - **Files:** `crates/literaw-license/src/{lib.rs,format.rs,verify.rs,jcs.rs,error.rs}`, `crates/literaw-license/keys/*.pub`, `crates/literaw-license/tests/schema.rs`
-- **Mô tả:** Hiện thực theo `contracts/license_types.rs`; `verify_strict`; canonicalizer tập con JSON; khóa `kt` sau feature `test-keys`; test schema `additionalProperties:false` + quét PII.
+- **Mô tả:** Hiện thực theo `contracts/license_types.rs`; `verify_strict`; canonicalizer nhỏ theo schema, không thêm `serde_jcs`; ưu tiên crate trong Cargo.lock và bổ sung BOM khi `cargo deny check` đạt; khóa `kt` sau feature `test-keys`; test schema `additionalProperties:false` + quét PII.
 - **Routing:** model=sonnet · effort=high · agent=implementer-rust
 - **Test trước:** TC-UNIT-LIC-001…005
 - **DoD:** DoD chung (đầu tệp) + các test ở mục "Test trước" xanh; Opus review crypto.
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #815)
 
 ## T-D04-03 — `tools/license-issuer` (keygen, issue, crl, offline-respond)
+- **Việc người:** Cấp key 1.0 và thao tác khóa thật do QA/Release Engineer thực hiện thủ công; test dùng khóa fixture.
 - **Refs:** REQ-D04-04, REQ-D04-14, REQ-D04-21, AC-D04-03, AC-D04-13
 - **Depends:** T-D04-02
 - **Files:** `tools/license-issuer/**`, `Cargo.toml` (workspace member)
@@ -43,7 +44,7 @@ status: Draft
 - **Refs:** REQ-D04-05, REQ-D04-06, REQ-D04-07, REQ-D04-08, AC-D04-04, AC-D04-05
 - **Depends:** T-D04-02
 - **Files:** `crates/literaw-license/src/{trial.rs,state.rs}`, tests
-- **Mô tả:** Trait `KvStore` + `Clock` để test trên Linux; chống tua lùi 48 h; `ExportPolicy` mặc định theo REQ-D04-08 (đặt sau hằng số để đổi khi Q-20 chốt).
+- **Mô tả:** Trait `KvStore` + `Clock` để test trên Linux; chống tua lùi 48 h; `ExportPolicy` theo REQ-D04-08: cùng watermark cho `trial_expired` và `revoked`, không giới hạn độ phân giải.
 - **Routing:** model=sonnet · effort=medium · agent=implementer-rust
 - **Test trước:** TC-UNIT-LIC-006, TC-UNIT-LIC-007
 - **DoD:** DoD chung (đầu tệp) + các test ở mục "Test trước" xanh.
@@ -53,7 +54,7 @@ status: Draft
 - **Refs:** REQ-D04-11, REQ-D04-14, REQ-D04-16, REQ-D04-17, AC-D04-07, AC-D04-09, AC-D04-11
 - **Depends:** T-D04-02
 - **Files:** `crates/literaw-license/src/{activation.rs,crl.rs}`, tests
-- **Mô tả:** HMAC-SHA256 theo DEC-138; Crockford base32 nhóm 5 + CRC-16/CCITT; token verify theo `akid`; CRL verify + lookup.
+- **Mô tả:** LRQ1 theo plan §2.5, đúng 88 ký tự (trần 96), đủ 130 bit `machine_hash`, kiểm nhóm 5, bit đệm và CRC-16/CCITT-FALSE. HMAC-SHA256 theo DEC-138; token verify theo `akid`; CRL verify + lookup.
 - **Routing:** model=sonnet · effort=medium · agent=implementer-rust
 - **Test trước:** TC-UNIT-LIC-008, TC-UNIT-LIC-009, TC-UNIT-LIC-010
 - **DoD:** DoD chung (đầu tệp) + các test ở mục "Test trước" xanh.
@@ -70,6 +71,7 @@ status: Draft
 - **Trạng thái:** Todo
 
 ## T-D04-07 — Net client: `lic_activate_online`, `lic_deactivate`, CRL fetch
+- **Việc người:** Cấu hình domain thật cần QA/Release Engineer và BLK-003.
 - **Refs:** REQ-D04-10, REQ-D04-12, REQ-D04-13, REQ-D04-15, REQ-D04-17, AC-D04-07, AC-D04-08, AC-D04-11
 - **Depends:** T-D04-06
 - **Files:** `crates/literaw-app/src/license/net.rs`, `crates/literaw-app/tests/license_net.rs`
@@ -80,6 +82,7 @@ status: Draft
 - **Trạng thái:** Todo
 
 ## T-D04-08 — Worker `license`: activate/deactivate/crl + D1 schema + Miniflare tests
+- **Việc người:** Triển khai Worker/D1 và cấu hình secret thật do QA/Release Engineer sau cổng §10; Miniflare dùng fixture.
 - **Refs:** REQ-D04-19, REQ-D04-20, AC-D04-10, AC-D04-12, `contracts/activation-api.openapi.yaml`, `contracts/worker-d1.sql`
 - **Depends:** T-D04-01 (dùng chung vector)
 - **Files:** `workers/license/{src/**,schema.sql,package.json,wrangler.toml,vitest.config.ts,test/**}`
@@ -90,10 +93,11 @@ status: Draft
 - **Trạng thái:** Todo
 
 ## T-D04-09 — Worker `/v1/activate-offline` (dùng cho support)
+- **Việc người:** QA/Release Engineer đặt token support thật sau cổng §10.
 - **Refs:** REQ-D04-14, AC-D04-09
 - **Depends:** T-D04-08
 - **Files:** `workers/license/src/offline.ts`, `workers/license/test/offline.test.ts`
-- **Mô tả:** Nhận `LRQ1-…` + license; ghi slot; trả `LRA1-…`; yêu cầu header `Authorization` token support (secret Worker).
+- **Mô tả:** Kiểm định dạng LRQ1 đúng 88 ký tự (trần 96) theo OpenAPI và CRC theo plan §2.5 trước khi ghi slot. Nhận kèm license, trả `LRA1-…` và yêu cầu header `Authorization` token support (secret Worker).
 - **Routing:** model=haiku · effort=low · agent=implementer-rust (TS)
 - **Test trước:** TC-INT-LIC-006 (phần server)
 - **DoD:** DoD chung (đầu tệp) + các test ở mục "Test trước" xanh.
@@ -127,9 +131,10 @@ status: Draft
 - **Routing:** model=haiku · effort=low · agent=implementer-rust
 - **Test trước:** TC-INT-LIC-010 (fixture có khóa giả → fail)
 - **DoD:** DoD chung (đầu tệp).
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #805) — TC-INT-LIC-010 chưa chạy cục bộ, chờ job CI `secrets`
 
 ## T-D04-13 — E2E + verification + RTM
+- **Việc người:** QA/Release Engineer thực hiện checklist tamper và kiểm ứng viên phát hành.
 - **Refs:** mọi AC-D04-*
 - **Depends:** T-D04-07, T-D04-10, T-D04-11, T-D04-12
 - **Files:** `ui/e2e/license.spec.ts`, `specs/features/SPEC-D04-license-trial-activation/verification.md`, `docs/03-requirements/04_RTM.md`
