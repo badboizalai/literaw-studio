@@ -2391,7 +2391,7 @@ fn saved_r02_blemish_and_dark_circle_preview_matches_production_export() {
 // preview L2 settled matches production export, multi-face body fallback holds, live param
 // updates match open/closed export, and corporate context (max_delta_L = 4) caps both paths.
 #[test]
-#[allow(clippy::too_many_lines)]
+#[allow(clippy::too_many_lines, clippy::cast_precision_loss)]
 fn saved_r03_skin_tone_preview_matches_production_export() {
     use std::collections::BTreeMap;
 
@@ -2441,7 +2441,7 @@ fn saved_r03_skin_tone_preview_matches_production_export() {
             && (cy + 0.48 * fw..=cy + 0.85 * fw).contains(&(y as f32))
     };
     let in_body = |x: u32, y: u32| {
-        in_neck(68.0, 74.0, 96.0, x, y) || ((28..112).contains(&x) && y >= 132 && y < 180)
+        in_neck(68.0, 74.0, 96.0, x, y) || ((28..112).contains(&x) && (132..180).contains(&y))
     };
 
     let mut dng = fixture::dng_tagged(

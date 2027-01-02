@@ -6591,7 +6591,7 @@ fn n15_r03_masks_faces_legacy_and_context_cap() {
     let with_body = single.preview(&single.with(&all_skin));
     assert!(r03::change(&with_body, &neutral, body) > 0);
     let fallback = no_body.preview(&no_body.with(&all_skin));
-    assert!(fallback == no_body.preview(&no_body.with(&face_only)));
+    assert_eq!(fallback, no_body.preview(&no_body.with(&face_only)));
     assert_eq!(r03::change(&fallback, &neutral, body), 0);
 
     // Legacy layers: no face binding, or no params.
@@ -6600,7 +6600,7 @@ fn n15_r03_masks_faces_legacy_and_context_cap() {
     let mut bare = r03::even(1, 100, 0);
     bare.as_object_mut().unwrap().remove("params");
     let legacy = single.with(&[unbound, bare]);
-    assert!(single.preview(&legacy) == neutral);
+    assert_eq!(single.preview(&legacy), neutral);
     assert!(!DevelopExecutor::has_unsupported_retouch(&legacy, false));
     let active = single.with(&all_skin);
     assert!(DevelopExecutor::has_unsupported_retouch(&active, false));
@@ -6644,5 +6644,5 @@ fn n15_r03_masks_faces_legacy_and_context_cap() {
     assert_eq!(open.tone_preset.as_deref(), Some("cool_white"));
     assert_eq!(open.smoothing_pct, 20, "the R01 fields stay filled");
     assert!(open.mode.is_some() && open.face_neck_de.is_some());
-    assert!(tight.preview(&params) != single.preview(&params));
+    assert_ne!(tight.preview(&params), single.preview(&params));
 }

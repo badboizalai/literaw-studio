@@ -2490,7 +2490,7 @@ fn exp_start_production_renders_r02_sidecar_across_tiles_and_refuses_missing_ana
 // missing body mask falls back to face_only, legacy layers export as identity without analysis,
 // and missing analysis refuses active R03 layers with E_INVALID_ARG.
 #[test]
-#[allow(clippy::too_many_lines)]
+#[allow(clippy::too_many_lines, clippy::cast_precision_loss)]
 fn exp_start_production_renders_r03_sidecar_across_tiles_and_refuses_missing_analysis() {
     use std::collections::BTreeMap;
 
@@ -2538,7 +2538,7 @@ fn exp_start_production_renders_r03_sidecar_across_tiles_and_refuses_missing_ana
         !in_face(x, y) && (x as f32 - 512.0).abs() <= 36.0 && (158.0..=194.0).contains(&(y as f32))
     };
     let in_body =
-        |x: u32, y: u32| in_neck(x, y) || ((440..584).contains(&x) && y >= 184 && y < 216);
+        |x: u32, y: u32| in_neck(x, y) || ((440..584).contains(&x) && (184..216).contains(&y));
 
     let tmp = tempfile::tempdir().unwrap();
     let raw = tmp.path().join("photo_r03.DNG");
