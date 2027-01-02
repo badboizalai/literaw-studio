@@ -37,7 +37,7 @@ status: Active
 - **Routing:** model=sonnet · effort=medium · agent=implementer-rust
 - **Test trước:** TC-UNIT-UPD-001, TC-UNIT-UPD-005, TC-UNIT-UPD-006
 - **DoD:** DoD chung + các test ở mục "Test trước" xanh.
-- **Trạng thái:** Done
+- **Trạng thái:** Done (PR #818)
 
 ## T-D03-04 — Worker `update` (TS) + Vitest/Miniflare
 - **Refs:** REQ-D03-19, REQ-D03-20, AC-D03-13, `contracts/update-endpoint.md`, `contracts/update-manifest.schema.json`
