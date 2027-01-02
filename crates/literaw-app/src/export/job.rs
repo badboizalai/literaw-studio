@@ -21,6 +21,7 @@ use tokio_util::sync::CancellationToken;
 
 use super::pause::{ExportPrompts, Gate};
 use super::pipeline::{self, PendingOutput};
+use crate::batch::resolve_context;
 use crate::ipc::{
     error::{ErrorCode, IpcError, ParamValue},
     jobs::{JobId, JobKind, JobRegistry},
@@ -39,6 +40,8 @@ pub struct ExportImage {
     params_version: Option<u32>,
     rating: u8,
     label: Option<String>,
+    /// `max_delta_l` of the image's context, as in the preview.
+    max_delta_l: f32,
     snapshot_error: Option<ErrorCode>,
     /// Index in the selection, set by the pipeline.
     pub(super) position: usize,
@@ -56,6 +59,7 @@ impl ExportImage {
             params_version: None,
             rating: 0,
             label: None,
+            max_delta_l: resolve_context(None).max_delta_l,
             snapshot_error: None,
             position: 0,
             seq: None,
@@ -99,6 +103,7 @@ impl ExportImage {
             params_version: Some(version),
             rating: 0,
             label: None,
+            max_delta_l: session.max_delta_l(),
             snapshot_error: None,
             position: 0,
             seq: None,
@@ -120,13 +125,14 @@ impl ExportImage {
                 _ => IpcError::new(ErrorCode::SidecarCorrupt),
             },
         )?;
-        let (params, rating, label) = match loaded {
+        let (params, rating, label, context) = match loaded {
             Some(loaded) => (
                 loaded.doc.params,
                 loaded.doc.meta.rating.unwrap_or_default(),
                 loaded.doc.meta.color_label.map(color_label_name),
+                loaded.doc.meta.context_id,
             ),
-            None => (DevelopParams::defaults_for(source.kind), 0, None),
+            None => (DevelopParams::defaults_for(source.kind), 0, None, None),
         };
         Ok(Self {
             image_id,
@@ -135,6 +141,7 @@ impl ExportImage {
             params_version: None,
             rating,
             label,
+            max_delta_l: resolve_context(context.as_deref()).max_delta_l,
             snapshot_error: None,
             position: 0,
             seq: None,
@@ -153,6 +160,7 @@ impl ExportImage {
                 params_version: None,
                 rating: loaded.doc.meta.rating.unwrap_or_default(),
                 label: loaded.doc.meta.color_label.map(color_label_name),
+                max_delta_l: resolve_context(loaded.doc.meta.context_id.as_deref()).max_delta_l,
                 snapshot_error: None,
                 position: 0,
                 seq: None,
@@ -164,6 +172,7 @@ impl ExportImage {
                 params_version: None,
                 rating: 0,
                 label: None,
+                max_delta_l: resolve_context(None).max_delta_l,
                 snapshot_error: None,
                 position: 0,
                 seq: None,
@@ -180,6 +189,7 @@ impl ExportImage {
                     params_version: None,
                     rating: 0,
                     label: None,
+                    max_delta_l: resolve_context(None).max_delta_l,
                     snapshot_error: Some(code),
                     position: 0,
                     seq: None,
@@ -206,6 +216,10 @@ impl ExportImage {
     #[must_use]
     pub fn params_version(&self) -> Option<u32> {
         self.params_version
+    }
+
+    pub(super) fn max_delta_l(&self) -> f32 {
+        self.max_delta_l
     }
 
     #[must_use]
@@ -496,8 +510,13 @@ fn snapshot_selection(
                 SourceKind::Rgb
             };
             out.push(match saved {
-                Some(params) => ExportImage::new(id.clone(), parse_saved_params(id, params, kind)?)
-                    .with_path(img.path),
+                Some(params) => {
+                    let params = parse_saved_params(id, params, kind)?;
+                    let sidecar = ExportImage::from_library(id.clone(), img.path.clone(), kind);
+                    let mut image = ExportImage::new(id.clone(), params).with_path(img.path);
+                    image.max_delta_l = sidecar.max_delta_l;
+                    image
+                }
                 None => ExportImage::from_library(id.clone(), img.path, kind),
             });
         }
@@ -516,6 +535,7 @@ fn snapshot_session(
     let kind = session.store().kind();
     let mut image = ExportImage::new(id.to_owned(), parse_saved_params(id, params, kind)?);
     image.path = session.image_path().map(Path::to_path_buf);
+    image.max_delta_l = session.max_delta_l();
     Ok(image)
 }
 
@@ -712,4 +732,32 @@ pub(crate) fn spawn(
         })
         .map_err(|_| IpcError::new(ErrorCode::Unknown))?;
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use std::fs;
+
+    use literaw_io::sidecar::{SIDECAR_SCHEMA_VERSION, sidecar_path};
+    use serde_json::json;
+
+    use super::*;
+
+    #[test]
+    fn export_image_carries_context_max_delta_l() {
+        let dir = tempfile::tempdir().expect("tempdir");
+        let raw = dir.path().join("photo.DNG");
+        fs::write(&raw, b"fixture").expect("write raw");
+        let default = ExportImage::from_library("i1".into(), raw.clone(), SourceKind::Raw);
+        assert!((default.max_delta_l() - 8.0).abs() <= f32::EPSILON);
+
+        let doc = json!({
+            "schema_version": SIDECAR_SCHEMA_VERSION,
+            "source": {"filename": "photo.DNG", "size": 7, "fast_hash": "fixture", "kind": "raw"},
+            "meta": {"context_id": "corporate"}
+        });
+        fs::write(sidecar_path(&raw), doc.to_string()).expect("write sidecar");
+        let corporate = ExportImage::from_library("i1".into(), raw, SourceKind::Raw);
+        assert!((corporate.max_delta_l() - 4.0).abs() <= f32::EPSILON);
+    }
 }

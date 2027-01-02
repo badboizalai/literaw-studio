@@ -6285,13 +6285,17 @@ mod r03 {
 #[test]
 fn n15_r03_layers_match_the_node_reference_in_preview_and_export() {
     use literaw_core::mask::coord::RenderRegion;
+    use literaw_core::nodes::retouch::blemish::{BlemishEdit, BlemishNode};
     use literaw_core::nodes::retouch::skin::{
         SkinEdit, SkinInputs, SkinNode, SkinTarget, face_canonical_roi,
     };
     use literaw_core::nodes::retouch::tone::{
         ToneEdit, ToneInputs, ToneNode as SkinToneNode, tone_canonical_roi,
     };
-    use literaw_retouch::{skin::decode_layer as decode_skin, tone::decode_layer as decode_tone};
+    use literaw_retouch::{
+        blemish::BlemishLayerParams, skin::decode_layer as decode_skin,
+        tone::decode_layer as decode_tone,
+    };
     use r03::{H, W};
 
     let scene = r03::Scene::new(1, true, None);
@@ -6300,6 +6304,17 @@ fn n15_r03_layers_match_the_node_reference_in_preview_and_export() {
         1,
         100,
         &json!({"mode": "highpass", "amount": 60, "texture": 50, "dnb": 30}),
+    );
+    let at = |x: f32, y: f32| ((x + 0.5) / W as f32, (y + 0.5) / H as f32);
+    let ((x, y), (src_x, src_y)) = (at(512.0, 176.0), at(556.0, 176.0));
+    let blemish = r03::layer(
+        "blemish",
+        1,
+        100,
+        &json!({"amount": 100, "spots": [{
+            "id": "000000000001", "x": x, "y": y, "r": 0.016, "kind": "acne", "selected": true,
+            "src": {"x": src_x, "y": src_y}
+        }]}),
     );
     let cases = [
         ("redness", vec![r03::redness(1, 100)]),
@@ -6311,6 +6326,7 @@ fn n15_r03_layers_match_the_node_reference_in_preview_and_export() {
                 r03::tone(1, 70, "all_skin"),
                 smooth,
                 r03::even(1, 80, 60),
+                blemish,
                 r03::redness(1, 90),
             ],
         ),
@@ -6391,8 +6407,37 @@ fn n15_r03_layers_match_the_node_reference_in_preview_and_export() {
             read_rgb: &read_n15,
             cancel: &scene.cancel,
         };
+        let spots: Vec<BlemishLayerParams> = (layers.iter())
+            .filter(|raw| raw["type"] == "blemish")
+            .map(|raw| serde_json::from_value(raw["params"].clone()).unwrap())
+            .collect();
+        let blemish_edits: Vec<_> = (spots.iter())
+            .map(|params| BlemishEdit {
+                face,
+                params,
+                opacity: 100,
+                enabled: true,
+            })
+            .collect();
+        let blemish_node = BlemishNode::default();
+        let healed = blemish_node
+            .prepare_stack(n15, &blemish_edits)
+            .unwrap()
+            .render(full)
+            .unwrap();
+        let read_healed = |r| Ok(slice(&healed, r));
         let before = node
-            .prepare_pre_smooth(ToneInputs::from_n15(n15), &tone_edits)
+            .prepare_pre_smooth(
+                ToneInputs {
+                    n15_input: Some(n15),
+                    ..ToneInputs::from_n15(SkinInputs {
+                        input_key: CacheKey([4; 32]),
+                        read_rgb: &read_healed,
+                        ..n15
+                    })
+                },
+                &tone_edits,
+            )
             .unwrap()
             .render(full)
             .unwrap();

@@ -1007,6 +1007,14 @@ impl EditSession {
         ))
     }
 
+    /// `max_delta_l` of the saved context, the cap the image renders and exports `skin_tone` with.
+    pub(crate) fn max_delta_l(&self) -> f32 {
+        let id = self
+            .stored_context()
+            .and_then(|(is_new, id)| (!is_new).then_some(id).flatten());
+        crate::batch::resolve_context(id.as_deref()).max_delta_l
+    }
+
     pub(crate) fn select_context(
         &self,
         image: &Path,
@@ -1014,7 +1022,7 @@ impl EditSession {
         context: Option<&str>,
     ) -> Result<(), IpcError> {
         self.writable()?;
-        let _store = self.store();
+        let store = self.store();
         let mut autosave = self
             .autosave
             .as_ref()
@@ -1045,9 +1053,17 @@ impl EditSession {
         }
         autosave.context_is_new = false;
         if previous != autosave.doc.meta.context_id {
-            let mut guard = self.guard();
-            guard.observation = None;
-            guard.preview = None;
+            {
+                let mut guard = self.guard();
+                guard.observation = None;
+                guard.preview = None;
+            }
+            drop(autosave);
+            // The context caps `skin_tone`, so its pixels and metrics change without an edit.
+            if (store.get().retouch.layers.iter()).any(|layer| layer["type"] == "skin_tone") {
+                self.skin.changed();
+                self.submit_render(store.rev());
+            }
         }
         Ok(())
     }

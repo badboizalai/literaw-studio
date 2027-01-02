@@ -272,6 +272,7 @@ impl SessionRetouch {
         .with_profile_loader(Arc::clone(&self.profile_loader))
         .with_feature_analysis((*ready.analysis).clone())
         .with_face_set(Arc::clone(&ready.faces));
+        executor.set_max_delta_l(session.max_delta_l());
         if let Some(service) = &self.service {
             executor.set_scene_masks(service.render_masks(&scene_digests(params)));
         }

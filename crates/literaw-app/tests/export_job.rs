@@ -2483,3 +2483,385 @@ fn exp_start_production_renders_r02_sidecar_across_tiles_and_refuses_missing_ana
         "{summary}"
     );
 }
+
+// TC-INT-SKIN-072, TC-INT-SKIN-073, TC-INT-PIPE-010 (T-R03-13):
+// Real DNG crossing the x = 512 tile seam: skin_redness, skin_even (with body_match) and
+// skin_tone (all_skin) render across tiles, corporate context caps skin_tone from sidecar,
+// missing body mask falls back to face_only, legacy layers export as identity without analysis,
+// and missing analysis refuses active R03 layers with E_INVALID_ARG.
+#[test]
+#[allow(clippy::too_many_lines)]
+fn exp_start_production_renders_r03_sidecar_across_tiles_and_refuses_missing_analysis() {
+    use std::collections::BTreeMap;
+
+    use literaw_ai::{
+        face::{
+            Affine2, AnalysisSpace, Face, FaceId, FaceQuality, FaceSet, FaceTimings, Keypoints6,
+            LANDMARK_COUNT, Point3N, PointN, Pose, RectN,
+            regions::{
+                CHEEK_LEFT, CHEEK_RIGHT, EYE_CORNER_OUTER_LEFT, EYE_CORNER_OUTER_RIGHT, FACE_OVAL,
+                SKIN_PATCH_FOREHEAD, SKIN_PATCH_LEFT, SKIN_PATCH_RIGHT,
+            },
+        },
+        parsing::{Capability, FaceMasks, MaskClass, MaskPlane, MaskSet, MaskSource},
+        runtime::{Precision, ProviderClass},
+    };
+    use literaw_app::ipc::retouch_faces::RetouchAnalysisStore;
+    use literaw_color::oklab::OklabWork;
+    use literaw_core::{
+        compare::SourceFrame,
+        geom::GeomMap,
+        graph::develop::FeatureAnalysis,
+        mask::{coord::RenderRegion, stroke::GuideSource},
+        params::{Geometry, mask::MaskError},
+    };
+
+    struct NoGuide;
+    impl GuideSource for NoGuide {
+        fn oklab(&self, _: RenderRegion) -> Result<Vec<[f32; 3]>, MaskError> {
+            Ok(Vec::new())
+        }
+    }
+
+    const W: u32 = 1152;
+    const H: u32 = 224;
+    const WF: f32 = 1152.0;
+    const HF: f32 = 224.0;
+
+    let ok = OklabWork::new().unwrap();
+    let in_face = |x: u32, y: u32| {
+        let dx = (x as f32 + 0.5 - 512.0) / (0.48 * 144.0);
+        let dy = (y as f32 + 0.5 - 88.0) / (0.52 * 144.0);
+        dx * dx + dy * dy <= 1.0
+    };
+    let in_neck = |x: u32, y: u32| {
+        !in_face(x, y) && (x as f32 - 512.0).abs() <= 36.0 && (158.0..=194.0).contains(&(y as f32))
+    };
+    let in_body =
+        |x: u32, y: u32| in_neck(x, y) || ((440..584).contains(&x) && y >= 184 && y < 216);
+
+    let tmp = tempfile::tempdir().unwrap();
+    let raw = tmp.path().join("photo_r03.DNG");
+    write_dng(&raw, (W, H));
+    let mut dng_bytes = fs::read(&raw).unwrap();
+    let count = usize::from(u16::from_le_bytes(dng_bytes[8..10].try_into().unwrap()));
+    let strip = dng_bytes[10..]
+        .chunks_exact(12)
+        .take(count)
+        .find(|f| f[..2] == 273u16.to_le_bytes())
+        .map(|f| u32::from_le_bytes(f[8..12].try_into().unwrap()) as usize)
+        .unwrap();
+    for y in 0..H {
+        for x in 0..W {
+            let (fx, fy) = (x as f32, y as f32);
+            let da = 0.010 * (fx * 0.06).sin() * (fy * 0.06).cos();
+            let db = 0.010 * (fx * 0.05 + fy * 0.04).cos();
+            let red = 0.042 * (-0.5 * ((fx - 512.0).hypot(fy - 88.0) / 10.0).powi(2)).exp();
+            let lab = if in_body(x, y) {
+                [0.75, 0.048 + 0.5 * da, 0.074 + 0.5 * db]
+            } else {
+                [0.85, 0.052 + da + red, 0.062 + db]
+            };
+            let rgb = ok.to_work(lab.map(f64::from));
+            let c = match (y % 2, x % 2) {
+                (0, 0) => 0,
+                (1, 1) => 2,
+                _ => 1,
+            };
+            #[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)]
+            let code = (rgb[c] * 48_000.0).round().clamp(1000.0, 60_000.0) as u16;
+            let i = strip + ((y * W + x) as usize) * 2;
+            dng_bytes[i..i + 2].copy_from_slice(&code.to_le_bytes());
+        }
+    }
+    fs::write(&raw, &dng_bytes).unwrap();
+    let app = production_app(tmp.path());
+    let id = app.index_image(&raw);
+
+    let at = |u: f32, v: f32| Point3N {
+        x: (512.0 + u * 144.0) / WF,
+        y: (88.0 + v * 144.0) / HF,
+        z: 0.0,
+    };
+    let mut points = Box::new([at(0.0, 0.0); LANDMARK_COUNT]);
+    points[usize::from(CHEEK_LEFT)] = at(0.28, 0.22);
+    points[usize::from(CHEEK_RIGHT)] = at(-0.28, 0.22);
+    points[usize::from(EYE_CORNER_OUTER_LEFT)] = at(0.16, -0.08);
+    points[usize::from(EYE_CORNER_OUTER_RIGHT)] = at(-0.16, -0.08);
+    points[152] = at(0.0, 0.50);
+    for (patch, [u, v]) in [
+        (SKIN_PATCH_LEFT, [0.22, 0.08]),
+        (SKIN_PATCH_RIGHT, [-0.22, 0.08]),
+        (SKIN_PATCH_FOREHEAD, [0.0, -0.28]),
+    ] {
+        let ring = [[-0.08, -0.05], [0.08, -0.05], [0.08, 0.05], [-0.08, 0.05]];
+        for (&idx, [du, dv]) in patch.iter().zip(ring) {
+            points[usize::from(idx)] = at(u + du, v + dv);
+        }
+    }
+    for (k, &idx) in FACE_OVAL.iter().enumerate() {
+        let theta = std::f32::consts::TAU * k as f32 / FACE_OVAL.len() as f32;
+        points[usize::from(idx)] = at(0.48 * theta.cos(), 0.52 * theta.sin());
+    }
+    let faces = Arc::new(FaceSet {
+        faces: vec![Face {
+            face_id: FaceId(1),
+            bbox: RectN {
+                x: (512.0 - 72.0) / WF,
+                y: (88.0 - 79.2) / HF,
+                w: 144.0 / WF,
+                h: 158.4 / HF,
+            },
+            score: 1.0,
+            presence: Some(1.0),
+            keypoints: Keypoints6([PointN { x: 0.0, y: 0.0 }; 6]),
+            landmarks: Some(points),
+            iod_px: 64.8,
+            face_w_px: 144.0,
+            face_h_px: 144.0,
+            pose: Pose {
+                yaw_deg: 0.0,
+                pitch_deg: 0.0,
+                roll_deg: 0.0,
+            },
+            quality: FaceQuality::default(),
+            roi_passes: 1,
+        }],
+        space: AnalysisSpace {
+            width_px_full: W,
+            height_px_full: H,
+            orientation: 1,
+            lens_profile_hash: [0; 32],
+        },
+        rejected_count: 0,
+        models: vec!["fixture@1".into()],
+        precision: Precision::Fp32,
+        provider_class: ProviderClass::Cpu,
+        impl_version: 1,
+        timings_ms: FaceTimings::default(),
+    });
+    let plane = |f: &dyn Fn(u32, u32) -> u8| {
+        let data: Vec<u8> = (0..H)
+            .flat_map(|y| (0..W).map(move |x| (x, y)))
+            .map(|(x, y)| f(x, y))
+            .collect();
+        MaskPlane::new(
+            W,
+            H,
+            Affine2 {
+                m: [[1.0 / WF, 0.0, 0.0], [0.0, 1.0 / HF, 0.0]],
+            },
+            data.into(),
+            1.0,
+            MaskSource::Polygon,
+        )
+    };
+    let make_analysis = |with_body: bool| {
+        let coords = Arc::new(GeomMap::of_image(
+            &Geometry::default(),
+            &SourceFrame {
+                size: (W, H),
+                exif: 1,
+                focal_35mm: None,
+            },
+            None,
+        ));
+        let mut global = BTreeMap::new();
+        if with_body {
+            global.insert(
+                MaskClass::BodySkin,
+                plane(&|x, y| u8::from(in_body(x, y)) * 255),
+            );
+        }
+        Arc::new(FeatureAnalysis {
+            key: *blake3::hash(&[b'r', b'0', b'3', u8::from(with_body)]).as_bytes(),
+            source_size_l0: [W, H],
+            coords,
+            guide: Arc::new(NoGuide),
+            masks: Arc::new(MaskSet {
+                capability: Capability::Reduced,
+                faceset_hash: [23; 32],
+                mask_w: W,
+                mask_h: H,
+                global,
+                faces: vec![FaceMasks {
+                    face_id: FaceId(1),
+                    planes: [
+                        (
+                            MaskClass::FaceSkin,
+                            plane(&|x, y| u8::from(in_face(x, y)) * 255),
+                        ),
+                        (
+                            MaskClass::Neck,
+                            plane(&|x, y| u8::from(in_neck(x, y)) * 255),
+                        ),
+                    ]
+                    .into(),
+                }],
+                face_owner: Some(plane(&|x, y| if in_face(x, y) { 0 } else { 255 })),
+                models: Vec::new(),
+                impl_version: 1,
+            }),
+            faces: Vec::new(),
+        })
+    };
+    app.app
+        .state::<RetouchAnalysisStore>()
+        .set(&id, Arc::clone(&faces), make_analysis(true));
+
+    let export = |name: &str, layers: Value, ev: f32, context_id: Option<&str>| {
+        let mut doc = json!({
+            "schema_version": SIDECAR_SCHEMA_VERSION,
+            "source": {
+                "filename": "photo_r03.DNG", "size": fs::metadata(&raw).unwrap().len(),
+                "fast_hash": "fixture", "kind": "raw"
+            },
+            "params": {"exposure": {"ev": ev}, "denoise": {"chroma": 0}, "sharpen": {"amount": 0}},
+            "retouch": {"layers": layers}
+        });
+        if let Some(ctx) = context_id {
+            doc["meta"] = json!({"context_id": ctx});
+        }
+        fs::write(sidecar_path(&raw), doc.to_string()).unwrap();
+        let out = tmp.path().join(name);
+        (
+            export_png(&app, &json!([id]), &out),
+            out.join("photo_r03.png"),
+        )
+    };
+    let read_png = |path: &Path| {
+        let mut reader = png::Decoder::new(BufReader::new(File::open(path).unwrap()))
+            .read_info()
+            .unwrap();
+        let mut pixels = vec![0; reader.output_buffer_size().unwrap()];
+        reader.next_frame(&mut pixels).unwrap();
+        pixels
+    };
+    let px = |pixels: &[u8], x: usize, y: usize| {
+        let i = (y * W as usize + x) * 3;
+        [pixels[i], pixels[i + 1], pixels[i + 2]]
+    };
+
+    let (summary, base_path) = export("baseline", json!([]), 0.0, None);
+    assert_eq!(summary["ok"], 1, "{summary}");
+    let before = read_png(&base_path);
+
+    let f1_ref = json!({"faceId": "0000000000000001", "bboxNorm": [0.382, 0.039, 0.125, 0.707]});
+    let ai = |classes: &[&str]| {
+        json!({
+            "task": "face_parts",
+            "classes": classes,
+            "model": "fixture@1",
+            "capability": "lite"
+        })
+    };
+    let layers = json!([
+        {
+            "id": "r_red",
+            "type": "skin_redness",
+            "enabled": true,
+            "opacity": 100,
+            "face_ref": f1_ref,
+            "ai": ai(&["face_skin"]),
+            "params": {"amount": 90}
+        },
+        {
+            "id": "r_even",
+            "type": "skin_even",
+            "enabled": true,
+            "opacity": 100,
+            "face_ref": f1_ref,
+            "ai": ai(&["face_skin", "neck", "body_skin"]),
+            "params": {"amount": 80, "body_match": 80}
+        },
+        {
+            "id": "r_tone",
+            "type": "skin_tone",
+            "enabled": true,
+            "opacity": 100,
+            "face_ref": f1_ref,
+            "ai": ai(&["face_skin", "body_skin"]),
+            "params": {"preset": "cool_white", "amount": 100, "apply_to": "all_skin"}
+        }
+    ]);
+    let (summary, r03_path) = export("r03", layers.clone(), 0.0, None);
+    assert_eq!(summary["ok"], 1, "{summary}");
+    let after = read_png(&r03_path);
+
+    // Face pixels crossing the x = 512 tile seam and body pixels changed; background unchanged.
+    assert!(
+        (506..519).any(|x| px(&after, x, 88) != px(&before, x, 88)),
+        "R03 face edit across x=512 tile seam must change"
+    );
+    assert!(
+        (480..540).any(|x| px(&after, x, 200) != px(&before, x, 200)),
+        "single-face all_skin/body_match must affect body skin"
+    );
+    for x in [100, 200, 900] {
+        for (c, (a, b)) in px(&after, x, 88)
+            .into_iter()
+            .zip(px(&before, x, 88))
+            .enumerate()
+        {
+            assert!(
+                a.abs_diff(b) <= 1,
+                "background x={x} channel {c} diff > 1 LSB: {a} vs {b}"
+            );
+        }
+    }
+
+    // Corporate context (max_delta_L = 4) sidecar exports cleanly.
+    let (summary, corp_path) = export("r03-corp", layers.clone(), 0.0, Some("corporate"));
+    assert_eq!(summary["ok"], 1, "{summary}");
+    let corp = read_png(&corp_path);
+    assert!(
+        (506..519).any(|x| px(&corp, x, 88) != px(&before, x, 88)),
+        "corporate context R03 export must still apply skin edits"
+    );
+
+    // Missing BodySkin mask falls back to face_only, leaving body pixels unchanged.
+    app.app
+        .state::<RetouchAnalysisStore>()
+        .set(&id, faces, make_analysis(false));
+    let (summary, no_body_path) = export("r03-no-body", layers.clone(), 0.0, None);
+    assert_eq!(summary["ok"], 1, "{summary}");
+    let no_body = read_png(&no_body_path);
+    for x in [480, 512, 540] {
+        for (c, (a, b)) in px(&no_body, x, 200)
+            .into_iter()
+            .zip(px(&before, x, 200))
+            .enumerate()
+        {
+            assert!(
+                a.abs_diff(b) <= 1,
+                "missing body mask fallback x={x} channel {c} diff > 1 LSB: {a} vs {b}"
+            );
+        }
+    }
+
+    // Without analysis: legacy R03 layers export as identity; active R03 layers return E_INVALID_ARG.
+    app.app.state::<RetouchAnalysisStore>().remove(&id);
+    let legacy = json!([{
+        "id": "r_legacy",
+        "type": "skin_even",
+        "enabled": true,
+        "opacity": 100
+    }]);
+    let (summary, legacy_path) = export("r03-legacy", legacy, 0.0, None);
+    assert_eq!(summary["ok"], 1, "{summary}");
+    let legacy_px = read_png(&legacy_path);
+    assert!(
+        (506..519).all(|x| px(&legacy_px, x, 88)
+            .into_iter()
+            .zip(px(&before, x, 88))
+            .all(|(a, b)| a.abs_diff(b) <= 1)),
+        "legacy R03 layer must render identity"
+    );
+
+    let (summary, _) = export("missing-analysis", layers, 0.0, None);
+    assert_eq!(
+        summary["failed"],
+        json!([{"imageId": id, "code": "E_INVALID_ARG"}]),
+        "{summary}"
+    );
+}

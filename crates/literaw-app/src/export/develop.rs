@@ -305,6 +305,7 @@ impl ExportRenderer for DevelopRenderer {
             .map(|exec| exec.with_profile_loader(Arc::new(move |_| Ok(profile.clone()))))
             .map_err(|e| exec_code(image, &e))?;
         executor.set_auto_wb(auto_wb);
+        executor.set_max_delta_l(image.max_delta_l());
         if let Some(retouch) = retouch_analysis {
             executor.set_feature_analysis((*retouch.analysis).clone());
             executor.set_face_set(Arc::clone(&retouch.faces));
@@ -545,7 +546,7 @@ mod tests {
             ("/effects", json!({"effects": {"glow": {"amount": 10}}})),
             (
                 "/retouch",
-                json!({"retouch": {"layers": [{"id": "t1", "type": "skin_even"}]}}),
+                json!({"retouch": {"layers": [{"id": "t1", "type": "liquify_face"}]}}),
             ),
         ] {
             assert_eq!(check(patch), Some(path));
@@ -598,5 +599,25 @@ mod tests {
         }));
         assert_eq!(unsupported_edit(&r02, false), Some("/retouch"));
         assert_eq!(unsupported_edit(&r02, true), None);
+
+        for (kind, values) in [
+            ("skin_redness", json!({"amount": 40})),
+            ("skin_even", json!({"amount": 50})),
+            ("skin_tone", json!({"preset": "cream", "amount": 40})),
+        ] {
+            let mut r03 = DevelopParams::default();
+            r03.retouch.layers.push(json!({
+                "id": "t1",
+                "type": kind,
+                "face_ref": {"faceId": "0000000000000001"},
+                "ai": {"task": "face_parts", "classes": ["face_skin"]},
+                "params": values
+            }));
+            assert_eq!(unsupported_edit(&r03, false), Some("/retouch"), "{kind}");
+            assert_eq!(unsupported_edit(&r03, true), None, "{kind}");
+            // A legacy layer without parameters is identity (REQ-R03-21).
+            r03.retouch.layers[0]["params"] = json!(null);
+            assert_eq!(unsupported_edit(&r03, false), None, "{kind}");
+        }
     }
 }

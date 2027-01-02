@@ -1247,6 +1247,13 @@ impl Renderer {
         } else if self.retouch_analysis_key.take().is_some() {
             executor.clear_retouch_analysis();
         }
+        if DevelopExecutor::needs_skin_context(req.params) {
+            let session = self
+                .sessions
+                .get(&self.held.id)
+                .map_err(|_| ExecError::Cancelled)?;
+            executor.set_max_delta_l(session.max_delta_l());
+        }
         let look = self.lut_missing.resolve_and_emit(
             req.session,
             &req.params.look,
