@@ -67,7 +67,7 @@ status: Active
 - **Routing:** model=sonnet · effort=medium · agent=implementer-rust
 - **Test trước:** TC-INT-PKG-002, TC-PERF-PKG-001
 - **DoD:** DoD chung + các test ở mục "Test trước" xanh (kèm một lần chạy cố ý thiếu `jpeg62.dll` → đỏ, đính link run).
-- **Trạng thái:** Todo
+- **Trạng thái:** Done
 
 ## T-D01-07 — Hook NSIS: liên kết tệp không chiếm mặc định, gỡ an toàn, mã thoát
 - **Refs:** REQ-D01-08, REQ-D01-10, REQ-D01-12, REQ-D01-13, REQ-D01-14, REQ-D01-21, DEC-132, DEC-133, `contracts/installer-cli.md`
