@@ -114,7 +114,7 @@ LiteRAW bán **mua đứt theo major** (ADR-010) cho thị trường có tỉ l�
 - `contracts/license_types.rs` — API Rust `literaw-license`: `Claims`, `LicenseText`, `verify`, `KeyRing`, `TrialStore`, `LicenseState`, `ExportPolicy`, `ActivationToken`, `OfflineRequest`, `machine_hash`.
 - `contracts/license-payload.schema.json` — payload license + token + CRL (JSON Schema 2020-12).
 - `contracts/activation-api.openapi.yaml` — API Worker v1.
-- `contracts/worker-d1.sql` — schema D1 (thay bản trong 04_INFRA §5).
+- `contracts/worker-d1.sql` — schema D1 được 04_INFRA §5 tham chiếu.
 - `contracts/test-vectors.md` — vector cố định (khóa test công khai, chỉ dùng test).
 - IPC (đăng ký theo SPEC-F04; thay §12 của 05_API_CONTRACTS): `lic_get_status` → `{state:'trial'|'licensed'|'trial_expired'|'revoked', edition?, features[], maxMajor?, trialDaysLeft?, activated:boolean, exportPolicy}`; `lic_activate_text{text}`, `lic_activate_file{path}`; `lic_activate_online` (không tham số — dùng license đã lưu; **bỏ** `{orderId,email}`); `lic_offline_request` → `{code}`; `lic_offline_complete{code}`; `lic_deactivate`; event `app://license-changed`.
 - Tệp cục bộ: `%APPDATA%/LiteRAW/license.lic`, `activation.tok`, `trial.json`, `crl.json`; registry `HKCU\Software\LiteRAW\Trial`. Gói chẩn đoán F06 SHALL loại trừ cả 4 tệp (REQ-F06-14 đã loại `.lic`; bổ sung `.tok`, `trial.json`, `crl.json`).

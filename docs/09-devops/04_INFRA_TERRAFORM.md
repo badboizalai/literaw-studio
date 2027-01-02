@@ -116,21 +116,11 @@ resource "cloudflare_workers_route" "update" {
   script  = cloudflare_workers_script.update.script_name
 }
 ```
-Secret của worker (public key ed25519 để xác minh yêu cầu, không phải private): đặt bằng `wrangler secret put`, không để trong state.
+QA/Release Engineer dùng `wrangler secret put` ngoài CI để đặt khóa kích hoạt riêng và token support. Terraform và state không chứa các giá trị này. Worker xác minh license qua public key phát hành theo DEC-139.
 
-Schema D1 (`workers/license/schema.sql`):
-```sql
-CREATE TABLE licenses (
-  license_id TEXT PRIMARY KEY, email_hash TEXT NOT NULL, tier TEXT NOT NULL,
-  max_machines INTEGER NOT NULL DEFAULT 2, status TEXT NOT NULL DEFAULT 'active',
-  created_at INTEGER NOT NULL
-);
-CREATE TABLE activations (
-  license_id TEXT NOT NULL, machine_hash TEXT NOT NULL, activated_at INTEGER NOT NULL,
-  last_seen INTEGER, PRIMARY KEY (license_id, machine_hash)
-);
-```
-API: `POST /v1/activate {license_id, machine_hash}` → trả token ký ed25519 gắn máy; `POST /v1/deactivate`; `GET /v1/status`. Chi tiết nghiệp vụ ở `10-release-ops/03`.
+D1 dùng [schema Worker của SPEC-D04](../../specs/features/SPEC-D04-license-trial-activation/contracts/worker-d1.sql) với `lid`, thông tin slot và `machine_hash`. Sổ cấp phát có liên kết email↔`lid` ở offline theo DEC-136.
+
+Theo [OpenAPI của SPEC-D04](../../specs/features/SPEC-D04-license-trial-activation/contracts/activation-api.openapi.yaml), `POST /v1/activate` nhận `{license, machine_hash, app_version}` và trả token ký gắn máy. Các route còn lại là `POST /v1/deactivate`, `POST /v1/activate-offline` và `GET /v1/crl`. Chủ trì và điều kiện triển khai dữ liệu thật nằm ở cổng trước phát hành của SPEC-D04/D05.
 
 ## 6. Sentry
 ```hcl
