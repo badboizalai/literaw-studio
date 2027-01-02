@@ -27,6 +27,7 @@ use literaw_app::profiles::commands::ProfilesDir;
 use literaw_app::session::frames::mount_preview;
 use literaw_app::session::lens_db::LensDbHandle;
 use literaw_app::session::open::set_history_persist;
+use literaw_app::session::scene_masks::mount_scene_masks;
 use literaw_app::shell::open_paths::PendingPaths;
 use literaw_app::shell::single_instance;
 use literaw_app::webview_check;
@@ -127,6 +128,24 @@ fn maybe_run_child_mode() {
     }
 }
 
+/// A05 for preview, export and `mask_ai_generate`. A failure leaves the rest of the app usable.
+fn mount_ai_masks(
+    app: &tauri::App,
+    ai: &AiState,
+    cache_dir: &std::path::Path,
+) -> tauri::Result<()> {
+    let ort = if cfg!(windows) {
+        "onnxruntime.dll"
+    } else {
+        "libonnxruntime.so"
+    };
+    let ort = app.path().resource_dir()?.join("ort").join(ort);
+    if let Err(e) = mount_scene_masks(app.handle(), ai, cache_dir, ort) {
+        tracing::warn!(code = e.code.as_str(), "scene mask service unavailable");
+    }
+    Ok(())
+}
+
 fn open_ai(
     app: &tauri::App,
     paths: &AppPaths,
@@ -163,7 +182,6 @@ fn app_paths() -> &'static AppPaths {
         std::process::exit(1);
     })
 }
-
 fn main() {
     maybe_run_child_mode();
     let paths = app_paths();
@@ -227,22 +245,23 @@ fn main() {
             let presets_dir = storage.resolve_dir(MovableDir::Presets, &current);
             let models_dir = storage.resolve_dir(MovableDir::Models, &current);
             mount_library(app, &cache_dir)?;
-            mount_preview(app.handle(), node_cache);
             // REQ-P10-01: shipped lensfun data, then `%APPDATA%/LiteRAW/lensfun-db`.
             app.manage(LensDbHandle::start(vec![
                 app.path().resource_dir()?.join("lensfun"),
                 paths.config().join("lensfun-db"),
             ]));
+            app.manage(init_preset_library(app, &presets_dir)?);
+            app.manage(ProfilesDir(paths.config().join("profiles")));
+            let ai = open_ai(app, paths, models_dir)?;
+            wire_settings(app, &ai, &cpu_pool);
+            mount_ai_masks(app, &ai, &cache_dir)?;
+            app.manage(ai);
+            mount_preview(app.handle(), node_cache);
             mount_export(app.handle());
             app.state::<ExportRunner>().queue().restore(
                 &app.state::<JobRegistry>(),
                 paths.data_local().join("queue/queue.json"),
             );
-            app.manage(init_preset_library(app, &presets_dir)?);
-            app.manage(ProfilesDir(paths.config().join("profiles")));
-            let ai = open_ai(app, paths, models_dir)?;
-            wire_settings(app, &ai, &cpu_pool);
-            app.manage(ai);
             single_instance::start(app.handle());
             create_windows(app, paths)?;
             notify_crash_pending(app.handle());
