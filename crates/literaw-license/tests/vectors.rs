@@ -95,7 +95,6 @@ fn project_vectors_are_reproducible() {
 
 // TC-UNIT-LIC-002 (V1): a valid license returns its claims; whitespace around pasted text is ignored.
 #[test]
-#[ignore = "T-D04-02: verify not implemented yet"]
 fn valid_license_returns_claims() {
     let v = vectors();
     let license = v["v1_license"].as_str().unwrap();
@@ -120,7 +119,6 @@ fn valid_license_returns_claims() {
 
 // TC-UNIT-LIC-002 (V2): a correct signature does not help when the license is for an older major.
 #[test]
-#[ignore = "T-D04-02: verify not implemented yet"]
 fn older_major_is_rejected() {
     let v = vectors();
     let keys = KeyRing::issuer_builtin();

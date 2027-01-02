@@ -249,6 +249,7 @@ Môi trường rà soát **không truy cập được GitHub GraphQL/REST API, H
 | 21 | Quy trình | spec-kit / OpenSpec (chọn 1) + cucumber-rs | MIT ✔ | — | BMAD |
 | 22 | Build/CI phụ trợ (dev/CI-only, không ship) | bindgen, vcpkg, CMake wrapper (build LibRaw); qoi (chỉ dev/test) | MIT/Apache/BSD ✔ | Không vào installer; `cargo deny` chặn nếu lọt vào dependency runtime | — |
 | 23 | Preview sink Windows (ADR-012 mục 6, CHG-0024) | webview2-com 0.39.1 + windows 0.62.2 (đường SharedBuffer, `cfg(windows)`, COM/`unsafe` có `// SAFETY:`) | MIT ✔ ; MIT OR Apache-2.0 ✔ | Notice; `cargo deny check` khi thêm vào `Cargo.toml` | C3 (`Channel` thô, ADR-012 mục 2) |
+| 24 | License key (ADR-010, Q-D04-03) | ed25519-dalek 3.0.0 + base64 0.23 | BSD-3 ✔ ; MIT OR Apache-2.0 ✔ | Notice; `cargo deny check` đạt (T-D04-02) | — |
 
 ### Điểm cần Legal/Tech Lead xử lý (rút ra từ rà soát)
 1. **Tauri crates.io hiện ở 3.0 alpha** (2026-12) — dự án phải ghim 2.x.
