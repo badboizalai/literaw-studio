@@ -105,7 +105,7 @@ Hoãn sau v1 (CHG-0110): T-D06-02, T-D06-05. IMP liên quan: IMP-SEC-002, IMP-UI
 - **Routing:** model=haiku · effort=low · agent=i18n-translator (BA + Legal duyệt)
 - **Test trước:** TC-UNIT-TEL-007
 - **DoD:** DoD chung (đầu tệp) + `pnpm i18n:check` xanh.
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #784)
 
 ## T-D06-09 — UI: ConsentDialog (sau wizard) + mục Cài đặt → Quyền riêng tư
 - **Refs:** REQ-D06-03, REQ-D06-04, REQ-D06-12, REQ-D06-19, AC-D06-02, AC-D06-07, spec §6
