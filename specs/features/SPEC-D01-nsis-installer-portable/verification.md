@@ -12,7 +12,7 @@ date:
 | AC-D01-01 | REQ-D01-01, REQ-D01-20 | TC-INT-PKG-001 | Một phần | T-D01-05: `node --test scripts/sync-version.mjs` trên Windows x64 với `LITERAW_NSIS_SMOKE=1` (3/3 đạt): build bản chuẩn (27,76 MiB) và offline (313,00 MiB), version resource của exe khớp. Runtime stage thật nhưng notices là tệp giả. Còn chờ cài thử trên máy sạch (T-D01-09/T-D01-13). |
 | AC-D01-02 | REQ-D01-02, REQ-D01-14 | TC-E2E-PKG-001, TC-E2E-PKG-004 | Một phần | T-D01-01 spike Windows (MakeNSIS 3.13, tài khoản không nâng quyền): `asInvoker`, `/S /ALLUSERS` mã 4, `/S` cài `%LOCALAPPDATA%\Programs\LiteRAW Studio` (HKCU), hạ cấp `/S`/`/P` mã 2; còn chờ VM Standard User (UAC per-machine tương tác) & nâng cấp N-1→N (T-D01-07/T-D01-13). T-D01-07: kiểm tra tĩnh đường nâng cấp tại chỗ và chặn hạ cấp trước khi ghi đích. |
 | AC-D01-03 | REQ-D01-03 | TC-UNIT-PKG-001, TC-E2E-PKG-002 | Một phần | TC-UNIT-PKG-001 Pass (3/3): escape NSIS, phát hiện tên trùng và đủ 11 khóa mỗi ngôn ngữ. `pnpm installer:lang --check` khớp đầu ra và từ chối tệp lệch. Xóa khóa tiếng Anh cho lỗi `KEY_PARITY`. Biên dịch mẫu tối thiểu với MakeNSIS 3.10 thành công. TC-E2E-PKG-002 chờ tích hợp bộ cài và chạy Windows. |
-| AC-D01-04 | REQ-D01-04, REQ-D01-05 | TC-INT-PKG-002 | Một phần | `cargo test -p literaw-app --test bundle_manifest` (4/4 Pass), `cargo test -p notices` (14/14 Pass), và chạy Windows `scripts/stage-runtime.ps1` (ORT 1.24.4 + DirectML 1.15.4 NuGet + CRT app-local gồm `msvcp140_1.dll` + `dumpbin /dependents` 11 DLL Pass; fixture thiếu `jpeg62.dll`, pin ORT null/sai → fail đúng lỗi); `check-bundle` trên payload NSIS/zip cuối chờ T-D01-06 |
+| AC-D01-04 | REQ-D01-04, REQ-D01-05 | TC-INT-PKG-002 | Một phần | T-D01-02 + T-D01-06: `cargo test -p literaw-app --test bundle_manifest` (4/4 Pass), `cargo test -p notices` (14/14 Pass); Windows x64 `scripts/check-bundle.ps1` trên `LiteRAW Studio_0.1.0_x64-setup.exe` chuẩn (7-Zip giải nén 278 tệp, khớp SHA-256 + pin ORT/DirectML, `dumpbin /dependents` đệ quy Pass, `dist/bundle-report.json` `ok=true`); bản cố ý thiếu `jpeg62.dll` fail đúng 2 lỗi (`missing jpeg62.dll`, `unresolved dependency libraw.dll -> jpeg62.dll`). Canary CI `win-nsis-smoke.yml`: chuẩn ([53320434847](https://github.com/badboizalai/literaw-studio/actions/runs/53320434847)), thiếu `jpeg62.dll` ([53320439083](https://github.com/badboizalai/literaw-studio/actions/runs/53320439083)). Bản offline/portable chờ T-D01-10/T-D01-11. |
 | AC-D01-05 | REQ-D01-06 | TC-INT-PKG-003 | Một phần | Trên WSL, CLI giải mã DNG 64×48 qua LibRaw và chạy Identity qua ORT CPU 1.24.4 trong 42 ms, mã 0. CLI trả mã 10 khi thiếu RAW và mã 11 khi thiếu ORT. PowerShell 7 trên Linux kiểm cú pháp, thu stdout, xác thực JSON, mã thoát và timeout. `cargo test -p literaw-app --lib smoke:: -- --include-ignored` trên Windows x64 với ORT 1.24.4: 3/3 đạt. Còn chờ Windows: cài/gỡ NSIS im lặng và chạy lại khi bỏ `libz.dll`. |
 | AC-D01-06 | REQ-D01-07, REQ-D01-08, REQ-D01-09 | TC-E2E-PKG-003 | Chưa chạy VM | T-D01-07: MakeNSIS 3.10 `-WX` biên dịch fixture x64 chuẩn và offline với include/plugin Tauri ghim. Kiểm tra tĩnh xác nhận WebView2 xử lý trước khi ghi đích. Chờ máy sạch có mạng và không mạng. |
 | AC-D01-07 | REQ-D01-10, REQ-D01-11 | TC-E2E-PKG-005, TC-UNIT-PKG-002 | Chưa chạy VM | T-D01-07: kiểm tra tĩnh danh sách chín đuôi RAW/DNG và khoá riêng trong SHCTX. Chờ chụp registry và thử luồng Explorer trên VM. |
@@ -22,7 +22,7 @@ date:
 | AC-D01-11 | REQ-D01-15, REQ-D01-16 | TC-E2E-PKG-008, TC-UNIT-PKG-003 | Một phần | T-D01-04: TC-UNIT-PKG-003 Pass (`cargo test -p literaw-app --test paths`: WSL 7/7, Windows 4/4); còn chờ TC-E2E-PKG-008 trên VM (T-D01-11) |
 | AC-D01-12 | REQ-D01-17 | TC-E2E-PKG-003 | Một phần | T-D01-04: TC-UNIT-PKG-003 kiểm thiếu WebView2 thoát mã 3 trước khi tạo dữ liệu; MessageBox trên VM chưa chạy |
 | AC-D01-13 | REQ-D01-18 | TC-E2E-PKG-009 | Chưa chạy | |
-| AC-D01-14 | REQ-D01-19 | TC-PERF-PKG-001 | Chưa chạy | |
+| AC-D01-14 | REQ-D01-19 | TC-PERF-PKG-001 | Một phần | T-D01-06: Windows x64 `scripts/check-size.ps1 -Dist dist` trên bản chuẩn đạt (`28.50 MB` / max `80 MB`, sau cài `101.71 MB` / max `200 MB`); kiểm âm tính `-MaxSetupMB 20` và `-MaxInstalledMB 50` fail đúng ngưỡng. Bản offline/portable và xu hướng giữa các tag chờ T-D01-10/T-D01-11. |
 | AC-D01-15 | REQ-D01-22 | TC-E2E-PKG-010 | Chưa chạy | |
 
 **TC mới đề xuất bổ sung `docs/08-qa`:** TC-UNIT-PKG-001…003, TC-INT-PKG-001…003, TC-E2E-PKG-001…010, TC-PERF-PKG-001 (mô tả từng hàng E2E trong `contracts/installer-test-matrix.md`).
@@ -30,10 +30,10 @@ date:
 ## 2. Ngân sách
 | Chỉ số | Mục tiêu | Thực đo | Máy | Đạt |
 |---|---|---|---|---|
-| Installer chuẩn | ≤ 70 MB (gate 80 MB) | | CI | |
+| Installer chuẩn | ≤ 70 MB (gate 80 MB) | 28,50 MB | Windows x64 | Đạt |
 | Portable zip | ≤ 85 MB | | CI | |
 | Bản offline | ≤ 230 MB | | CI | |
-| Dung lượng sau cài | ≤ 200 MB | | VM Win11 | |
+| Dung lượng sau cài | ≤ 200 MB | 101,71 MB | Windows x64 | Đạt |
 | Thời gian cài per-user | ≤ 30 s | | VM Win11 | |
 | Smoke test sau cài | ≤ 60 s, mã 0 | | CI | |
 | Mở RAW từ Explorer | ≤ 2 s (Tier B) | | Tier B | |
