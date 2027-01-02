@@ -14,7 +14,7 @@ use literaw_core::graph::{
     MemoryNodeCache, Quality, RenderCtx, SourceColor,
 };
 use literaw_core::memory::DegradeStep;
-use literaw_core::nodes::color_base::ColorBaseSource;
+use literaw_core::nodes::color_base::{ColorBaseSource, ProfileLoader, ResolvedProfile};
 use literaw_core::nodes::demosaic::{CfaKind, DemosaicNode, DemosaicSource};
 use literaw_core::nodes::denoise::noise_model::estimate_l0_noise;
 use literaw_core::nodes::output::{BitDepth, OutputTarget, OutputTransform};
@@ -49,6 +49,9 @@ use crate::ipc::error::ErrorCode;
 use crate::ipc::events::{DegradeReason, DevDegraded, emit_checked};
 use crate::ipc::gpu::core_tier;
 use crate::ipc::look;
+use crate::ipc::retouch_faces::{
+    ImageRetouchAnalysis, RetouchAnalysisStore, retouch_analysis_store,
+};
 use crate::ipc::version::SessionRegistry;
 use crate::session::lens_db::LensDbHandle;
 use crate::session::open::{auto_tca, cfa_of, lens_query, raw_error};
@@ -63,6 +66,8 @@ pub fn mount_export<R: Runtime>(app: &AppHandle<R>) {
         lens_db: app.state::<LensDbHandle>().inner().clone(),
         settings: Arc::clone(app.state::<Arc<SettingsStore>>().inner()),
         lut_loader: look::render_loader(app),
+        profile_loader: crate::profiles::store::render_loader(app),
+        retouch_analysis: retouch_analysis_store(app),
         emit: Box::new(move |event| {
             if let Err(e) = emit_checked(&handle, &event) {
                 tracing::warn!(error = %e, "export event not sent");
@@ -84,6 +89,8 @@ struct DevelopRenderer {
     lens_db: LensDbHandle,
     settings: Arc<SettingsStore>,
     lut_loader: Option<LutLoader>,
+    profile_loader: ProfileLoader,
+    retouch_analysis: RetouchAnalysisStore,
     emit: Box<dyn Fn(DevDegraded) + Send + Sync>,
     /// Whether an image is open: its preview then reports the degradations of its edits.
     has_session: Box<dyn Fn(&str) -> bool + Send + Sync>,
@@ -104,9 +111,11 @@ struct Gpu {
 struct Payload {
     source: DemosaicSource,
     color: Arc<ColorBaseSource>,
+    profile: ResolvedProfile,
     cfa: CfaKind,
     map: GeomMap,
     ctx: RenderCtx,
+    retouch_analysis: Option<ImageRetouchAnalysis>,
 }
 
 impl ExportRenderer for DevelopRenderer {
@@ -116,9 +125,19 @@ impl ExportRenderer for DevelopRenderer {
         cancel: &CancellationToken,
     ) -> Result<DecodedExport, ErrorCode> {
         let params = image.params();
-        if let Some(path) = unsupported_edit(params) {
+        let retouch_analysis = self.retouch_analysis.get(image.image_id());
+        if let Some(path) = unsupported_edit(params, retouch_analysis.is_some()) {
             return Err(unsupported(image, path));
         }
+        let profile = (self.profile_loader)(&params.profile.id).map_err(|err| {
+            tracing::warn!(
+                image = image.image_id(),
+                profile = %params.profile.id,
+                error = %err,
+                "profile could not be resolved for export"
+            );
+            ErrorCode::InvalidArg
+        })?;
         let path = image.path().ok_or(ErrorCode::NotFound)?;
         let options = DecodeOptions::default();
         let file = RawSource::open(path, &options.limits, cancel).map_err(|e| raw_error(e).code)?;
@@ -179,6 +198,7 @@ impl ExportRenderer for DevelopRenderer {
             payload: Box::new(Payload {
                 source,
                 color,
+                profile,
                 cfa: kind,
                 map,
                 ctx: RenderCtx {
@@ -188,6 +208,7 @@ impl ExportRenderer for DevelopRenderer {
                     display_profile: None,
                     adapter: AdapterClass::Cpu,
                 },
+                retouch_analysis,
             }),
         })
     }
@@ -209,9 +230,11 @@ impl ExportRenderer for DevelopRenderer {
         let Payload {
             source,
             color,
+            profile,
             cfa,
             map,
             ctx,
+            retouch_analysis,
         } = *payload;
         let params = image.params();
         if DevelopExecutor::ai_denoise_unavailable(params) && !(self.has_session)(image.image_id())
@@ -228,8 +251,9 @@ impl ExportRenderer for DevelopRenderer {
         let node = DemosaicNode::after_open(Arc::clone(&source)).with_vignette(vignette);
         let l0 = demosaic_l0(&node, params, Quality::Export, 0, cancel)
             .map_err(|e| exec_code(image, &e))?;
-        let auto_wb =
-            auto_wb(&ctx, &color, &vignette, &source, params).map_err(|e| exec_code(image, &e))?;
+        let active_color = color.with_profile(Some(&profile));
+        let auto_wb = auto_wb(&ctx, &active_color, &vignette, &source, params)
+            .map_err(|e| exec_code(image, &e))?;
         let config = DevelopConfig {
             color: SourceColor::Raw(color),
             long_edge_l0: l0.w.max(l0.h),
@@ -249,9 +273,15 @@ impl ExportRenderer for DevelopRenderer {
             gpu_bytes: 0,
             cpu_bytes: 0,
         });
-        let mut executor =
-            DevelopExecutor::new(config, Arc::new(cache)).map_err(|e| exec_code(image, &e))?;
+        let mut executor = DevelopExecutor::new(config, Arc::new(cache))
+            // Keep the decoded profile stable across all tiles and export retries.
+            .map(|exec| exec.with_profile_loader(Arc::new(move |_| Ok(profile.clone()))))
+            .map_err(|e| exec_code(image, &e))?;
         executor.set_auto_wb(auto_wb);
+        if let Some(retouch) = retouch_analysis {
+            executor.set_feature_analysis((*retouch.analysis).clone());
+            executor.set_face_set(Arc::clone(&retouch.faces));
+        }
         if DevelopExecutor::needs_ai_masks(params) {
             if let Some(service) = &self.scene_masks {
                 executor.set_scene_masks(service.render_masks(&scene_digests(params)));
@@ -415,16 +445,14 @@ fn unsupported(image: &ExportImage, path: &'static str) -> ErrorCode {
 
 /// The first edit [`DevelopExecutor`] would skip or replace with only a warning. Keep in step with
 /// SPEC-P11 `verification.md` §6.1.
-fn unsupported_edit(p: &DevelopParams) -> Option<&'static str> {
+fn unsupported_edit(p: &DevelopParams, has_retouch_analysis: bool) -> Option<&'static str> {
     let effects = &p.effects;
     [
         // Classic Remove stays locked by default (CHG-0076, `engine_unavailable`).
         ("/heal/ops", DevelopExecutor::heal_engine_unavailable(p)),
-        ("/retouch", !p.retouch.layers.is_empty()),
         (
-            "/profile",
-            !matches!(p.profile.id.as_str(), "vn_neutral" | "camera_matrix")
-                || p.profile.intensity != 100,
+            "/retouch",
+            DevelopExecutor::has_unsupported_retouch(p, has_retouch_analysis),
         ),
         (
             "/effects",
@@ -479,18 +507,22 @@ mod tests {
     fn edits_the_executor_skips_are_refused() {
         let check = |patch: serde_json::Value| {
             let params = DevelopParams::from_sparse_json(&patch, SourceKind::Raw).expect("params");
-            unsupported_edit(&params)
+            unsupported_edit(&params, false)
         };
         for (path, patch) in [
-            ("/profile", json!({"profile": {"id": "other"}})),
-            ("/profile", json!({"profile": {"intensity": 50}})),
             ("/effects", json!({"effects": {"glow": {"amount": 10}}})),
+            (
+                "/retouch",
+                json!({"retouch": {"layers": [{"id": "b1", "type": "blemish"}]}}),
+            ),
         ] {
             assert_eq!(check(patch), Some(path));
         }
         for patch in [
             json!({}),
             json!({"wb": {"mode": "auto"}}),
+            json!({"profile": {"id": "camera_matrix", "intensity": 50}}),
+            json!({"profile": {"id": "dcp:0123456789abcdef", "intensity": 200}}),
             json!({"denoise": {"mode": "ai", "luma": 30}}),
             json!({"look": {"film_sim": "b_test_neg", "lut_id": "u_1"}}),
             json!({
@@ -507,5 +539,16 @@ mod tests {
         masked.masks.push(json!({}));
         // Refused by `render` when the plane is missing, no longer by path.
         assert!(DevelopExecutor::needs_ai_masks(&masked));
+
+        let mut skin = DevelopParams::default();
+        skin.retouch.layers.push(json!({
+            "id": "r1",
+            "type": "skin_smooth",
+            "face_ref": {"faceId": "0000000000000001"},
+            "ai": {"task": "face_parts", "classes": ["face_skin"]},
+            "params": {"mode": "highpass", "amount": 50, "texture": 70}
+        }));
+        assert_eq!(unsupported_edit(&skin, false), Some("/retouch"));
+        assert_eq!(unsupported_edit(&skin, true), None);
     }
 }

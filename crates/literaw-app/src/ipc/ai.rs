@@ -160,6 +160,7 @@ pub struct AiState {
     downloader: ModelDownloader,
     fetcher: Arc<HttpModelFetcher>,
     data_dir: PathBuf,
+    models_dir: PathBuf,
     events: Arc<dyn AiEventSink>,
     /// One entry per running download job.
     downloading: Mutex<Vec<String>>,
@@ -175,15 +176,24 @@ impl AiState {
     /// # Errors
     /// The bundled lock or `base_url` is invalid.
     pub fn new(config: AiConfig, events: Arc<dyn AiEventSink>) -> Result<Self, IpcError> {
+        let models_dir = config.data_dir.join("models");
+        Self::with_models_dir(config, events, models_dir)
+    }
+
+    /// Opens the registry with the startup model directory resolved from storage settings.
+    ///
+    /// # Errors
+    /// The bundled lock or `base_url` is invalid.
+    pub fn with_models_dir(
+        config: AiConfig,
+        events: Arc<dyn AiEventSink>,
+        models_dir: PathBuf,
+    ) -> Result<Self, IpcError> {
         let fetcher = HttpModelFetcher::new(&config.base_url)
             .map_err(|_| IpcError::new(ErrorCode::InvalidArg))?;
         let fetcher = Arc::new(fetcher);
-        let registry = ModelRegistry::open(
-            config.bundled_dir,
-            config.data_dir.join("models"),
-            config.policy,
-        )
-        .map_err(|e| ipc_error(&e, ""))?;
+        let registry = ModelRegistry::open(config.bundled_dir, models_dir.clone(), config.policy)
+            .map_err(|e| ipc_error(&e, ""))?;
         let registry = Arc::new(registry);
         let downloader = ModelDownloader::new(
             Arc::clone(&registry),
@@ -197,6 +207,7 @@ impl AiState {
             downloader,
             fetcher,
             data_dir: config.data_dir,
+            models_dir,
             events,
             downloading: Mutex::default(),
             cache_max: AtomicU64::new(CACHE_MAX_BYTES),
@@ -237,8 +248,8 @@ impl AiState {
             .unwrap_or_else(PoisonError::into_inner)
     }
 
-    fn store_dir(&self) -> PathBuf {
-        self.data_dir.join("models")
+    fn store_dir(&self) -> &Path {
+        &self.models_dir
     }
 
     fn status(&self, model_id: &str) -> Result<ModelStatus, IpcError> {
@@ -419,7 +430,7 @@ impl AiState {
             std::process::id(),
             NEXT.fetch_add(1, Ordering::Relaxed)
         ));
-        let installed = install(&mut zip, &files, &unpack, &store);
+        let installed = install(&mut zip, &files, &unpack, store);
         // Best effort: after a success it only holds empty folders.
         let _ = fs::remove_dir_all(&unpack);
         installed?;

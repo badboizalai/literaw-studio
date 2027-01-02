@@ -181,4 +181,4 @@ flowchart LR
 - **Routing:** chạy máy: human (QA) · tổng hợp: model=sonnet · effort=low
 - **Test trước:** harness TC-PERF-AIRT-001…004 và TC-E2E-AIRT-001…003 viết trước và fail khi chưa có số đo; số GPU lệch §5 ⇒ CHG (Q5)
 - **DoD:** [ ] mọi ô ngân sách có số hoặc lý do · [ ] model qua gate parity DML mới được thêm `directml` vào `requirements.providers` (DEC-052) · [ ] ký duyệt QA/TL
-- **Trạng thái:** Todo
+- **Trạng thái:** Partial (chờ Windows/QA và model ship)

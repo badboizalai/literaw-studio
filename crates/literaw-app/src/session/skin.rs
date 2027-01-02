@@ -10,11 +10,15 @@ use std::sync::mpsc::{Receiver, Sender, channel};
 use std::sync::{Arc, Mutex, MutexGuard, OnceLock, PoisonError, Weak};
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
-use literaw_ai::face::Face;
+use literaw_ai::face::{Face, FaceId};
+use literaw_ai::parsing::MaskSet;
 use literaw_core::mask::stroke_codec::decode as decode_points;
 use literaw_core::params::heal::other_section_stroke_bytes;
 use literaw_core::params::mask::STROKE_BUDGET_MAX;
 use literaw_core::params::{ChangeSource, DevelopParams};
+use literaw_retouch::features::FeatureMetrics;
+use literaw_retouch::features::metrics::{FeatureCrop, FeatureMeter};
+use literaw_retouch::guard::{ResolvedContext, resolve};
 use literaw_retouch::skin::metrics::SkinMetrics;
 use literaw_retouch::skin::{
     DnbManualParams, SkinLayer, SkinMode, SkinSmoothParams, decode_layer, level_defaults,
@@ -22,13 +26,19 @@ use literaw_retouch::skin::{
 use serde_json::{Map, Value, json};
 
 use super::edit_session::EditSession;
+
+mod features;
 use crate::ipc::error::{ErrorCode, IpcError};
 use crate::ipc::retouch_faces::{format_face_id, parse_face_id};
 use crate::ipc::retouch_skin::{
-    ApplyAutoResult, LayerInput, LayerUpserted, OverlayKind, RemovedLayers, SkinLevel,
-    SkinMetricsDto, SkinMetricsResp, SkinSkipReason, SkippedFace,
+    ApplyAutoResult, FeatureMetricsDto, FeatureNoticeDto, LayerInput, LayerUpserted, OverlayKind,
+    RemovedLayers, SkinLevel, SkinMetricsDto, SkinMetricsResp, SkinSkipReason, SkippedFace,
 };
+pub(crate) use features::feature_kind;
+use features::{auto_features, insert_layer, write_auto_features};
 
+/// Face width of the observation crop (feature-color-math.md §6).
+const FEATURE_CROP_W: f32 = 384.0;
 const LABEL: &str = "common.history.skin_retouch";
 /// Quiet time after the last edit before the metrics are measured.
 const DEBOUNCE: Duration = Duration::from_millis(150);
@@ -51,21 +61,38 @@ pub trait SkinBackend: Send + Sync {
 
     /// Metrics of `params`, the largest face first.
     fn measure(&self, params: &DevelopParams) -> Vec<SkinMetrics>;
+
+    /// The A04 masks of eyes, teeth and lips, if ready.
+    fn feature_masks(&self) -> Option<Arc<MaskSet>> {
+        None
+    }
+
+    /// Before/after pixels of one face at `face_width` for the R04 metrics.
+    fn feature_crop(
+        &self,
+        _face_id: FaceId,
+        _params: &DevelopParams,
+        _face_width: f32,
+    ) -> Option<FeatureCrop> {
+        None
+    }
 }
 
 type Installed = (Arc<dyn SkinBackend>, Sender<()>);
+
+type Measured = (u32, Vec<SkinMetrics>, Vec<FeatureMetrics>);
 
 /// Per-session skin state.
 #[derive(Default)]
 pub(crate) struct SkinState {
     backend: OnceLock<Installed>,
     /// `paramsVersion` measured last and its metrics.
-    metrics: Mutex<(u32, Vec<SkinMetrics>)>,
+    metrics: Mutex<Measured>,
     observe: AtomicBool,
 }
 
 impl SkinState {
-    fn metrics(&self) -> MutexGuard<'_, (u32, Vec<SkinMetrics>)> {
+    fn metrics(&self) -> MutexGuard<'_, Measured> {
         self.metrics.lock().unwrap_or_else(PoisonError::into_inner)
     }
 
@@ -79,6 +106,7 @@ impl SkinState {
 }
 
 fn measure(session: &Weak<EditSession>, backend: &dyn SkinBackend, wake: &Receiver<()>) {
+    let meter = FeatureMeter::new().ok();
     while wake.recv().is_ok() {
         while wake.recv_timeout(DEBOUNCE).is_ok() {}
         let Some(session) = session.upgrade() else {
@@ -92,8 +120,29 @@ fn measure(session: &Weak<EditSession>, backend: &dyn SkinBackend, wake: &Receiv
             (store.get().clone(), store.rev())
         };
         let metrics = backend.measure(&params);
-        *session.skin.metrics() = (version, metrics);
+        let features = meter
+            .as_ref()
+            .map_or_else(Vec::new, |m| measure_features(m, backend, &params));
+        *session.skin.metrics() = (version, metrics, features);
     }
+}
+
+fn measure_features(
+    meter: &FeatureMeter,
+    backend: &dyn SkinBackend,
+    params: &DevelopParams,
+) -> Vec<FeatureMetrics> {
+    let Some(masks) = backend.feature_masks() else {
+        return Vec::new();
+    };
+    masks
+        .faces
+        .iter()
+        .filter_map(|face| {
+            let crop = backend.feature_crop(face.face_id, params, FEATURE_CROP_W)?;
+            meter.measure(format_face_id(face.face_id), &crop)
+        })
+        .collect()
 }
 
 fn bad(path: &str) -> IpcError {
@@ -324,17 +373,34 @@ impl EditSession {
         Ok((out, version.params_version))
     }
 
-    /// One automatic `skin_smooth` layer per eligible face; manual layers stay.
-    /// `ctx_smoothing_pct` is the profile's `default_smoothing_pct`.
+    /// [`retouch_apply_auto`](Self::retouch_apply_auto) without a context profile.
     ///
     /// # Errors
-    /// `E_INVALID_STATE` before the skin planes are ready; the read-only code of the session.
+    /// As `retouch_apply_auto`.
     pub fn skin_apply_auto(
         &self,
         faces: &[Face],
         level: SkinLevel,
         face_ids: Option<&[String]>,
         ctx_smoothing_pct: Option<u8>,
+    ) -> Result<ApplyAutoResult, IpcError> {
+        let context = resolve("none", None, Some(level.number())).context;
+        self.retouch_apply_auto(faces, level, face_ids, ctx_smoothing_pct, &context)
+    }
+
+    /// Automatic `skin_smooth`, `eye_enhance` and `teeth_whiten` layers per eligible face in one
+    /// History step; manual layers stay. `context` caps the eye and teeth strengths.
+    /// `ctx_smoothing_pct` is the profile's `default_smoothing_pct`.
+    ///
+    /// # Errors
+    /// `E_INVALID_STATE` before the skin planes are ready; the read-only code of the session.
+    pub fn retouch_apply_auto(
+        &self,
+        faces: &[Face],
+        level: SkinLevel,
+        face_ids: Option<&[String]>,
+        ctx_smoothing_pct: Option<u8>,
+        context: &ResolvedContext,
     ) -> Result<ApplyAutoResult, IpcError> {
         let (backend, _) = self
             .skin
@@ -366,6 +432,9 @@ impl EditSession {
                     .collect()
             }
         };
+        let masks = backend.feature_masks();
+        let (feature_targets, feature_notices) =
+            auto_features(&chosen, masks.as_deref(), level.number());
         let mut targets = Vec::new();
         for face in chosen {
             let id = format_face_id(face.face_id);
@@ -409,10 +478,11 @@ impl EditSession {
                 }
                 match at {
                     Some(i) => layers[i] = Value::Object(layer),
-                    None => layers.push(Value::Object(layer)),
+                    None => insert_layer(layers, Value::Object(layer), "skin_smooth"),
                 }
                 ids.push(id);
             }
+            write_auto_features(self, layers, feature_targets, context, &mut ids)?;
             Ok(ids)
         })?;
         Ok(ApplyAutoResult {
@@ -420,6 +490,7 @@ impl EditSession {
             params_version,
             metrics: self.skin_metrics_of(params_version),
             skipped,
+            feature_notices: feature_notices.iter().map(FeatureNoticeDto::new).collect(),
         })
     }
 
@@ -429,6 +500,10 @@ impl EditSession {
     /// `E_INVALID_ARG` with a JSON Pointer `path`; `E_NOT_FOUND` for an unknown id; the
     /// read-only code of the session.
     pub fn skin_layer_upsert(&self, input: &LayerInput) -> Result<LayerUpserted, IpcError> {
+        // R04 layers need the faces of `feature_layer_upsert`; without them only validation runs.
+        if feature_kind(&input.kind).is_some() {
+            return self.feature_layer_upsert(input, &[]);
+        }
         let scale_fallback = input.mask_ref.is_some() && input.face_ref.is_none();
         let (layer_id, params_version) = self.skin_commit(|layers, params| {
             let at = input
@@ -449,7 +524,7 @@ impl EditSession {
             layer.insert("id".into(), id.clone().into());
             match at {
                 Some(i) => layers[i] = Value::Object(layer),
-                None => layers.push(Value::Object(layer)),
+                None => insert_layer(layers, Value::Object(layer), &input.kind),
             }
             check_stroke_budget(params, layers)?;
             Ok(id)
@@ -459,6 +534,7 @@ impl EditSession {
             params_version,
             metrics: self.skin_metrics_of(params_version),
             scale_fallback,
+            feature_notices: Vec::new(),
         })
     }
 
@@ -518,10 +594,18 @@ impl EditSession {
     /// Metrics of the current version, empty while it is not measured.
     #[must_use]
     pub fn skin_metrics(&self) -> SkinMetricsResp {
-        let faces = self.skin_metrics_of(self.version());
+        let version = self.version();
+        let faces = self.skin_metrics_of(version);
+        let measured = self.skin.metrics();
+        let features = if measured.0 == version {
+            measured.2.iter().map(FeatureMetricsDto::new).collect()
+        } else {
+            Vec::new()
+        };
         SkinMetricsResp {
             trs: faces.first().map(|f| f.trs),
             faces,
+            features,
         }
     }
 
