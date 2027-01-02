@@ -278,7 +278,15 @@ fn tc_int_log_006_no_network_and_no_pii_with_consent_off() {
 fn tc_int_log_006_telemetry_and_webview_have_no_network_path() {
     let out = Command::new(env!("CARGO"))
         .args(["tree", "--locked", "-p", "literaw-telemetry"])
-        .args(["-e", "normal", "--prefix", "none"])
+        .args([
+            "-e",
+            "normal",
+            "--prefix",
+            "none",
+            "--no-dedupe",
+            "-f",
+            "{p}|{f}",
+        ])
         .current_dir(env!("CARGO_MANIFEST_DIR"))
         .output()
         .unwrap();
@@ -289,7 +297,15 @@ fn tc_int_log_006_telemetry_and_webview_have_no_network_path() {
     );
     let tree = String::from_utf8(out.stdout).unwrap();
     for line in tree.lines() {
-        let krate = line.split(' ').next().unwrap_or_default();
+        let (package, features) = line.split_once('|').unwrap();
+        let krate = package.split(' ').next().unwrap_or_default();
+        // T-D06-07 uses Sentry's envelope types with integrations and transport disabled.
+        if matches!(
+            (krate, features),
+            ("sentry", "") | ("sentry-core", "client,rand") | ("sentry-types", "protocol")
+        ) {
+            continue;
+        }
         for banned in [
             "reqwest",
             "hyper",
