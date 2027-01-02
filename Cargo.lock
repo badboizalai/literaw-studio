@@ -3596,7 +3596,9 @@ dependencies = [
  "literaw-core",
  "literaw-retouch",
  "naga",
+ "serde_json",
  "thiserror 2.0.27",
+ "tokio-util",
  "tracing",
  "wgpu",
 ]
