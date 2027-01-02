@@ -61,6 +61,7 @@ export const builtinSections: SettingsSection[] = [
   builtin("storage", 50, ["cache", "paths", "sidecar", "history_persist"]),
   builtin("shortcuts", 60, ["shortcuts"]),
   builtin("about", 70, [], ["common.about.models.title"]),
+  builtin("privacy", 80, ["privacy"]),
 ];
 
 export const settingsRegistry = createSettingsRegistry();

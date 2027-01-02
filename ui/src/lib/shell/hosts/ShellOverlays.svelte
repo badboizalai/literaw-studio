@@ -10,6 +10,7 @@
   import DegradedBanner from "../DegradedBanner.svelte";
   import { showIpcError } from "./showIpcError";
 
+  let ConsentDialog = $state.raw<typeof import("../../privacy/ConsentDialog.svelte").default>();
   let safeMode = $state(false);
   let crashReports = $state.raw<CrashReport[]>([]);
   let diagnosticsOpen = $state(false);
@@ -51,6 +52,7 @@
   }
 
   onMount(() => {
+    void import("../../privacy/ConsentDialog.svelte").then((m) => { ConsentDialog = m.default; }).catch(console.warn);
     void unwrap(commands.appGetState()).then((state) => { safeMode = state.safeMode; }).catch(console.warn);
     void refreshCrashes().catch(console.warn);
 
@@ -93,6 +95,7 @@
   {/if}
 </div>
 <ModelDownloadDialog pickFile={() => pick(false)} />
+{#if ConsentDialog}<ConsentDialog />{/if}
 {#if diagnosticsOpen}
   <DiagnosticsDialog open pickDir={() => pick(true)} onClose={() => (diagnosticsOpen = false)} />
 {/if}
