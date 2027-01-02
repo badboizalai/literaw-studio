@@ -1,23 +1,33 @@
-//! Batch sync for `CopyGroup::Retouch` (SPEC-U08 REQ-U08-07, REQ-U08-18, CHG-0109).
+//! Batch sync for `CopyGroup::Retouch` and `CopyGroup::Liquify` (SPEC-U08 REQ-U08-07,
+//! REQ-U08-08, REQ-U08-18, CHG-0109).
 //!
 //! Copies eligible face-linked R01–R04 layers from the source primary face, excludes `lip_color`
 //! and manual layers, never copies `blemish` spot coordinates or patch sources, scales strength
 //! fields by `retouchScale` (0.0..=1.5), and limits every destination layer through R06
 //! `limit(LimitSource::Sync)` using the destination image's context profile.
+//!
+//! For `CopyGroup::Liquify`, copies `liquify_face` only when the source has exactly one face
+//! carrying an active `liquify_face` layer and each target has exactly one eligible face, always
+//! after explicit confirmation and through R05/R06 `limit(LimitSource::Sync)`.
 
 use std::collections::HashSet;
 
-use literaw_ai::face::FaceSet;
+use literaw_ai::face::{Face, FaceSet};
 use literaw_retouch::blemish::DarkCircleParams;
 use literaw_retouch::features::{DecodedFeatureLayer, decode_layer as decode_feature_layer};
 use literaw_retouch::guard::{LimitParams, LimitSource, ProposedLayer, ResolvedContext, limit};
+use literaw_retouch::liquify::{
+    DecodedLiquifyLayer, Derived, EmbedConfig, FaceFrame, LiquifyFaceParams, V2, params_active,
+    solve_and_measure_face, validate_layer as validate_liquify_layer,
+};
 use literaw_retouch::skin::{SkinLayer, decode_layer as decode_skin_layer};
 use literaw_retouch::tone::{ToneLayer, decode_layer as decode_tone_layer};
 use serde::Deserialize;
 use serde_json::{Map, Value, json};
 
 use super::{PlanError, SkipReason};
-use crate::ipc::retouch_faces::format_face_id;
+use crate::ipc::retouch_faces::{RetouchAnalysisStore, format_face_id};
+use crate::session::skin::face_ineligible_reason;
 
 /// Default batch retouch Amount factor (100%).
 pub(crate) const DEFAULT_RETOUCH_SCALE: f32 = 1.0;
@@ -31,13 +41,23 @@ pub(crate) struct RetouchFace {
     pub bbox_norm: [f64; 4],
 }
 
-/// Destination inputs for planning `CopyGroup::Retouch`.
+/// Destination inputs for planning `CopyGroup::Retouch` and `CopyGroup::Liquify`.
 #[derive(Clone, Copy)]
 pub(crate) struct RetouchTarget<'a> {
     /// Missing analysis is distinct from analysis that found no eligible faces.
     pub faces: Option<&'a [RetouchFace]>,
+    /// Full M03 face set (including 478 landmarks and analysis dimensions) for `CopyGroup::Liquify`.
+    pub face_set: Option<&'a FaceSet>,
     pub context: &'a ResolvedContext,
     pub scale: f32,
+}
+
+/// Pre-confirmation summary of a batch liquify operation (REQ-U08-08).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) struct LiquifyPreview {
+    pub images: u32,
+    pub faces: u32,
+    pub level: u8,
 }
 
 /// Result of applying copied retouch templates onto a destination image.
@@ -45,6 +65,11 @@ pub(super) struct RetouchOutcome {
     pub layers: Vec<Value>,
     pub limited: bool,
     pub skipped: Vec<SkipReason>,
+}
+
+fn bbox_norm_of(face: &Face) -> [f64; 4] {
+    let b = face.bbox;
+    [b.x, b.y, b.w, b.h].map(|v| (f64::from(v).clamp(0.0, 1.0) * 10_000.0).round() / 10_000.0)
 }
 
 /// Converts an M03 [`FaceSet`] into eligible batch faces, filtering `too_small` and ordering
@@ -55,14 +80,9 @@ pub(crate) fn faces_from_set(set: &FaceSet) -> Vec<RetouchFace> {
         .faces
         .iter()
         .filter(|face| !face.quality.too_small)
-        .map(|face| {
-            let b = face.bbox;
-            let bbox_norm = [b.x, b.y, b.w, b.h]
-                .map(|v| (f64::from(v).clamp(0.0, 1.0) * 10_000.0).round() / 10_000.0);
-            RetouchFace {
-                face_id: format_face_id(face.face_id),
-                bbox_norm,
-            }
+        .map(|face| RetouchFace {
+            face_id: format_face_id(face.face_id),
+            bbox_norm: bbox_norm_of(face),
         })
         .collect();
     eligible.sort_by(|a, b| {
@@ -298,7 +318,8 @@ fn params_to_value(params: &LimitParams) -> Result<Value, PlanError> {
         LimitParams::Tone(ToneLayer::Tone(p)) => serde_json::to_value(p)?,
         LimitParams::EyeEnhance(p) => serde_json::to_value(p)?,
         LimitParams::TeethWhiten(p) => serde_json::to_value(p)?,
-        LimitParams::Blemish(_) | LimitParams::LiquifyFace(_) => {
+        LimitParams::LiquifyFace(p) => serde_json::to_value(p)?,
+        LimitParams::Blemish(_) => {
             return Err(PlanError::InvalidGroups);
         }
     };
@@ -321,6 +342,17 @@ fn deterministic_layer_id(kind: &str, face_id: &str, used: &mut HashSet<String>)
         }
     }
     format!("r{face_id}")
+}
+
+fn first_layer_of_kind(layers: &[Value], kinds: &[&str]) -> usize {
+    layers
+        .iter()
+        .position(|layer| {
+            layer["type"]
+                .as_str()
+                .is_some_and(|kind| kinds.contains(&kind))
+        })
+        .unwrap_or(layers.len())
 }
 
 /// Applies copied retouch templates to every eligible face of the destination image, scaling by
@@ -389,7 +421,7 @@ pub(super) fn apply_layers(
         .filter_map(|l| l.get("id").and_then(Value::as_str).map(str::to_owned))
         .collect();
 
-    let base_index = out.len();
+    let base_index = first_layer_of_kind(&out, &["liquify_face", "liquify_manual"]);
     let mut entries = Vec::new();
     let mut proposed: Vec<ProposedLayer> = Vec::new();
     for face in faces {
@@ -424,12 +456,219 @@ pub(super) fn apply_layers(
             );
             obj.insert("params".to_owned(), params_val);
         }
-        out.push(layer);
+        out.insert(limited_layer.index, layer);
     }
 
     Ok(RetouchOutcome {
         layers: out,
         limited,
         skipped,
+    })
+}
+
+fn liquify_max_level(params: &LiquifyFaceParams) -> u8 {
+    [
+        params.eye_size.unsigned_abs(),
+        params.eye_distance.unsigned_abs(),
+        params.face_width.unsigned_abs(),
+        params.jaw_vline.unsigned_abs(),
+        params.chin.unsigned_abs(),
+        params.nose_width.unsigned_abs(),
+        params.nose_length.unsigned_abs(),
+        params.mouth_size.unsigned_abs(),
+        params.smile.unsigned_abs(),
+    ]
+    .into_iter()
+    .max()
+    .unwrap_or(0)
+}
+
+/// Captures active `liquify_face` layers from the source image (one per distinct `faceId`,
+/// never `liquify_manual` or `liquify_body`). Returning more than one signals an ambiguous source.
+pub(super) fn copy_liquify_layers(layers: &[Value]) -> Vec<Value> {
+    let mut seen = HashSet::new();
+    layers
+        .iter()
+        .rev()
+        .filter(|layer| {
+            layer["type"] == "liquify_face"
+                && layer["enabled"] != false
+                && layer["mask"].is_null()
+                && matches!(validate_liquify_layer(layer), Ok(DecodedLiquifyLayer::Face(p)) if params_active(&p))
+                && face_id_of(layer).is_some_and(|id| seen.insert(id))
+        })
+        .map(|layer| json!({
+            "type": "liquify_face",
+            "params": layer["params"],
+            "face_ref": layer["face_ref"],
+        }))
+        .collect()
+}
+
+fn source_liquify_params(layers: &[Value]) -> Result<LiquifyFaceParams, SkipReason> {
+    let mut templates = layers
+        .iter()
+        .filter(|layer| layer["type"] == "liquify_face");
+    let template = templates.next().ok_or(SkipReason::NoFace)?;
+    if templates.next().is_some() {
+        return Err(SkipReason::AmbiguousFace);
+    }
+    match validate_liquify_layer(template) {
+        Ok(DecodedLiquifyLayer::Face(params)) => Ok(params),
+        _ => Err(SkipReason::NoFace),
+    }
+}
+
+struct TargetLiquifyFace<'a> {
+    face: &'a Face,
+    px: Vec<V2>,
+    frame: FaceFrame,
+    derived: Derived,
+}
+
+fn eligible_liquify_face(face_set: &FaceSet) -> Result<TargetLiquifyFace<'_>, SkipReason> {
+    let img_w = f64::from(face_set.space.width_px_full.max(1));
+    let img_h = f64::from(face_set.space.height_px_full.max(1));
+    let mut eligible = face_set.faces.iter().filter_map(|face| {
+        if face_ineligible_reason(face).is_some() {
+            return None;
+        }
+        let lm = face.landmarks.as_deref()?;
+        let px: Vec<V2> = lm
+            .iter()
+            .map(|p| V2::new(f64::from(p.x) * img_w, f64::from(p.y) * img_h))
+            .collect();
+        let frame = FaceFrame::new(&px).ok()?;
+        let derived = Derived::new(&frame, &px, lm).ok()?;
+        Some(TargetLiquifyFace {
+            face,
+            px,
+            frame,
+            derived,
+        })
+    });
+    let face = eligible.next().ok_or(SkipReason::NoFace)?;
+    if eligible.next().is_some() {
+        return Err(SkipReason::AmbiguousFace);
+    }
+    Ok(face)
+}
+
+/// Counts unique target images and faces before asking for confirmation (REQ-U08-08).
+#[must_use]
+pub(crate) fn preview_liquify(
+    source_layers: &[Value],
+    target_ids: &[String],
+    analysis: &RetouchAnalysisStore,
+) -> LiquifyPreview {
+    let Ok(params) = source_liquify_params(&copy_liquify_layers(source_layers)) else {
+        return LiquifyPreview {
+            images: 0,
+            faces: 0,
+            level: 0,
+        };
+    };
+    let mut seen = HashSet::new();
+    let count = target_ids
+        .iter()
+        .filter(|id| {
+            seen.insert(id.as_str())
+                && analysis
+                    .get(id)
+                    .is_some_and(|entry| eligible_liquify_face(&entry.faces).is_ok())
+        })
+        .count();
+    let images = u32::try_from(count).unwrap_or(u32::MAX);
+    LiquifyPreview {
+        images,
+        faces: images,
+        level: liquify_max_level(&params),
+    }
+}
+
+/// Applies a copied single-face `liquify_face` template onto a target image that has exactly one
+/// eligible face, clamping sliders through R05/R06 `limit(LimitSource::Sync)` and preserving any
+/// target `liquify_manual` layer after `liquify_face` (DEC-074/117, REQ-U08-08).
+pub(super) fn apply_liquify_layers(
+    target_layers: &[Value],
+    source_templates: &[Value],
+    target: RetouchTarget<'_>,
+) -> Result<RetouchOutcome, PlanError> {
+    let skip = |reason| RetouchOutcome {
+        layers: target_layers.to_vec(),
+        limited: false,
+        skipped: vec![reason],
+    };
+    let source_params = match source_liquify_params(source_templates) {
+        Ok(params) => params,
+        Err(reason) => return Ok(skip(reason)),
+    };
+    let Some(face_set) = target.face_set else {
+        return Ok(skip(SkipReason::FaceAnalysisUnavailable));
+    };
+    let TargetLiquifyFace {
+        face,
+        px,
+        frame,
+        derived,
+    } = match eligible_liquify_face(face_set) {
+        Ok(face) => face,
+        Err(reason) => return Ok(skip(reason)),
+    };
+    let face_id = format_face_id(face.face_id);
+    let bbox_norm = bbox_norm_of(face);
+
+    let mut out: Vec<Value> = target_layers
+        .iter()
+        .filter(|layer| {
+            !(layer.get("type").and_then(Value::as_str) == Some("liquify_face")
+                && face_id_of(layer) == Some(face_id.as_str())
+                && layer.get("mask").is_none_or(Value::is_null))
+        })
+        .cloned()
+        .collect();
+    let mut used_ids: HashSet<String> = out
+        .iter()
+        .filter_map(|l| l.get("id").and_then(Value::as_str).map(str::to_owned))
+        .collect();
+    let insert_at = first_layer_of_kind(&out, &["liquify_manual"]);
+
+    let proposed = vec![ProposedLayer {
+        index: insert_at,
+        face_id: Some(face_id.clone()),
+        params: LimitParams::LiquifyFace(source_params),
+    }];
+    let measure = |fid: &str, cand: &LiquifyFaceParams| {
+        solve_and_measure_face(
+            fid.to_owned(),
+            &frame,
+            &px,
+            &derived,
+            cand,
+            None,
+            None,
+            EmbedConfig::default(),
+        )
+        .metrics
+    };
+    let (clamped, limit_report) =
+        limit(LimitSource::Sync, proposed, target.context, Some(&measure))
+            .map_err(|_| PlanError::InvalidGroups)?;
+    let limited = !limit_report.items.is_empty();
+    let params_val = params_to_value(&clamped[0].params)?;
+    let layer = json!({
+        "id": deterministic_layer_id("liquify_face", &face_id, &mut used_ids),
+        "type": "liquify_face",
+        "enabled": true,
+        "auto": false,
+        "face_ref": { "faceId": face_id, "bboxNorm": bbox_norm },
+        "params": params_val,
+    });
+    out.insert(insert_at, layer);
+
+    Ok(RetouchOutcome {
+        layers: out,
+        limited,
+        skipped: Vec::new(),
     })
 }

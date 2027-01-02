@@ -409,6 +409,7 @@ fn job_kinds_match_req_f04_21() {
         "cache.scan",
         "cache.clear",
         "paths.move",
+        "preset.import_xmp",
     ]
     .into_iter()
     .map(str::to_owned)

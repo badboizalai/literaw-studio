@@ -54,7 +54,7 @@
         tabindex={i === selected ? 0 : -1}
         data-help-key={toolKey}
         onclick={() => choose(i)}
-        onkeydown={(e) => onkeydown(e, i)}>{t(`${toolKey}.option.${option}`)}</button
+        onkeydown={(e) => onkeydown(e, i)}>{t(`${toolKey}.option.${option}` as string)}</button
       >
     {/each}
   </div>

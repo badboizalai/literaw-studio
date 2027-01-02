@@ -77,7 +77,7 @@ status: Active
 - **Routing:** model=sonnet · effort=high · agent=implementer-rust (Opus review hook vì đụng registry)
 - **Test trước:** TC-E2E-PKG-003, TC-E2E-PKG-004, TC-E2E-PKG-005 (registry), TC-E2E-PKG-006, TC-E2E-PKG-007 (fixture tệp ngoài payload, junction và gỡ im lặng)
 - **DoD:** DoD chung + các test ở mục "Test trước" xanh trên VM Win11.
-- **Trạng thái:** Todo
+- **Trạng thái:** In Progress (PR #783) — chờ ma trận kiểm thử trên VM Windows.
 
 ## T-D01-08 — Kiểm mở RAW từ Explorer qua shell hiện có
 - **Refs:** REQ-D01-11, AC-D01-07
@@ -97,7 +97,7 @@ status: Active
 - **Routing:** model=sonnet · effort=medium · agent=implementer-rust
 - **Test trước:** TC-INT-PKG-003
 - **DoD:** DoD chung + các test ở mục "Test trước" xanh trên `windows-latest`.
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #802) — chưa chạy `install-smoke.ps1` với bộ cài thật trên Windows.
 
 ## T-D01-10 — Job `build` trong `release.yml` (chưa ký) + `SHA256SUMS.txt`
 - **Refs:** REQ-D01-01, REQ-D01-05, REQ-D01-06, REQ-D01-19, `contracts/ci/release-build.yml`

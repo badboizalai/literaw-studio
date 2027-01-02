@@ -2013,6 +2013,356 @@ fn saved_skin_retouch_preview_matches_production_export() {
     assert_ne!(export90_closed, export40);
 }
 
+// TC-GOLD-BLM-002, TC-GOLD-SKIN-041, TC-INT-PIPE-010 (T-R02-15):
+// Real DNG with blemish spot + dark circle + skin_smooth on Face 1 and missing-cheek Face 2:
+// preview L2 settled matches production export, live param update updates preview & export,
+// and closed-sidecar export matches open-session export.
+#[test]
+#[allow(clippy::too_many_lines)]
+fn saved_r02_blemish_and_dark_circle_preview_matches_production_export() {
+    use std::collections::BTreeMap;
+
+    use literaw_ai::{
+        face::{
+            Affine2, AnalysisSpace, Face, FaceId, FaceQuality, FaceSet, FaceTimings, Keypoints6,
+            LANDMARK_COUNT, Point3N, PointN, Pose, RectN,
+            regions::{SKIN_PATCH_LEFT, SKIN_PATCH_RIGHT},
+        },
+        parsing::{Capability, FaceMasks, MaskClass, MaskPlane, MaskSet, MaskSource},
+        runtime::{Precision, ProviderClass},
+    };
+    use literaw_app::ipc::retouch_faces::RetouchAnalysisStore;
+    use literaw_core::{
+        compare::SourceFrame,
+        geom::GeomMap,
+        graph::develop::FeatureAnalysis,
+        mask::{coord::RenderRegion, stroke::GuideSource},
+        params::{Geometry, mask::MaskError},
+    };
+
+    const W: u32 = 256;
+    const H: u32 = 192;
+    const WF: f32 = 256.0;
+    const HF: f32 = 192.0;
+
+    struct NoGuide;
+    impl GuideSource for NoGuide {
+        fn oklab(&self, _: RenderRegion) -> Result<Vec<[f32; 3]>, MaskError> {
+            Ok(Vec::new())
+        }
+    }
+    let mut dng = fixture::dng_tagged(
+        1,
+        &[],
+        vec![(
+            50721,
+            10,
+            9,
+            REC2020
+                .xyz_to_rgb()
+                .unwrap()
+                .as_flattened()
+                .iter()
+                .flat_map(|v| {
+                    #[allow(clippy::cast_possible_truncation)]
+                    let n = (v * 10_000.0).round() as i32;
+                    [n.to_le_bytes(), 10_000i32.to_le_bytes()].concat()
+                })
+                .collect(),
+        )],
+    );
+    dng = resized(dng, W, H);
+    let count = usize::from(u16::from_le_bytes([dng[8], dng[9]]));
+    let strip = (dng[10..].chunks_exact(12).take(count))
+        .find(|field| field[..2] == 273u16.to_le_bytes())
+        .map(|field| u32::from_le_bytes(field[8..12].try_into().unwrap()) as usize)
+        .unwrap();
+    for y in 0..H {
+        for x in 0..W {
+            let fx = f64::from(x);
+            let fy = f64::from(y);
+            let mut v = 18_000.0 + 1200.0 * (fx * 0.06).sin() * (fy * 0.05).cos();
+            // Dark spot on Face 1 at (64, 132).
+            let ds = (fx - 64.0).hypot(fy - 132.0);
+            v -= 6500.0 * (-0.5 * (ds / 3.0).powi(2)).exp();
+            // Dark under-eye circles on Face 1 at (48, 72) and (84, 72).
+            let ue_l = ((fx - 48.0) / 14.0).hypot((fy - 72.0) / 8.0);
+            let ue_r = ((fx - 84.0) / 14.0).hypot((fy - 72.0) / 8.0);
+            let ue = (-0.5 * ue_l.powi(2)).exp().max((-0.5 * ue_r.powi(2)).exp());
+            v -= 6000.0 * ue;
+            #[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)]
+            let code = v.round().clamp(1000.0, 60_000.0) as u16;
+            let i = strip + ((y * W + x) as usize) * 2;
+            dng[i..i + 2].copy_from_slice(&code.to_le_bytes());
+        }
+    }
+
+    let fx = Fixture::with_image(DevelopHost::default(), false, &dng);
+
+    let mut lm1 = Box::new(
+        [Point3N {
+            x: 0.0,
+            y: 0.0,
+            z: 0.0,
+        }; LANDMARK_COUNT],
+    );
+    let set_patch = |lm: &mut [Point3N; LANDMARK_COUNT], ids: &[u16], x0: f32, x1: f32| {
+        let corners = [
+            (x0 / WF, 96.0 / HF),
+            (x1 / WF, 96.0 / HF),
+            (x1 / WF, 124.0 / HF),
+            (x0 / WF, 124.0 / HF),
+        ];
+        for (idx, &id) in ids.iter().enumerate() {
+            let (x, y) = corners[idx.min(corners.len() - 1)];
+            lm[usize::from(id)] = Point3N { x, y, z: 0.0 };
+        }
+    };
+    set_patch(&mut lm1, SKIN_PATCH_LEFT, 36.0, 60.0);
+    set_patch(&mut lm1, SKIN_PATCH_RIGHT, 72.0, 96.0);
+
+    let make_face =
+        |id: u64, x0: f32, fw: f32, landmarks: Option<Box<[Point3N; LANDMARK_COUNT]>>| Face {
+            face_id: FaceId(id),
+            bbox: RectN {
+                x: x0 / WF,
+                y: 24.0 / HF,
+                w: fw / WF,
+                h: 144.0 / HF,
+            },
+            score: 1.0,
+            presence: Some(1.0),
+            keypoints: Keypoints6([PointN { x: 0.0, y: 0.0 }; 6]),
+            landmarks,
+            iod_px: fw / 2.0,
+            face_w_px: fw,
+            face_h_px: 144.0,
+            pose: Pose {
+                yaw_deg: 0.0,
+                pitch_deg: 0.0,
+                roll_deg: 0.0,
+            },
+            quality: FaceQuality::default(),
+            roi_passes: 1,
+        };
+    let faces = Arc::new(FaceSet {
+        faces: vec![
+            make_face(1, 16.0, 100.0, Some(lm1)),
+            make_face(2, 144.0, 100.0, None),
+        ],
+        space: AnalysisSpace {
+            width_px_full: W,
+            height_px_full: H,
+            orientation: 1,
+            lens_profile_hash: [0; 32],
+        },
+        rejected_count: 0,
+        models: vec!["fixture@1".into()],
+        precision: Precision::Fp32,
+        provider_class: ProviderClass::Cpu,
+        impl_version: 1,
+        timings_ms: FaceTimings::default(),
+    });
+    let make_plane = |data: Vec<u8>| {
+        MaskPlane::new(
+            W,
+            H,
+            Affine2 {
+                m: [[1.0 / WF, 0.0, 0.0], [0.0, 1.0 / HF, 0.0]],
+            },
+            data.into(),
+            1.0,
+            MaskSource::Polygon,
+        )
+    };
+    let mut f1 = vec![0u8; (W * H) as usize];
+    let mut f1_ue_l = vec![0u8; (W * H) as usize];
+    let mut f1_ue_r = vec![0u8; (W * H) as usize];
+    let mut f2 = vec![0u8; (W * H) as usize];
+    let mut owner = vec![255u8; (W * H) as usize];
+    for y in 28..164 {
+        for x in 20..112 {
+            let i = (y * W + x) as usize;
+            f1[i] = 255;
+            owner[i] = 0;
+        }
+        for x in 148..240 {
+            let i = (y * W + x) as usize;
+            f2[i] = 255;
+            owner[i] = 1;
+        }
+    }
+    for y in 62..84 {
+        for x in 36..62 {
+            f1_ue_l[(y * W + x) as usize] = 255;
+        }
+        for x in 70..96 {
+            f1_ue_r[(y * W + x) as usize] = 255;
+        }
+    }
+    let coords = Arc::new(GeomMap::of_image(
+        &Geometry::default(),
+        &SourceFrame {
+            size: (W, H),
+            exif: 1,
+            focal_35mm: None,
+        },
+        None,
+    ));
+    let analysis = Arc::new(FeatureAnalysis {
+        key: *blake3::hash(b"open-image-r02-15").as_bytes(),
+        source_size_l0: [W, H],
+        coords,
+        guide: Arc::new(NoGuide),
+        masks: Arc::new(MaskSet {
+            capability: Capability::Reduced,
+            faceset_hash: [13; 32],
+            mask_w: W,
+            mask_h: H,
+            global: BTreeMap::default(),
+            faces: vec![
+                FaceMasks {
+                    face_id: FaceId(1),
+                    planes: [
+                        (MaskClass::FaceSkin, make_plane(f1)),
+                        (MaskClass::UnderEyeL, make_plane(f1_ue_l)),
+                        (MaskClass::UnderEyeR, make_plane(f1_ue_r)),
+                    ]
+                    .into(),
+                },
+                FaceMasks {
+                    face_id: FaceId(2),
+                    planes: [(MaskClass::FaceSkin, make_plane(f2))].into(),
+                },
+            ],
+            face_owner: Some(make_plane(owner)),
+            models: Vec::new(),
+            impl_version: 1,
+        }),
+        faces: Vec::new(),
+    });
+    fx.app
+        .state::<RetouchAnalysisStore>()
+        .set(&fx.raw_id, faces, analysis);
+
+    let params = json!({"denoise": {"chroma": 0}, "sharpen": {"amount": 0}});
+    fx.write_sidecar(&json!({"params": params}));
+    let neutral = fx.open(&fx.raw_id);
+    let (_, neutral_px) = fx.first_final(&neutral["sessionId"]);
+    fx.close(&neutral["sessionId"]);
+
+    let make_layers = |blem_amount: u8, dc_amount: u8| {
+        json!([
+            {
+                "id": "r_blem",
+                "type": "blemish",
+                "enabled": true,
+                "opacity": 100,
+                "face_ref": {"faceId": "0000000000000001", "bboxNorm": [0.0625, 0.125, 0.39, 0.75]},
+                "ai": {
+                    "task": "face_parts",
+                    "classes": ["face_skin", "protect"],
+                    "model": "fixture@1",
+                    "capability": "lite"
+                },
+                "params": {
+                    "amount": blem_amount,
+                    "sensitivity": 50,
+                    "keep_moles": true,
+                    "keep_freckles": true,
+                    "spots": [{
+                        "id": "000000000001",
+                        "x": (64.5 / WF), "y": (132.5 / HF), "r": 0.03,
+                        "kind": "acne", "selected": true,
+                        "src": {"x": (84.5 / WF), "y": (132.5 / HF)}
+                    }]
+                }
+            },
+            {
+                "id": "r_dc",
+                "type": "dark_circle",
+                "enabled": true,
+                "opacity": 100,
+                "face_ref": {"faceId": "0000000000000001", "bboxNorm": [0.0625, 0.125, 0.39, 0.75]},
+                "ai": {
+                    "task": "face_parts",
+                    "classes": ["under_eye_l", "under_eye_r"],
+                    "model": "fixture@1",
+                    "capability": "lite"
+                },
+                "params": {"amount": dc_amount}
+            },
+            {
+                "id": "r_dc_f2",
+                "type": "dark_circle",
+                "enabled": true,
+                "opacity": 100,
+                "face_ref": {"faceId": "0000000000000002", "bboxNorm": [0.5625, 0.125, 0.39, 0.75]},
+                "ai": {
+                    "task": "face_parts",
+                    "classes": ["under_eye_l", "under_eye_r"],
+                    "model": "fixture@1",
+                    "capability": "lite"
+                },
+                "params": {"amount": 100}
+            },
+            {
+                "id": "r_smooth",
+                "type": "skin_smooth",
+                "enabled": true,
+                "opacity": 100,
+                "face_ref": {"faceId": "0000000000000001", "bboxNorm": [0.0625, 0.125, 0.39, 0.75]},
+                "ai": {
+                    "task": "face_parts",
+                    "classes": ["face_skin"],
+                    "model": "fixture@1",
+                    "capability": "lite"
+                },
+                "params": {"mode": "highpass", "amount": 40, "texture": 60, "dnb": 20}
+            }
+        ])
+    };
+    fx.write_sidecar(&json!({"params": params, "retouch": {"layers": make_layers(100, 50)}}));
+    let opened = fx.open(&fx.raw_id);
+    let session = &opened["sessionId"];
+    let (_, r02_px) = fx.first_final(session);
+    assert_ne!(
+        r02_px, neutral_px,
+        "R02 blemish + dark_circle must affect preview"
+    );
+    let (size, export_v1) = fx.export_sized("r02-v1", Some(session));
+    assert_eq!(size, (W, H));
+    assert_l2_parity_of("N15 R02", (W / 4) as usize, &r02_px, &export_v1);
+
+    // Face 2 (no landmarks -> no cheek reference) stays untouched in preview.
+    for y in 10..38usize {
+        for x in 40..58usize {
+            let i = (y * 64 + x) * 4;
+            assert_eq!(r02_px[i..i + 4], neutral_px[i..i + 4]);
+        }
+    }
+
+    // Live update of R02 amounts -> settled preview updates -> closed-sidecar export matches open.
+    let update = fx
+        .invoke(
+            "dev_set_params",
+            json!({"sessionId": session, "patch": {"retouch": {"layers": make_layers(40, 95)}}}),
+        )
+        .unwrap();
+    let r02_v2_px = fx.settled_version(session, &update);
+    assert_ne!(r02_v2_px, r02_px, "R02 strength change must update preview");
+    let (size, export_v2_open) = fx.export_sized("r02-v2-open", Some(session));
+    assert_eq!(size, (W, H));
+    fx.close(session);
+    let (size, export_v2_closed) = fx.export_sized("r02-v2-closed", None);
+    assert_eq!(size, (W, H));
+    assert_eq!(
+        export_v2_open, export_v2_closed,
+        "closed-sidecar R02 export must match open-session export"
+    );
+    assert_ne!(export_v2_closed, export_v1);
+}
+
 /// A smooth chromatic ramp with a region where the red photosites clip. A small amount of
 /// fine chromatic detail makes the interpolation methods observable at fit-screen.
 fn clipped_raw(xtrans: bool) -> Vec<u8> {

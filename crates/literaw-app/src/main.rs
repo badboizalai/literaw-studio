@@ -24,6 +24,7 @@ use literaw_app::library::thumbs::{ThumbServiceConfig, ThumbnailService};
 use literaw_app::net::models::MODELS_HOST;
 use literaw_app::paths::AppPaths;
 use literaw_app::preset::thumb::PresetThumbs;
+use literaw_app::preset::xmp_commands::XmpBatchResults;
 use literaw_app::profiles::commands::ProfilesDir;
 use literaw_app::session::frames::mount_preview;
 use literaw_app::session::lens_db::LensDbHandle;
@@ -80,6 +81,7 @@ fn mount_library(
     app.manage(BatchState::with_retouch_analysis(retouch_analysis_store(
         app.handle(),
     )));
+    app.manage(XmpBatchResults::default());
     Ok(())
 }
 
@@ -107,6 +109,10 @@ fn mount_thumbnails(app: &tauri::App, library: &Library) {
 }
 
 fn maybe_run_child_mode() {
+    let mut args = std::env::args_os().skip(1);
+    if args.next().is_some_and(|arg| arg == "--smoke-test") {
+        std::process::exit(literaw_app::smoke::run(args.next().as_deref()));
+    }
     // Run the isolated thumbnail decoder child before logging or Tauri start (ADR-014, DEC-018).
     if std::env::args_os()
         .nth(1)
