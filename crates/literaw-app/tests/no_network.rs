@@ -13,7 +13,8 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 use std::time::{Instant, SystemTime};
 
 use literaw_app::commands::diagnostics::{FrontendLevel, FrontendLog, create_bundle};
-use literaw_core::settings::Settings;
+use literaw_app::privacy::PrivacyState;
+use literaw_core::settings::{Settings, SettingsStore};
 use literaw_telemetry::bundle::BundleInput;
 use literaw_telemetry::crash::CrashLedger;
 use literaw_telemetry::init::{LogOptions, build_subscriber};
@@ -118,7 +119,15 @@ fn flow_child() {
         // Proves the proxy canary sees a real client. The request itself must fail.
         let _ = reqwest::blocking::get("http://literaw.invalid/");
     } else if let Some(dir) = std::env::var_os(FLOW_DIR) {
-        run_flow(Path::new(&dir));
+        let root = Path::new(&dir);
+        // TC-INT-TEL-001: even a build with a destination starts with both purposes off.
+        let settings = Arc::new(SettingsStore::load(root.join("settings.json")));
+        let privacy = PrivacyState::open(settings, Some("https://test-key@literaw.invalid/1"));
+        let status = privacy.status();
+        assert!(status.crash_available);
+        assert!(!status.crash && !status.telemetry);
+        run_flow(root);
+        assert!(!privacy.status().crash);
     }
 }
 
@@ -230,6 +239,8 @@ fn tc_int_log_006_no_network_and_no_pii_with_consent_off() {
 
     let mut found = Vec::new();
     artefacts(dir.path(), &mut found);
+    assert!(!dir.path().join("outbox").exists());
+    assert!(!found.iter().any(|(name, _)| name.contains("outbox")));
     for part in [
         "logs",
         "ledger.json",

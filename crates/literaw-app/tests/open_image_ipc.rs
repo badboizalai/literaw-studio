@@ -65,6 +65,7 @@ async fn ret_apply_auto(
         level,
         face_ids.as_deref(),
         context_id.as_deref(),
+        None,
     )
     .await
 }

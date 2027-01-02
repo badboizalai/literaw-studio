@@ -1,5 +1,6 @@
-//! SPEC-L04 metadata-only selection and local preset recommendations.
+//! SPEC-L04 context selection, application and local preset recommendations.
 
+pub mod apply;
 pub mod commands;
 pub mod order;
 

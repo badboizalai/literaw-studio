@@ -1,7 +1,7 @@
 [
-  { "query": "màu da", "expected": ["04-mau-sac-hsl-color-grading#hsl", "06-retouch-da#da-nang-cao", "06-retouch-da#lam-min-da"], "kind": "accented" },
-  { "query": "mau da", "expected": ["04-mau-sac-hsl-color-grading#hsl", "06-retouch-da#da-nang-cao", "06-retouch-da#lam-min-da"], "kind": "unaccented" },
-  { "query": "MÀU DA", "expected": ["04-mau-sac-hsl-color-grading#hsl", "06-retouch-da#da-nang-cao", "06-retouch-da#lam-min-da"], "kind": "uppercase" },
+  { "query": "màu da", "expected": ["06-retouch-da#deu-mau-da", "04-mau-sac-hsl-color-grading#hsl", "06-retouch-da#da-nang-cao", "06-retouch-da#lam-min-da"], "kind": "accented" },
+  { "query": "mau da", "expected": ["06-retouch-da#deu-mau-da", "04-mau-sac-hsl-color-grading#hsl", "06-retouch-da#da-nang-cao", "06-retouch-da#lam-min-da"], "kind": "unaccented" },
+  { "query": "MÀU DA", "expected": ["06-retouch-da#deu-mau-da", "04-mau-sac-hsl-color-grading#hsl", "06-retouch-da#da-nang-cao", "06-retouch-da#lam-min-da"], "kind": "uppercase" },
   { "query": "đường cong", "expected": ["04-mau-sac-hsl-color-grading#duong-cong"], "kind": "accented" },
   { "query": "duong cong", "expected": ["04-mau-sac-hsl-color-grading#duong-cong"], "kind": "unaccented" },
   { "query": "phơi sáng", "expected": ["03-chinh-sua-co-ban#phoi-sang-va-tone"], "kind": "accented" },

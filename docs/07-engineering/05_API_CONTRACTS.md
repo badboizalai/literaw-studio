@@ -134,15 +134,15 @@ Events: `dev://preview-frame {sessionId, gen, slot, w, h, version, level, final:
 | Command | Params | Return | Lỗi |
 |---|---|---|---|
 | `ret_analyze_faces` | `{sessionId}` | `{faces:[{faceId, bbox, landmarksCount, confidence, parts:{skin,eyes,lips,hair,teeth}}]}` (cache) | `E_MODEL_REQUIRED`, `E_NO_FACE` |
-| `ret_apply_auto` | `{sessionId, level:'light'\|'natural'\|'studio', skinTone?:'cool'\|'warm'\|'keep', faceIds?}` | `{layerIds[], paramsVersion, metrics}` | |
-| `ret_layer_upsert` | `{sessionId, layer:{id?,type,params,maskRef?,opacity,enabled}}` | `{layerId, paramsVersion, metrics}` | |
+| `ret_apply_auto` | `{sessionId, level:'light'\|'natural'\|'studio', faceIds?, contextId?, skinTone?:'keep'\|'cool'\|'warm'\|'cream'\|'honey'}` | `{layerIds[], paramsVersion, metrics, skipped, featureNotices, toneNotices?}` | `E_NOT_FOUND`, `E_INVALID_STATE`, `E_NO_FACE`, `E_MODEL_REQUIRED`, `E_INVALID_ARG` |
+| `ret_layer_upsert` | `{sessionId, layer:{id?,type,params,faceRef?,ai?,maskRef?,opacity?,enabled?}}` | `{layerId, paramsVersion, metrics, scaleFallback, featureNotices, liquifyNotices, toneNotices?}` | `E_INVALID_ARG`, `E_NOT_FOUND`, `E_INVALID_STATE`, `E_NO_FACE`, `E_MODEL_REQUIRED` |
 | `ret_layer_delete` / `ret_layer_reorder` | | | |
 | `ret_blemish_detect` | `{sessionId, sensitivity:0..100, keepMoles:boolean}` | `{proposals:[{id,x,y,r,kind,score}]}` | `E_MODEL_REQUIRED` |
 | `ret_blemish_apply` | `{sessionId, proposalIds[]\|'all', engine:'patch'\|'lama'}` | `{paramsVersion}` | |
 | `ret_heal_spot` | `{sessionId, spot:{x,y,r,src?:{x,y}, mode:'heal'\|'clone'}}` | `{layerId, paramsVersion}` | |
 | `ret_liquify_set` | `{sessionId, faceId, sliders:{faceSlim?,chin?,eyeEnlarge?,noseWing?,…}}` | `{paramsVersion, displacementPct:{jaw,eye,nose,chin}, limited:boolean}` | |
 | `ret_liquify_brush` | `{sessionId, op:'push'\|'pinch'\|'bloat'\|'twirl'\|'reconstruct', stroke}` | `{paramsVersion}` | |
-| `ret_get_metrics` | `{sessionId}` | `{trs, plastic, liquifyPct:{…}, skinDeltaE, level:'ok'\|'warn'\|'danger'}` | |
+| `ret_get_metrics` | `{sessionId}` | `{trs, faces, features, liquify, imageLineBendMaxPx, imageLineBendCount, liquifyNotices}` (`SkinMetrics`: `meanDlab`, `faceNeckDe`, `tonePreset`, `toneAmount`…) | `E_NOT_FOUND` |
 | `ret_body_set` | `{sessionId, sliders:{waist?,legsLong?,…}}` (v1.1) | `{paramsVersion}` | |
 Events: `ret://metrics {sessionId, …}`, `ai://progress {jobId, phase, pct}`.
 
@@ -213,9 +213,10 @@ Events: `job://progress {jobId, kind:'export.single'\|'export.batch'\|'batch.syn
 ## 12. License, Update, Privacy
 | Command | Params | Return | Lỗi |
 |---|---|---|---|
-| `lic_get_status` | – | `{state:'trial'\|'licensed'\|'expired'\|'invalid', edition, features[], maxMajor, trialDaysLeft?, licensee?}` | |
+| `lic_get_status` | – | `{state:'trial'\|'licensed'\|'trial_expired'\|'revoked', edition?, features[], maxMajor?, trialDaysLeft?, activated:boolean, exportPolicy}` (SPEC-D04 §7) | |
 | `lic_activate_file` | `{path}` / `lic_activate_text {text}` | `{status}` | `E_LICENSE_INVALID` |
-| `lic_activate_online` | – (không nhận tham số; DEC-139) | `{status}` | `E_NETWORK_OFF` |
+| `lic_activate_online` | – (dùng license đã lưu; DEC-139) | `{status}` | `E_NETWORK_OFF`, `E_LICENSE_INVALID` |
+| `lic_offline_request` / `lic_offline_complete` | – / `{code}` | Xem SPEC-D04 §7 (LRQ1 dài đúng 88 ký tự, trần 96 theo CHG-0114) | `E_LICENSE_INVALID` |
 | `lic_deactivate` | | `{ok}` | |
 | `upd_check` | `{channel?}` | `{available, version?, notes?}` | `E_NETWORK_OFF` |
 | `upd_install` | | `{jobId}` (tải + xác minh + khởi động installer) | `E_UPDATE_SIGNATURE` |

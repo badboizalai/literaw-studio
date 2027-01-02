@@ -7,7 +7,8 @@
 | Môi trường | Mục đích | Build | Hạ tầng | Updater | Sentry | Ký code |
 |---|---|---|---|---|---|---|
 | dev | Lập trình cục bộ/WSL | `tauri dev`, cross-compile | `envs/dev` hoặc mock cục bộ | tắt | project `-dev`/tắt | không |
-| beta | Closed beta, nightly | tag `v*-beta.N` | `prod` stack, kênh `beta` | kênh beta | `literaw-desktop-beta` | có (cùng cert) |
+| beta | Beta, kể cả beta kín | tag `v*-beta.N` | `prod` stack, kênh `beta` | kênh beta | `literaw-desktop-prod` | có (cùng cert) |
+| staging | Kiểm vận hành | artefact thử nghiệm | `envs/staging` | endpoint staging | `literaw-desktop-staging` | cert thử |
 | prod | Phát hành | tag `v*.*.*` | `prod` | kênh stable | `literaw-desktop-prod` | có |
 Cấu hình chọn bằng biến build `LITERAW_ENV` (dev|beta|prod) + file `config/<env>.toml` nhúng lúc compile; endpoint updater/Sentry/API không cho người dùng sửa trong bản prod.
 
@@ -16,20 +17,20 @@ Cấu hình chọn bằng biến build `LITERAW_ENV` (dev|beta|prod) + file `con
 |---|---|---|---|---|
 | Minisign private key (updater) | GH Env `production` + backup offline | Release Eng, Tech Lead | 12 tháng | Rất cao: phát tán update giả |
 | Minisign passphrase | Trình quản lý mật khẩu (tách người) | 2 người | cùng key | như trên |
-| Azure signing client secret | GH Env `production` (ưu tiên OIDC) | CI | 6 tháng | Cao: ký mã độc |
-| Cert EV/OV (nếu dùng) | HSM/USB token/Key Vault | Release Eng | theo hạn cert | Rất cao |
+| Azure signing OIDC | Federated credential cho tag bảo vệ và GH Env `production` | CI ký | token ngắn hạn | Cao: ký mã độc |
+| Cert EV/OV (nếu dùng) | Azure Key Vault HSM | Release Eng | theo hạn cert | Rất cao |
 | Cloudflare API token (scoped) | GH Env | CI | 6 tháng | Cao |
 | R2 access key (releases) | GH Env | CI publish | 6 tháng | Cao |
-| R2 key (tfstate) | GH Env `infra` | CI infra | 6 tháng | Trung bình |
+| R2 key (tfstate) | GH Env `infra-plan` (đọc); kho secret vận hành (ghi) | CI plan và người apply thủ công | 6 tháng | Trung bình |
 | Sentry auth token | GH Env | CI | 6 tháng | Thấp–TB |
 | Sentry DSN | Build-time env | CI | khi nghi lộ | Thấp (spam) |
 | License ed25519 **private** | Máy offline/HSM; KHÔNG ở CI/Worker | 2 người | 24 tháng hoặc khi lộ | Rất cao: sinh key giả |
 | License ed25519 public | Nhúng trong app | công khai | cùng cặp | — |
-| Payment webhook secret (Paddle/Lemon/VNPay) | Worker secret | Worker | 12 tháng | Cao |
+
 
 ## 3. Quy tắc
 1. Không commit secret; bật GitHub secret scanning + push protection; `gitleaks` trong PR.
-2. Dùng OIDC federated credentials (Azure, nếu có) thay secret dài hạn.
+2. Ký Azure qua OIDC federated credentials. Terraform apply và cấp secret Worker do người vận hành thực hiện ngoài CI.
 3. Environment `production` bắt buộc reviewer; secret chỉ khả dụng trên tag.
 4. PR từ fork không có secret.
 5. Quyền tối thiểu: token Cloudflare chỉ trên account/bucket cần thiết.

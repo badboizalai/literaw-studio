@@ -13,7 +13,7 @@ pwsh -NoProfile -File tools/sign/sign.ps1 -File <path> [-Provider <name>] [-Poli
 
 | Mã thoát | Ý nghĩa |
 |---|---|
-| 0 | Đã ký + timestamp, hoặc tệp đã có chữ ký hợp lệ của ta (idempotent), hoặc provider `none` |
+| 0 | Đã ký + timestamp, hoặc tệp đã có chữ ký hợp lệ của ta (idempotent), hoặc provider `none` cho build nội bộ ngoài luồng phát hành |
 | 1 | Lỗi chung / công cụ ký lỗi |
 | 2 | Mọi TSA thất bại sau retry |
 | 3 | Provider không được phép cho ref hiện tại |

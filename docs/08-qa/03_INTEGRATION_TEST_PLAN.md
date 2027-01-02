@@ -208,7 +208,7 @@ Mock bằng `wiremock`/`axum`, chạy trong test; chữ ký Ed25519 bằng khóa
 | TC-INT-UPD-006 | Kênh stable/beta; rollout % (staged) theo hash máy | Đúng | M |
 | TC-INT-UPD-007 | Người dùng tắt auto-update → không có request nào ra ngoài (kiểm bằng proxy ghi) | 0 request | H |
 | TC-INT-UPD-008 | Tải model AI mới (delta) — verify checksum; hỏng → xóa & thử lại | Pass | M |
-| TC-INT-UPD-009 | License activation online: thành công, hết hạn, thiết bị vượt giới hạn, server lỗi → kiểm tra offline (DEC-140) | State machine đúng; không yêu cầu kiểm tra lại bắt buộc, không có grace; license + token hợp lệ offline vô hạn; CRL ký tùy chọn ≤ 1 lần/30 ngày theo lịch kiểm tra cập nhật (DEC-140) | H |
+| TC-INT-UPD-009 | Kích hoạt online thành công, thiết bị vượt giới hạn hoặc server lỗi; chặn mạng và tiến đồng hồ, kiểm license offline hợp lệ (DEC-140) | State machine đúng; không yêu cầu kiểm tra lại bắt buộc, không có grace; license hợp lệ (kèm token hợp lệ nếu có) dùng offline vô thời hạn; CRL ký tùy chọn ≤ 1 lần/30 ngày theo lịch kiểm tra cập nhật (DEC-140) | H |
 | TC-INT-UPD-010 | Telemetry/crash report opt-in: mặc định tắt; tắt → không gửi; bật → payload không chứa đường dẫn ảnh/PII (kiểm tra scrub) | Pass | H |
 | TC-INT-UPD-011 | Nâng cấp đang chạy ảnh (đang export) → hoãn cài tới khi xong | Pass | M |
 

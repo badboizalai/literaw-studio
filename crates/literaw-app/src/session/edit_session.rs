@@ -4,10 +4,11 @@
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
-use std::sync::mpsc::Sender;
+use std::sync::mpsc::{Sender, channel};
 use std::sync::{Arc, Mutex, MutexGuard, OnceLock, PoisonError, Weak};
 use std::time::{Duration, Instant};
 
+use literaw_ai::face::Face;
 use literaw_core::compare::{
     CompareBase, CompareInput, CompareMode, CompareState, SourceFrame, ViewCrop, geom_view_map,
 };
@@ -20,6 +21,7 @@ use literaw_core::guard::{
     GuardInputs, GuardState, GuardrailEngine, ResolvedContext, Rule, Warning, dismiss_active,
     plan_action,
 };
+use literaw_core::nodes::wb::WbResolved;
 use literaw_core::optics::{ExifLensQuery, resolve::ImageLens};
 use literaw_core::params::{
     ChangeSource, DevelopParams, ParamChange, ParamStore, ResetScope, SourceKind,
@@ -46,6 +48,7 @@ use crate::ipc::events::{
     DevParamsChanged, DevRenderState, ParamsVersion, RenderPhase, RenderQuality,
 };
 use crate::ipc::mask::{ActiveStroke, MaskWatch};
+use crate::ipc::retouch_skin::SkinLevel;
 use crate::preset::plan::Active;
 
 /// Finest level of a preset preview (REQ-L01-18).
@@ -120,6 +123,14 @@ pub struct GuardActionPreview {
     pub params_version: u32,
 }
 
+/// Outcome of [`EditSession::commit_context`].
+pub(crate) enum ContextCommit {
+    /// Id of the History entry, `None` if no param changed.
+    Done(Option<u32>),
+    /// The params or the context changed since the candidate was built.
+    Stale,
+}
+
 /// Owner of the params of an open image. Changes run one at a time under the store lock (about
 /// 0.1 ms per patch, 1 ms with 1000 heal ops), so History, events and renders all see them in
 /// `paramsVersion` order.
@@ -137,6 +148,8 @@ pub struct EditSession {
     /// Known once the image is decoded.
     source: OnceLock<SourceFrame>,
     pub(super) lens: OnceLock<(LensDbHandle, ExifLensQuery)>,
+    /// As-shot WB of the image, known from its first settled frame.
+    as_shot_wb: Mutex<Option<WbResolved>>,
     pub(super) scene_image: super::scene_masks::SceneImageSlot,
     pub(crate) scene_revision: AtomicU32,
     pub(super) pixels: OnceLock<Pixels>,
@@ -199,6 +212,7 @@ impl EditSession {
             compare: Mutex::default(),
             source: OnceLock::new(),
             lens: OnceLock::new(),
+            as_shot_wb: Mutex::default(),
             scene_image: super::scene_masks::SceneImageSlot::default(),
             scene_revision: AtomicU32::new(0),
             pixels: OnceLock::new(),
@@ -332,6 +346,21 @@ impl EditSession {
 
     pub(super) fn source_frame(&self) -> Option<&SourceFrame> {
         self.source.get()
+    }
+
+    /// `wb` is `nodes::wb::resolve` in mode `as_shot`, for the camera profile in use.
+    pub fn set_as_shot_wb(&self, wb: WbResolved) {
+        *self
+            .as_shot_wb
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner) = Some(wb);
+    }
+
+    pub(crate) fn as_shot_wb(&self) -> Option<WbResolved> {
+        *self
+            .as_shot_wb
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
     }
 
     /// EXIF make and model, known once the image is decoded.
@@ -844,10 +873,22 @@ impl EditSession {
     where
         IpcError: From<E>,
     {
+        Ok(self.change_entry(edit)?.0)
+    }
+
+    /// [`Self::change`] that also returns the id of the History entry it recorded.
+    fn change_entry<E>(
+        &self,
+        edit: impl FnOnce(&mut ParamStore) -> Result<Option<ParamChange>, E>,
+    ) -> Result<(ParamsVersion, Option<u32>), IpcError>
+    where
+        IpcError: From<E>,
+    {
         if let Some(code) = self.readonly {
             return Err(IpcError::new(code));
         }
         let mut store = self.store();
+        let mut entry = None;
         if let Some(change) = edit(&mut store)? {
             let (version, source) = (change.rev, change.source);
             if source != ChangeSource::Preset {
@@ -868,6 +909,7 @@ impl EditSession {
                     .unwrap_or_else(PoisonError::into_inner)
                     .save();
             }
+            entry = self.with_history(|h| h.entries.back().map(|e| e.i));
             if source == ChangeSource::Preset
                 && let Some(active) = self.preset().as_mut()
             {
@@ -875,9 +917,82 @@ impl EditSession {
             }
             self.publish_change(&store, version, source);
         }
-        Ok(ParamsVersion {
+        let version = ParamsVersion {
             params_version: store.rev(),
+        };
+        Ok((version, entry.map(|i| u32::try_from(i).unwrap_or(u32::MAX))))
+    }
+
+    /// Commits `next`, built from `base` while the context was `stored`, as one entry.
+    pub(crate) fn commit_context(
+        &self,
+        base: &ParamStore,
+        stored: &(bool, Option<String>),
+        next: &DevelopParams,
+        context_id: &str,
+    ) -> Result<ContextCommit, IpcError> {
+        let mut stale = false;
+        let (_, entry) = self.change_entry(|store| {
+            stale = store.rev() != base.rev() || self.stored_context().as_ref() != Some(stored);
+            if stale {
+                return Ok(None);
+            }
+            let mut change = store.replace_all(next.clone(), ChangeSource::Auto)?;
+            if let Some(change) = &mut change {
+                change.label = Some("common.history.context_apply".to_owned());
+                change.label_params = Some(
+                    [("context_id".to_owned(), json!(context_id))]
+                        .into_iter()
+                        .collect(),
+                );
+                change.coalesce_key = Some(format!("context:{}", self.next_mask_op()));
+            }
+            Ok::<_, IpcError>(change)
+        })?;
+        Ok(if stale {
+            ContextCommit::Stale
+        } else {
+            ContextCommit::Done(entry)
         })
+    }
+
+    /// `store` with the automatic layers `ret_apply_auto` makes for `context` (level 1–3), at the
+    /// smoothing of the context. Runs that command's transaction on a detached session, so this
+    /// session, its History and its sidecar stay as they are.
+    pub(crate) fn with_auto_retouch(
+        &self,
+        store: ParamStore,
+        faces: &[Face],
+        context: &ResolvedContext,
+    ) -> Result<ParamStore, IpcError> {
+        let invalid = || IpcError::new(ErrorCode::InvalidState);
+        let level = match context.retouch_level {
+            1 => SkinLevel::Light,
+            2 => SkinLevel::Natural,
+            3 => SkinLevel::Studio,
+            _ => return Err(invalid()),
+        };
+        let backend = self.skin_backend().ok_or_else(invalid)?;
+        let (history, _recorded) = channel();
+        let detached = Self::new(
+            self.id.clone(),
+            self.image_id.clone(),
+            store,
+            self.view(),
+            history,
+            |_| {},
+        );
+        // Not `set_skin_backend`: that starts a thread to measure the metrics.
+        let _ = detached.skin.backend.set((backend, channel().0));
+        #[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)] // R06 clamps to 0..=70
+        let smoothing = context.smoothing_pct as u8;
+        // No `skinTone`: an automatic source never picks or changes a skin tone (REQ-R03-14).
+        let applied = detached.retouch_apply_auto(faces, level, None, Some(smoothing), context)?;
+        if applied.layer_ids.is_empty() {
+            return Err(IpcError::new(ErrorCode::NoFace));
+        }
+        let store = detached.store().clone();
+        Ok(store)
     }
 
     pub(crate) fn stored_context(&self) -> Option<(bool, Option<String>)> {

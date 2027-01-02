@@ -39,10 +39,10 @@ date:
 - Không áp dụng (không UI). [ ] `infra/README.md`, `infra/RUNBOOK.md` tiếng Việt đầy đủ lệnh.
 
 ## 5. Hiến chương
-- [ ] Điều 1.1–1.4, 8 (Q-D05-02), 10, 12.3, 13 đạt; gitleaks sạch trên plan/log/state.
+- [ ] Điều 1.1–1.4, 8 (cổng spec §10), 10, 12.3, 13 đạt; gitleaks sạch trên plan/log/state.
 
 ## 6. Vấn đề tồn đọng & ngoại lệ
-- Q-D05-01…06 (trạng thái); Q-21 (Legal — vùng dữ liệu).
+- Các quyết định kỹ thuật tại spec §9; các cổng pháp lý và tài khoản tại §10.
 
 ## 7. Ký duyệt
 QA/Release: ___  Tech Lead: ___  Legal: ___

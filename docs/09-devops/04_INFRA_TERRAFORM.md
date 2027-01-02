@@ -5,13 +5,13 @@
 - **Liên kết**: `03_AUTO_UPDATE.md`, `05_OBSERVABILITY.md`, `06_ENVIRONMENTS_SECRETS.md`, `../10-release-ops/03_LICENSING_DISTRIBUTION.md`
 
 ## 1. Thành phần
-Hostname dưới `var.domain` (mặc định `dl`, `models`, `updates`, `api`, `t`; ví dụ `.literaw.vn`) (DEC-141).
+Hostname dưới `var.domain` (mặc định `dl`, `models`, `updates`, `api`, `t`; ví dụ `.literaw.example`) (DEC-141).
 | Thành phần | Dịch vụ | Mục đích |
 |---|---|---|
-| `dl.literaw.vn` | R2 bucket `literaw-releases` + custom domain | Installer, portable, `.sig` |
-| `models.literaw.vn` | R2 bucket `literaw-models` | Model AI (tải lazy, SHA256) |
-| `updates.literaw.vn` | Worker | Update manifest + rollout |
-| `api.literaw.vn` | Worker + D1 (+KV cache) | Kích hoạt license, đếm máy |
+| `dl.<domain>` | R2 bucket `literaw-releases` + custom domain | Installer, portable, `.sig` |
+| `models.<domain>` | R2 bucket `literaw-models` | Model AI (tải lazy, SHA256) |
+| `updates.<domain>` | Worker | Update manifest + rollout |
+| `api.<domain>` | Worker + D1 (+KV cache) | Kích hoạt license, đếm máy |
 | Crash | Sentry (SaaS) | Báo lỗi/minidump |
 | Telemetry | PostHog (tuỳ chọn) | Sự kiện opt-in |
 
@@ -25,7 +25,7 @@ infra/
     sentry/         # project, key, alert rules
     posthog/        # (tuỳ chọn) project qua provider hoặc self-host
   envs/            # root bootstrap, dev, staging, prod (DEC-142); beta là kênh trong stack prod
-    bootstrap/ main.tf backend.tf
+    bootstrap/ main.tf   # state cục bộ
     dev/   main.tf backend.tf terraform.tfvars
     staging/ main.tf backend.tf terraform.tfvars
     prod/  main.tf backend.tf terraform.tfvars
@@ -34,7 +34,7 @@ infra/
 ```
 
 ## 3. State backend
-State lưu trong chính R2 (S3-compatible), khóa bằng `use_lockfile` (Terraform `~> 1.10`, DEC-143) hoặc dùng Terraform Cloud free.
+State lưu trong chính R2 (S3-compatible), khóa bằng `use_lockfile` (Terraform `~> 1.10`, DEC-143).
 ```hcl
 # envs/prod/backend.tf
 terraform {
@@ -49,6 +49,7 @@ terraform {
     skip_metadata_api_check     = true
     skip_s3_checksum            = true
     use_path_style              = true
+    use_lockfile                = true
     endpoints = { s3 = "https://<ACCOUNT_ID>.r2.cloudflarestorage.com" }
   }
   required_providers {
@@ -57,7 +58,7 @@ terraform {
   }
 }
 ```
-CI (`infra.yml`, DEC-143): kiểm tĩnh (fmt/validate/tflint/trivy) không secret; plan trên PR bằng token chỉ đọc; apply thủ công, người duyệt ≠ người chạy + hash plan; kiểm drift hằng tuần.
+CI (`infra.yml`, DEC-143) chỉ chạy fmt, validate, tflint, trivy và plan bằng token chỉ đọc (bao gồm plan kiểm drift hằng tuần). Terraform dùng nội bộ; QA/Release Engineer luôn tự chạy apply ngoài CI với hash plan được người khác duyệt, sau khi đóng các cổng SPEC-D05 §10.
 
 (Phiên bản provider và tên resource Cloudflare v5 thay đổi nhanh — **cần xác minh với tài liệu hiện hành khi triển khai**.)
 
@@ -115,21 +116,11 @@ resource "cloudflare_workers_route" "update" {
   script  = cloudflare_workers_script.update.script_name
 }
 ```
-Secret của worker (public key ed25519 để xác minh yêu cầu, không phải private): đặt bằng `wrangler secret put`, không để trong state.
+QA/Release Engineer dùng `wrangler secret put` ngoài CI để đặt khóa kích hoạt riêng và token support. Terraform và state không chứa các giá trị này. Worker xác minh license qua public key phát hành theo DEC-139.
 
-Schema D1 (`workers/license/schema.sql`):
-```sql
-CREATE TABLE licenses (
-  license_id TEXT PRIMARY KEY, email_hash TEXT NOT NULL, tier TEXT NOT NULL,
-  max_machines INTEGER NOT NULL DEFAULT 2, status TEXT NOT NULL DEFAULT 'active',
-  created_at INTEGER NOT NULL
-);
-CREATE TABLE activations (
-  license_id TEXT NOT NULL, machine_hash TEXT NOT NULL, activated_at INTEGER NOT NULL,
-  last_seen INTEGER, PRIMARY KEY (license_id, machine_hash)
-);
-```
-API: `POST /v1/activate {license_id, machine_hash}` → trả token ký ed25519 gắn máy; `POST /v1/deactivate`; `GET /v1/status`. Chi tiết nghiệp vụ ở `10-release-ops/03`.
+D1 dùng [schema Worker của SPEC-D04](../../specs/features/SPEC-D04-license-trial-activation/contracts/worker-d1.sql) với `lid`, thông tin slot và `machine_hash`. Sổ cấp phát có liên kết email↔`lid` ở offline theo DEC-136.
+
+Theo [OpenAPI của SPEC-D04](../../specs/features/SPEC-D04-license-trial-activation/contracts/activation-api.openapi.yaml), `POST /v1/activate` nhận `{license, machine_hash, app_version}` và trả token ký gắn máy. Các route còn lại là `POST /v1/deactivate`, `POST /v1/activate-offline` và `GET /v1/crl`. Chủ trì và điều kiện triển khai dữ liệu thật nằm ở cổng trước phát hành của SPEC-D04/D05.
 
 ## 6. Sentry
 ```hcl
@@ -140,7 +131,7 @@ resource "sentry_project" "desktop" {
   teams        = ["engineering"]
   name         = "literaw-desktop-${var.env}"
   slug         = "literaw-desktop-${var.env}"
-  platform     = "rust"
+  platform     = "native"
 }
 resource "sentry_key" "default" {
   organization = var.sentry_org
@@ -149,14 +140,16 @@ resource "sentry_key" "default" {
 }
 output "dsn" { value = sentry_key.default.dsn_public, sensitive = true }
 ```
+Vùng Sentry là biến `sentry_region`, mặc định EU. Nếu provider thiếu cờ scrub IP hoặc data scrubber, QA/Release Engineer đặt thủ công và ghi checklist trước khi bật DSN. Cổng pháp lý và tài khoản nằm ở SPEC-D05 §10.
+
 Alert rule (issue mới ở release mới, crash-free < 99%) cấu hình bằng `sentry_issue_alert` / `sentry_metric_alert`. DSN không phải bí mật tuyệt đối nhưng không commit; truyền qua CI.
 
 ## 7. PostHog (tuỳ chọn)
-Mặc định dùng PostHog Cloud EU hoặc tự host (Docker) trên VPS nhỏ; Terraform chỉ cấu hình DNS `t.literaw.vn` tới proxy để tránh adblock và quản lý chủ quyền dữ liệu. **Cần xác minh** với luật VN về chuyển dữ liệu ra nước ngoài (Luật 91/2025/QH15 + NĐ 356/2025, DEC-026) nếu telemetry chứa định danh — thiết kế hiện tại chỉ có sự kiện ẩn danh.
+Mặc định dùng PostHog Cloud EU hoặc tự host (Docker) trên VPS nhỏ; Terraform chỉ cấu hình DNS `t.<domain>` tới proxy để tránh adblock và quản lý chủ quyền dữ liệu. **Cần xác minh** với luật VN về chuyển dữ liệu ra nước ngoài (Luật 91/2025/QH15 + NĐ 356/2025, DEC-026) nếu telemetry chứa định danh — thiết kế hiện tại chỉ có sự kiện ẩn danh.
 
 ## 8. Biến & bí mật
 - Môi trường = root riêng `bootstrap`, `dev`, `staging`, `prod`; kênh beta nằm trong stack `prod` (DEC-142). Hostname = `var.domain` + `dl`/`models`/`updates`/`api`/`t` (DEC-141).
-- `TF_VAR_cloudflare_api_token`, `TF_VAR_sentry_token`, `AWS_ACCESS_KEY_ID/SECRET` (R2 state) từ GitHub Environment; workflow `infra.yml` (DEC-143): kiểm tĩnh fmt/validate/tflint/trivy không secret; `plan` trên PR bằng token chỉ đọc; `apply` thủ công, người duyệt ≠ người chạy + hash plan; kiểm drift hằng tuần; Terraform `~> 1.10`.
+- `TF_VAR_cloudflare_api_token`, `TF_VAR_sentry_token`, `AWS_ACCESS_KEY_ID/SECRET` (R2 state) từ GitHub Environment; CI chỉ giữ thông tin xác thực đọc trong `infra-plan`; quyền ghi cấp riêng cho người vận hành để apply ngoài CI theo §3.
 - State chứa giá trị nhạy cảm → bucket state riêng, không public, bật versioning.
 
 ## 9. Ước tính chi phí (hàng tháng, giả định 5.000 người dùng, 1 lần cập nhật/tháng)
@@ -180,7 +173,7 @@ Mặc định dùng PostHog Cloud EU hoặc tự host (Docker) trên VPS nhỏ; 
 | R2 domain hết hạn cert | Kiểm tra trạng thái custom domain; fallback link GitHub Releases |
 | Lộ token Cloudflare | Revoke, xoay vòng, `terraform plan` kiểm tra drift (workflow drift của `infra.yml`, DEC-143), xem audit log |
 | License API sập | App dùng token đã lưu cục bộ (offline); không khoá người dùng |
-| Khôi phục | `terraform apply` từ đầu theo từng root môi trường (DEC-142) + restore D1 export hằng tuần (cron export ra R2) |
+| Khôi phục | QA/Release Engineer tự chạy `terraform apply` ngoài CI theo từng root môi trường (DEC-142) + restore D1 export hằng tuần (cron export ra R2) |
 
 ## 11. Phương án AWS (tóm tắt)
 | Cloudflare | AWS tương đương |
