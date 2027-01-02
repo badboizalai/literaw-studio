@@ -7,6 +7,7 @@ mod frame;
 mod identity;
 mod lines;
 mod manual;
+mod metrics;
 mod models;
 mod params;
 mod spline;
@@ -27,6 +28,10 @@ pub use manual::{
     DabOutcome, EncodedManualGrid, LiquifyBrushTool, LiquifyDab, MANUAL_CODEC, MANUAL_LIMIT_BYTES,
     MANUAL_MAX_GRID_SIDE, MANUAL_QUANT_SCALE, MANUAL_WARN_BYTES, MANUAL_ZSTD_LEVEL, ManualGrid,
     ManualGridError, compose_faces_and_manual, compose_inverse, dab_footprint,
+};
+pub use metrics::{
+    EmbedConfig, FaceEmbedder, LiquifyOverlayGeometry, ManualContext, ProtectContext, SolvedFace,
+    measure_face, measure_image_lines, overlay_geometry, params_active, solve_and_measure_face,
 };
 pub use models::{ControlSet, control_ids, controls};
 pub use params::{
