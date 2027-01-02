@@ -185,7 +185,7 @@ fn mode_only_white_balance_and_unavailable_groups() {
         assert_eq!(clip.values.len(), 1);
         assert_eq!(clip.values["/wb/mode"], json!(mode));
     }
-    for groups in [&[][..], &[Liquify]] {
-        assert!(SettingsClipboard::copy("a".into(), &a, groups).is_err());
-    }
+    assert!(SettingsClipboard::copy("a".into(), &a, &[]).is_err());
+    let (liq_clip, _) = SettingsClipboard::copy("a".into(), &a, &[Liquify]).unwrap();
+    assert!(plan_sync(&liq_clip, &[Liquify], target(&a)).is_err());
 }

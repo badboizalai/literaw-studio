@@ -18,8 +18,8 @@ pub use match_ref::{MatchProxy, MatchProxyError, MatchValues, ReferenceStats, ma
 pub(crate) use plan::plan_sync_with_retouch;
 pub use plan::{PlanError, SyncTarget, plan_sync};
 pub(crate) use retouch::{
-    DEFAULT_RETOUCH_SCALE, RetouchFace, RetouchTarget, faces_from_set, resolve_context,
-    validate_retouch_scale,
+    DEFAULT_RETOUCH_SCALE, LiquifyPreview, RetouchFace, RetouchTarget, faces_from_set,
+    preview_liquify, resolve_context, validate_retouch_scale,
 };
 
 pub type ImageId = String; // "i" + 32 hex (`literaw_io::library::image_id`, DEC-044)

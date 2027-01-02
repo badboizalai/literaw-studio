@@ -46,7 +46,7 @@
       onchange={(e) => committer.push(d.path, options[e.currentTarget.selectedIndex])}
     >
       {#each options as option (option)}
-        <option selected={option === value}>{t(`${toolKey}.option.${option}`)}</option>
+        <option selected={option === value}>{t(`${toolKey}.option.${option}` as string)}</option>
       {/each}
     </select>
   </span>
