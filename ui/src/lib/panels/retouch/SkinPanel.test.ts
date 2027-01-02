@@ -22,7 +22,11 @@ const ok = <T,>(data: T) => ({ status: "ok" as const, data });
 async function setup() {
   const store = new DevelopParamStore("s1", []);
   vi.spyOn(commands, "devGetParams").mockResolvedValue(ok({
-    params: { retouch: { layers: [saved, { id: "hand", type: "dnb_manual" }] } },
+    params: { retouch: { layers: [saved, { id: "hand", type: "dnb_manual" },
+      { id: "auto-eye", type: "eye_enhance", auto: true, params: { brighten: 10, vessel: 25, detail: 0 } },
+      { id: "auto-teeth", type: "teeth_whiten", auto: true, params: { amount: 15 } },
+      { id: "manual-eye", type: "eye_enhance", auto: false, params: { brighten: 20, vessel: 0, detail: 0 } },
+    ] } },
     paramsVersion: 1, sourceKind: "raw",
   }));
   await store.load();
@@ -66,7 +70,7 @@ it("preserves a saved AI mode while editing its values and removes only automati
     id: saved.id, faceRef: saved.face_ref, ai: saved.ai, params: expect.objectContaining({ mode: "ai", amount: 52 }),
   })));
   await fireEvent.click(container.querySelector('button[data-help-key="retouch.skin.smooth_off"]')!);
-  await waitFor(() => expect(remove).toHaveBeenCalledWith("s1", [saved.id]));
+  await waitFor(() => expect(remove).toHaveBeenCalledWith("s1", [saved.id, "auto-eye", "auto-teeth"]));
 });
 
 // TC-E2E-DB-001

@@ -9,11 +9,13 @@ locale_status: draft
 > Principle: **less is more**. Changes over 10% can make a person look unlike themselves. Always compare with the original photo (`\`).
 
 ## Eyes, teeth, and lips {#mat-rang-moi}
-1. **Brighten eyes** 20–40; **Reduce red eyes** 40–70; **Sharpen eyes** 20–40.
-2. **Whiten teeth** 30–50; keep a little natural ivory tone.
-3. **Lip colour** 20–40; **Lip gloss** 10–30 for beauty photos.
-4. These tools use an AI face mask. If it is misaligned, refine it with Add/Subtract.
-> **Recipe – Bright eyes:** Brighten eyes 30, Sharpen eyes 25, Reduce red eyes 50.
+1. In **Retouch**, choose **Analyse faces**, then select the person to edit. **Eyes**, **Teeth** and **Lip colour** apply to the selected face.
+2. **Brighten eyes** preserves catchlights and iris colour. The Light, Medium and High (studio) auto levels set it to 10, 20 and 30 respectively. **Reduce red eye veins** acts on vessels in the whites of the eyes. Use **Sharpen eyes** to bring out eyelashes and eye detail.
+3. **Whiten teeth** lifts brightness and reduces yellow in the teeth. If too little of the teeth is visible, the **Teeth** group shows the reason.
+4. Use **Lip saturation** to adjust colour intensity, **Lip hue** to shift the colour and **Lip gloss** to lift highlights. Saturation and hue range from −100 to 100. The other sliders range from 0 to 100. Set lip colour manually.
+5. Hold `\` or use **Before/After** to compare. Clear **Enable layer** to turn off one group, or lower **Layer opacity** for a lighter blend. Press Tab to move between controls, an arrow key to change the value by 1, and Shift with an arrow key to change it by 10.
+
+The natural caps limit brightness and preserve colour in the whites of the eyes and the teeth, even at a slider value of 100. When reviewing a synthetic example, watch for whites that overpower the iris (“flashlight eyes”) or teeth that lose their ivory tone and look like porcelain. If you see either effect, lower the layer opacity and compare again.
 
 ## Face liquify {#liquify-mat}
 1. Open **Retouch > Face shape**. The app displays facial landmarks.
