@@ -98,7 +98,7 @@ Routing SDD §7.2: logic luật/limit/phân giải = Sonnet medium–high; IPC/U
   - [x] Code + test xanh; kiểu TS sinh bởi tauri-specta
   - [x] fmt, clippy -D warnings
   - [x] RTM + verification.md cập nhật
-- **Trạng thái:** Done (PR #TBD)
+- **Trạng thái:** Done (PR #811)
 
 ## T-R06-08 — UI: panel, toast, LimitNotice, a11y
 - **Refs:** REQ-R06-16, REQ-R06-17, REQ-R06-18, REQ-R06-20, REQ-R06-26
