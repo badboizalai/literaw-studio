@@ -48,17 +48,22 @@ if (-not (Get-Command dumpbin.exe -ErrorAction SilentlyContinue)) {
     throw "dumpbin.exe not found: run inside an MSVC developer shell"
 }
 if (-not $AppExe) {
-    $targetDir = if ($env:CARGO_TARGET_DIR) { $env:CARGO_TARGET_DIR } else { "target" }
-    $candidates = @(
-        @(
-            (Join-Path $targetDir "x86_64-pc-windows-msvc/release/literaw-studio.exe"),
-            (Join-Path $targetDir "release/literaw-studio.exe")
-        ) | Where-Object { Test-Path -LiteralPath $_ -PathType Leaf } |
-            ForEach-Object { Get-Item -LiteralPath $_ } |
-            Sort-Object LastWriteTimeUtc -Descending
-    )
+    $roots = @("target")
+    if ($env:CARGO_TARGET_DIR) { $roots += $env:CARGO_TARGET_DIR }
+    $candidates = @()
+    foreach ($root in $roots) {
+        $candidates = @(
+            @(
+                (Join-Path $root "x86_64-pc-windows-msvc/release/literaw-studio.exe"),
+                (Join-Path $root "release/literaw-studio.exe")
+            ) | Where-Object { Test-Path -LiteralPath $_ -PathType Leaf } |
+                ForEach-Object { Get-Item -LiteralPath $_ } |
+                Sort-Object LastWriteTimeUtc -Descending
+        )
+        if ($candidates.Count -gt 0) { break }
+    }
     if ($candidates.Count -eq 0) {
-        throw "literaw-studio.exe not found under $targetDir (pass -AppExe)"
+        throw "literaw-studio.exe not found under target/ (pass -AppExe)"
     }
     $AppExe = $candidates[0].FullName
 }
