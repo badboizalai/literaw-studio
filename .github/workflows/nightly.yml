@@ -127,3 +127,34 @@ jobs:
       - uses: Swatinem/rust-cache@v2
       - run: cargo test -p literaw-testkit --test color_g2 --locked -- --nocapture --test-threads=1
       - run: cargo test -p literaw-gpu --test color_base --test output --locked -- --nocapture
+
+  # T-P03-19: require software on hosted runners and pair DX12/Vulkan on the same dGPU.
+  golden-demosaic:
+    strategy:
+      fail-fast: false
+      matrix:
+        lane: ${{ fromJSON((vars.ENABLE_DGPU_RUNNER == 'true' || inputs.run_dgpu == true) && '["llvmpipe","warp","dx12-vulkan"]' || '["llvmpipe","warp"]') }}
+    runs-on: ${{ matrix.lane == 'dx12-vulkan' && fromJSON('["self-hosted","windows","gpu"]') || (matrix.lane == 'warp' && 'windows-latest' || 'ubuntu-latest') }}
+    timeout-minutes: 30
+    env:
+      LIBRAW_NO_EXTERNAL: "1"
+      LITERAW_DEMOSAIC_LANE: ${{ matrix.lane }}
+    steps:
+      - uses: actions/checkout@v7
+        with: { submodules: true }
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: golden-demosaic-${{ matrix.lane }}
+      - if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y zlib1g-dev libjpeg-dev mesa-vulkan-drivers
+      - name: Make LibRaw DLL available to the test
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          cargo test -p literaw-testkit --test demosaic_g2 --locked --no-run
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $targetDir = if ($env:CARGO_TARGET_DIR) { $env:CARGO_TARGET_DIR } else { 'target' }
+          $dll = Get-ChildItem "$targetDir/debug/build/literaw-raw-sys-*/out" -Recurse -Filter libraw.dll -ErrorAction SilentlyContinue |
+            Where-Object DirectoryName -like '*install*' | Select-Object -First 1
+          if ($dll) { $dll.DirectoryName >> $env:GITHUB_PATH }
+      - run: cargo test -p literaw-testkit --test demosaic_g2 --locked -- --nocapture
