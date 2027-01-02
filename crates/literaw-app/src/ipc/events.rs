@@ -3,6 +3,7 @@
 
 use super::ai::{AiLicenses, AiModelStateDto};
 use super::error::IpcError;
+use super::retouch_guardrails::{GuardLimitReport, GuardMeterBars, GuardWarning};
 use literaw_color::lut::CubeFile;
 use literaw_core::nodes::look::LookResolved;
 use literaw_core::nodes::look::encode::InputSpace;
@@ -28,6 +29,10 @@ pub const REGISTERED_EVENT_NAMES: &[&str] = &[
     DevOpenFailed::NAME,
     DevMaskState::NAME,
     DevHealState::NAME,
+    DevGuardChanged::NAME,
+    DevGuardMeter::NAME,
+    DevGuardLimit::NAME,
+    DevGuardBatch::NAME,
     crate::session::events::DevSidecarState::NAME,
     SettingsChanged::NAME,
     AppLocaleChanged::NAME,
@@ -333,6 +338,48 @@ pub struct DevMaskState {
     pub stroke_bytes: u32,
     /// Over 1.5 MiB (REQ-M01-18).
     pub budget_warn: bool,
+}
+
+/// The warnings of an image changed (`dev://guard-changed`, SPEC-R06).
+#[derive(Debug, Clone, PartialEq, Serialize, Type, Event)]
+#[tauri_specta(event_name = "dev://guard-changed")]
+#[serde(rename_all = "camelCase")]
+pub struct DevGuardChanged {
+    pub session_id: String,
+    pub params_version: u32,
+    pub warnings: Vec<GuardWarning>,
+}
+
+/// Panel bars of one face after a measurement (`dev://guard-meter`).
+#[derive(Debug, Clone, PartialEq, Serialize, Type, Event)]
+#[tauri_specta(event_name = "dev://guard-meter")]
+#[serde(rename_all = "camelCase")]
+pub struct DevGuardMeter {
+    pub session_id: String,
+    pub params_version: u32,
+    pub face_id: String,
+    pub bars: GuardMeterBars,
+    pub plastic: Option<f32>,
+}
+
+/// An automatic source held parameters back (`dev://guard-limit`).
+#[derive(Debug, Clone, PartialEq, Serialize, Type, Event)]
+#[tauri_specta(event_name = "dev://guard-limit")]
+#[serde(rename_all = "camelCase")]
+pub struct DevGuardLimit {
+    pub session_id: String,
+    pub params_version: u32,
+    pub report_id: String,
+    pub report: GuardLimitReport,
+}
+
+/// G-10, once at the end of a batch (`dev://guard-batch`).
+#[derive(Debug, Clone, PartialEq, Serialize, Type, Event)]
+#[tauri_specta(event_name = "dev://guard-batch")]
+#[serde(rename_all = "camelCase")]
+pub struct DevGuardBatch {
+    pub batch_id: String,
+    pub warning: GuardWarning,
 }
 
 /// Tracks monotonically increasing `paramsVersion` counters per open edit session (REQ-F04-07).

@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-guard-dismiss"
+description = "Enables the guard_dismiss command without any pre-configured scope."
+commands.allow = ["guard_dismiss"]
+
+[[permission]]
+identifier = "deny-guard-dismiss"
+description = "Denies the guard_dismiss command without any pre-configured scope."
+commands.deny = ["guard_dismiss"]

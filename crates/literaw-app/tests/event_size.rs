@@ -2,13 +2,18 @@
 //! Covers TC-UNIT-IPC-006 (event size ≤ 16 KB) and TC-UNIT-IPC-005 (monotonic session version).
 
 use literaw_app::ipc::ai::{AiLicenses, AiModelStateDto};
-use literaw_app::ipc::error::{ErrorCode, IpcError};
+use literaw_app::ipc::error::{ErrorCode, IpcError, ParamValue};
 use literaw_app::ipc::events::{
     AiChangeReason, AiModelReady, AiModelRequired, AiModelState, AiRuntimeChanged,
     AppLocaleChanged, AppOpenPaths, ChangeSource, DegradeReason, DevDegraded, DevHealState,
     DevMaskState, DevOpenFailed, DevParamsChanged, DevRenderState, HealTaskState, LutMissingGate,
     MAX_EVENT_PAYLOAD, MaskAiState, ParamsVersion, REGISTERED_EVENT_NAMES, RenderPhase,
     RenderQuality, SessionVersions, SettingsChanged, check_event_size, serialized_event_size,
+};
+use literaw_app::ipc::events::{DevGuardBatch, DevGuardChanged, DevGuardLimit, DevGuardMeter};
+use literaw_app::ipc::retouch_guardrails::{
+    GuardAction, GuardLimitItem, GuardLimitReport, GuardLimitSource, GuardMeterBars, GuardRule,
+    GuardSeverity, GuardWarning,
 };
 use literaw_app::session::events::{DevSidecarState, SidecarReason, SidecarSaveState};
 use literaw_app::shell::open_paths::batches;
@@ -130,10 +135,79 @@ fn registered_events_fit_within_16kb_limit() {
         error: Some(IpcError::new(ErrorCode::Oom)),
     };
 
+    let guard_warning = GuardWarning {
+        rule: GuardRule::G13,
+        severity: GuardSeverity::Yellow,
+        face_id: Some("f".repeat(16)),
+        metric: "qualifying_images".to_owned(),
+        value: f32::MAX,
+        threshold: f32::MAX,
+        message_key: "common.warning.guard_g13".to_owned(),
+        params: [("part".to_owned(), ParamValue::Str("m".repeat(32)))].into(),
+        actions: vec![GuardAction::ReduceToLimit; 6],
+    };
+    let guard_changed_max = DevGuardChanged {
+        session_id: "s".repeat(128),
+        params_version: u32::MAX,
+        // One face with every rule; the sender drops the tail of a longer list.
+        warnings: vec![guard_warning.clone(); 13],
+    };
+    let guard_meter_max = DevGuardMeter {
+        session_id: "s".repeat(128),
+        params_version: u32::MAX,
+        face_id: "f".repeat(32),
+        bars: GuardMeterBars {
+            skin: Some(f32::MAX),
+            shape: Some(f32::MAX),
+            color: Some(f32::MAX),
+            features: Some(f32::MAX),
+        },
+        plastic: Some(f32::MAX),
+    };
+    let guard_limit_max = DevGuardLimit {
+        session_id: "s".repeat(128),
+        params_version: u32::MAX,
+        report_id: "r".repeat(160),
+        report: GuardLimitReport {
+            source: GuardLimitSource::Natural,
+            items: vec![
+                GuardLimitItem {
+                    face_id: Some("f".repeat(16)),
+                    path: "/retouch/layers/999/params/amount".to_owned(),
+                    requested: i32::MAX,
+                    applied: i32::MIN,
+                    reason_key: "common.guard.limit.reason_context_cap".to_owned(),
+                    rule: None,
+                };
+                40
+            ],
+        },
+    };
+    let guard_batch_max = DevGuardBatch {
+        batch_id: "j".repeat(128),
+        warning: guard_warning,
+    };
+
     // The largest event is a full batch (see `shell::open_paths::batches`).
     let open_paths_max: AppOpenPaths = batches(vec!["a".repeat(100); 400]).swap_remove(0);
 
     let sizes = [
+        (
+            DevGuardChanged::NAME,
+            check_event_size(&guard_changed_max).expect("serialize DevGuardChanged"),
+        ),
+        (
+            DevGuardMeter::NAME,
+            check_event_size(&guard_meter_max).expect("serialize DevGuardMeter"),
+        ),
+        (
+            DevGuardLimit::NAME,
+            check_event_size(&guard_limit_max).expect("serialize DevGuardLimit"),
+        ),
+        (
+            DevGuardBatch::NAME,
+            check_event_size(&guard_batch_max).expect("serialize DevGuardBatch"),
+        ),
         (
             DevHealState::NAME,
             check_event_size(&heal_state_max).expect("serialize DevHealState"),

@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-guard-list"
+description = "Enables the guard_list command without any pre-configured scope."
+commands.allow = ["guard_list"]
+
+[[permission]]
+identifier = "deny-guard-list"
+description = "Denies the guard_list command without any pre-configured scope."
+commands.deny = ["guard_list"]

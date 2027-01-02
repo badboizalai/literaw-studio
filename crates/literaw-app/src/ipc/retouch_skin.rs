@@ -18,6 +18,7 @@ use super::guard::ipc_guard;
 use super::retouch_faces::FaceIpcState;
 use super::retouch_liquify::{LiquifyMetricsDto, LiquifyNoticeDto};
 use super::version::SessionRegistry;
+use crate::batch::resolve_context;
 use crate::session::commands::ParamsJson;
 use crate::session::skin::{LiquifyLayerKind, feature_kind, liquify_kind, tone_kind};
 
@@ -385,6 +386,10 @@ pub struct RemovedLayers {
 #[serde(rename_all = "camelCase")]
 pub struct SkinMetricsResp {
     pub trs: Option<f32>,
+    /// Of the largest face; 0 while not measured (REQ-R06-23).
+    pub plastic: f32,
+    /// Highest effective level of all faces; 0 without one.
+    pub level: u8,
     pub faces: Vec<SkinMetricsDto>,
     pub features: Vec<FeatureMetricsDto>,
     pub liquify: Vec<LiquifyMetricsDto>,
@@ -420,10 +425,14 @@ pub async fn ret_apply_auto(
             .try_state::<Arc<FaceIpcState>>()
             .ok_or_else(|| IpcError::new(ErrorCode::InvalidState))?
             .require_faces(&session_id)?;
-        // shortcut: the profile file is not read, so `contextId` gives the R06 caps of its id and
-        // the level default percentage; load the catalog profile here once R06 is wired.
-        let id = context_id.as_deref().and_then(canonical_id);
-        let context = resolve(id.unwrap_or("none"), None, Some(level.number())).context;
+        // The profile's caps hold the level the user picked (REQ-R06-20); without a profile the
+        // level itself is the only cap.
+        let context = context_id
+            .as_deref()
+            .and_then(canonical_id)
+            .map(|id| resolve_context(Some(id)))
+            .or_else(|| Some(session.guard_context()).filter(|c| c.id != "none"))
+            .unwrap_or_else(|| resolve("none", None, Some(level.number())).context);
         session.retouch_apply_auto_with_tone(
             &faces.faces,
             level,

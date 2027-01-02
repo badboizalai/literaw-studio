@@ -2,6 +2,7 @@
 
 use super::error::{ErrorCode, IpcError};
 use super::jobs::{JobBrief, JobRegistry};
+use super::retouch_guardrails::GuardSink;
 use crate::batch::autosync::AutoSync;
 use crate::gpu_switch::GpuSwitchState;
 use crate::session::edit_session::EditSession;
@@ -17,7 +18,7 @@ use std::sync::{Arc, Mutex, MutexGuard, OnceLock, PoisonError, Weak};
 
 /// Semver of the IPC contract. Bump the minor when `ipc-schema.json` gains something, the major
 /// on a breaking change (pre-1.0: minor). `UI_API_VERSION` in `client.ts` must match.
-pub const API_VERSION: &str = "0.62.0";
+pub const API_VERSION: &str = "0.63.0";
 
 #[derive(Debug, Clone, Serialize, Deserialize, Type)]
 #[serde(rename_all = "camelCase")]
@@ -67,6 +68,7 @@ pub struct SessionRegistry {
     gate: Arc<PriorityGate>,
     context_io: Arc<Mutex<()>>,
     auto_sync: Arc<OnceLock<Weak<AutoSync>>>,
+    guard_sink: Arc<OnceLock<GuardSink>>,
 }
 
 impl SessionRegistry {
@@ -92,9 +94,19 @@ impl SessionRegistry {
         let _ = self.auto_sync.set(Arc::downgrade(auto_sync));
     }
 
+    /// Where `dev://guard-*` goes; the first one stays.
+    pub fn bind_guard_events(&self, sink: GuardSink) {
+        let _ = self.guard_sink.set(sink);
+    }
+
+    pub(crate) fn guard_sink(&self) -> Option<&GuardSink> {
+        self.guard_sink.get()
+    }
+
     pub fn open(&self, mut session: EditSession) {
         session.auto_sync = Arc::clone(&self.auto_sync);
         session.gate = Arc::clone(&self.gate);
+        session.guard_sink = Arc::clone(&self.guard_sink);
         self.lock()
             .insert(session.id().to_owned(), Arc::new(session));
     }
@@ -281,7 +293,7 @@ mod tests {
     // TC-UNIT-IPC-007 (bump check): the wire surface cannot change silently.
     #[test]
     fn schema_change_requires_api_version_bump() {
-        const SNAPSHOT: (&str, u64) = ("0.62.0", 6_600_491_531_104_382_680);
+        const SNAPSHOT: (&str, u64) = ("0.63.0", 9_216_509_508_999_409_513);
         let schema =
             include_str!("../../../../specs/features/SPEC-F04-typed-ipc/contracts/ipc-schema.json");
         // FNV-1a, ignoring CR so a Windows checkout hashes the same.

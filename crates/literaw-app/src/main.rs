@@ -15,6 +15,7 @@ use literaw_app::gpu_switch::GpuSwitchState;
 use literaw_app::ipc::ai::{AiConfig, AiState};
 use literaw_app::ipc::jobs::JobRegistry;
 use literaw_app::ipc::retouch_faces::retouch_analysis_store;
+use literaw_app::ipc::retouch_guardrails::emit_sink;
 use literaw_app::ipc::storage::{MovableDir, StorageState};
 use literaw_app::ipc::version::SessionRegistry;
 use literaw_app::library::Library;
@@ -233,7 +234,7 @@ fn main() {
                         .record_start(SystemTime::now())
                         .inspect_err(|err| tracing::warn!(error = %err, "crash ledger unavailable"))
                         .unwrap_or(false);
-                    app.manage(SessionRegistry::new(safe_mode));
+                    app.manage(session_registry(app, safe_mode));
                     app.manage(crashes);
                     Ok(())
                 })
@@ -353,6 +354,12 @@ fn memory_ledger(s: &Settings) -> (Arc<AtomicLedger>, Arc<MemoryNodeCache>) {
 }
 
 /// Applies the current settings, then every later change.
+fn session_registry(app: &tauri::AppHandle, safe_mode: bool) -> SessionRegistry {
+    let sessions = SessionRegistry::new(safe_mode);
+    sessions.bind_guard_events(emit_sink(app.clone()));
+    sessions
+}
+
 fn wire_settings(app: &tauri::App, ai: &Arc<AiState>, pool: &Arc<Mutex<CpuPool>>) {
     literaw_app::i18n::install(app);
     let store = app.state::<Arc<SettingsStore>>().inner();

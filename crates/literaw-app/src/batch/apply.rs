@@ -10,8 +10,9 @@ use std::time::{Duration, Instant};
 
 use literaw_core::params::DevelopParams;
 use literaw_io::sidecar::{
-    FileSoftLock, Loaded, LockError, LockGuard, SidecarError, SidecarWriter, SoftLock, SourceInfo,
-    UndoBatchOutcome, WRITER_IO_THREADS, apply_batch_patch, load, sidecar_path, undo_batch,
+    FileSoftLock, Loaded, LockError, LockGuard, PatchOp, SidecarError, SidecarWriter, SoftLock,
+    SourceInfo, UndoBatchOutcome, WRITER_IO_THREADS, apply_batch_patch, load, sidecar_path,
+    undo_batch,
 };
 
 use super::{
@@ -20,10 +21,14 @@ use super::{
     plan_sync_with_retouch, resolve_context,
 };
 use crate::ipc::error::{ErrorCode, IpcError};
+use crate::ipc::events::DevGuardBatch;
 use crate::ipc::retouch_faces::RetouchAnalysisStore;
+use crate::ipc::retouch_guardrails::GuardEvent;
 use crate::ipc::version::SessionRegistry;
 use crate::session::edit_session::EditSession;
 use crate::session::open::PROCESS_VERSION;
+use literaw_retouch::guard::{BatchEvent, GuardInputs, Rule, image_rules};
+use literaw_retouch::skin::LEVEL_CAP;
 
 #[derive(Clone)]
 pub struct BatchTarget {
@@ -199,6 +204,7 @@ fn apply_sync_recording(
             }
         }
     }
+    report_batch(sessions, batch_id, &results);
     report(batch_id, started, &targets, &results)
 }
 
@@ -210,6 +216,8 @@ enum ImageResult {
         changed: bool,
         skips: Vec<SkipItem>,
         limited: bool,
+        /// A `graduation` image whose retouch changed and ends at level 2 or more (REQ-R06-12).
+        qualifies: bool,
     },
     Skipped(SkipReason),
     Ignored,
@@ -419,6 +427,9 @@ fn apply_one(
         PlanError::Params(_) => ErrorCode::SidecarCorrupt,
     })?;
     let changed = !plan.patch.is_empty();
+    let qualifies = context_id.as_deref().is_some_and(|id| {
+        resolve_context(Some(id)).id == "graduation" && ends_at_level_2(&plan.patch)
+    });
     if changed {
         if let Some(session) = session {
             session
@@ -439,7 +450,63 @@ fn apply_one(
         changed,
         skips: plan.skipped,
         limited: plan.limited,
+        qualifies,
     })
+}
+
+/// Whether `patch` writes retouch layers with a skin smoothing of level 2 or more, manual
+/// layers included.
+fn ends_at_level_2(patch: &[PatchOp]) -> bool {
+    patch.iter().any(|op| match op {
+        PatchOp::Add { path, value } | PatchOp::Replace { path, value, .. } => {
+            path == "/retouch/layers"
+                && value.as_array().into_iter().flatten().any(|l| {
+                    l["type"] == "skin_smooth"
+                        && l["enabled"] != false
+                        && l["params"]["amount"]
+                            .as_u64()
+                            .is_some_and(|a| a > u64::from(LEVEL_CAP[1]))
+                })
+        }
+        PatchOp::Remove { .. } => false,
+    })
+}
+
+/// Sends G-10 once for a finished batch.
+fn report_batch(
+    sessions: &SessionRegistry,
+    batch_id: &str,
+    results: &[Result<ImageResult, ErrorCode>],
+) {
+    let qualifying = results
+        .iter()
+        .filter(|r| {
+            matches!(
+                r,
+                Ok(ImageResult::Applied {
+                    qualifies: true,
+                    ..
+                })
+            )
+        })
+        .count();
+    let inputs = GuardInputs {
+        faces: Vec::new(),
+        grain_amount: None,
+        image_line_bend_count: None,
+        batch: Some(BatchEvent {
+            qualifying_images: u32::try_from(qualifying).unwrap_or(u32::MAX),
+        }),
+    };
+    let warning = image_rules(&inputs, &resolve_context(Some("graduation")))
+        .into_iter()
+        .find(|w| w.rule == Rule::G10);
+    if let (Some(warning), Some(sink)) = (warning, sessions.guard_sink()) {
+        sink(GuardEvent::Batch(DevGuardBatch {
+            batch_id: batch_id.to_owned(),
+            warning: (&warning).into(),
+        }));
+    }
 }
 
 fn load_closed(writer: &SidecarWriter, target: &BatchTarget) -> Result<Option<Loaded>, ErrorCode> {
@@ -488,6 +555,7 @@ fn undo_one(
             changed: true,
             skips: Vec::new(),
             limited: false,
+            qualifies: false,
         },
         UndoBatchOutcome::EditedAfterBatch => ImageResult::Skipped(SkipReason::EditedAfterBatch),
         UndoBatchOutcome::NotInBatch => ImageResult::Ignored,

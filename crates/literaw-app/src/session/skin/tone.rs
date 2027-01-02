@@ -3,7 +3,7 @@
 
 use literaw_ai::face::Face;
 use literaw_preset::RetouchRecipe;
-use literaw_retouch::guard::ResolvedContext;
+use literaw_retouch::guard::{LimitParams, LimitSource, ResolvedContext};
 use literaw_retouch::tone::{
     ApplyTo, SkinEvenParams, SkinRednessParams, SkinToneParams, ToneLayer, TonePreset,
     decode_layer, level_defaults,
@@ -124,6 +124,33 @@ pub(super) fn plan_auto_tone(
         });
     }
     Ok(ToneAutoPlan { targets, notices })
+}
+
+/// The R03 values asked for before any context cap, for the limit report.
+pub(super) fn tone_requested(
+    level: SkinLevel,
+    skin_tone: Option<SkinToneWire>,
+    tone_amount_override: Option<u8>,
+    scale: f32,
+) -> Vec<(&'static str, LimitParams)> {
+    let defaults = level_defaults(level.number(), None, skin_tone.map(SkinToneWire::to_preset));
+    let mut out = Vec::new();
+    if let Some(mut p) = defaults.redness {
+        p.amount = scale_u8(p.amount, scale);
+        out.push(("skin_redness", LimitParams::Tone(ToneLayer::Redness(p))));
+    }
+    if let Some(mut p) = defaults.even {
+        p.amount = scale_u8(p.amount, scale);
+        out.push(("skin_even", LimitParams::Tone(ToneLayer::Even(p))));
+    }
+    if let Some(mut p) = defaults.tone {
+        if let Some(amount) = tone_amount_override {
+            p.amount = amount.min(100);
+        }
+        p.amount = scale_u8(p.amount, scale);
+        out.push(("skin_tone", LimitParams::Tone(ToneLayer::Tone(p))));
+    }
+    out
 }
 
 pub(super) fn upsert_auto_layer(
@@ -387,6 +414,7 @@ impl EditSession {
             skin_tone,
             amount,
             scale.clamp(0.0, 1.0),
+            LimitSource::Preset,
         )
     }
 
