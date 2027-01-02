@@ -1047,6 +1047,29 @@
     },
     {
       "args": [
+        "path",
+        "onDuplicate"
+      ],
+      "name": "preset_import_xmp",
+      "returns": true
+    },
+    {
+      "args": [
+        "paths",
+        "onDuplicate"
+      ],
+      "name": "preset_import_xmp_batch",
+      "returns": true
+    },
+    {
+      "args": [
+        "jobId"
+      ],
+      "name": "preset_import_xmp_batch_result",
+      "returns": true
+    },
+    {
+      "args": [
         "source",
         "folder",
         "tag",
@@ -1123,6 +1146,20 @@
         "packId"
       ],
       "name": "preset_uninstall_pack",
+      "returns": true
+    },
+    {
+      "args": [],
+      "name": "priv_get_consent",
+      "returns": true
+    },
+    {
+      "args": [
+        "telemetry",
+        "crash",
+        "source"
+      ],
+      "name": "priv_set_consent",
       "returns": true
     },
     {

@@ -4,7 +4,7 @@
 use literaw_app::ipc::events::SettingsChanged;
 use literaw_app::ipc::guard::IpcResult;
 use literaw_app::privacy::PrivacyState;
-use literaw_app::privacy::commands::{ConsentOrigin, ConsentSaved, priv_get_consent};
+use literaw_app::privacy::commands::{self, ConsentOrigin, ConsentSaved};
 use literaw_app::privacy::consent::POLICY_VERSION;
 use literaw_core::settings::SettingsStore;
 use serde_json::{Value, json};
@@ -16,6 +16,7 @@ use tauri::{AppHandle, Listener, State, WebviewUrl, WebviewWindow, WebviewWindow
 
 const DSN: &str = "https://public-key@example.invalid/42";
 
+// The real command takes a Wry handle; this one differs only in the runtime.
 #[tauri::command]
 async fn priv_set_consent(
     app: AppHandle<MockRuntime>,
@@ -40,7 +41,10 @@ impl Fixture {
         let settings = Arc::new(SettingsStore::load(dir.path().join("settings.json")));
         let app = mock_builder()
             .manage(PrivacyState::open(Arc::clone(&settings), dsn))
-            .invoke_handler(tauri::generate_handler![priv_get_consent, priv_set_consent])
+            .invoke_handler(tauri::generate_handler![
+                commands::priv_get_consent,
+                priv_set_consent
+            ])
             .build(mock_context(tauri::test::noop_assets()))
             .unwrap();
         tauri_specta::Builder::<MockRuntime>::new()

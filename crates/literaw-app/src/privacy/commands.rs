@@ -26,6 +26,7 @@ impl From<ConsentOrigin> for ConsentSource {
 }
 
 /// Snapshot returned by `priv_get_consent` (SPEC-D06 §7).
+#[allow(clippy::struct_excessive_bools)] // wire shape fixed by the spec
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, Type)]
 #[serde(rename_all = "camelCase")]
 pub struct ConsentStatus {
