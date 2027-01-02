@@ -4252,6 +4252,9 @@ fn feature_edits<'a>(
     layers
 }
 
+/// The changed pixels and the cap hits of one feature layer.
+type AppliedFeature = (Option<FeaturePatch>, Vec<(CapHit, u32)>);
+
 struct FeatureCrop {
     roi: Roi,
     rgb: Vec<f32>,
@@ -4286,7 +4289,7 @@ impl FeatureCrop {
         opacity: f32,
         oklab: &OklabWork,
         patches: &[FeaturePatch],
-    ) -> Result<(Option<FeaturePatch>, Vec<(CapHit, u32)>), ExecError> {
+    ) -> Result<AppliedFeature, ExecError> {
         let Roi { x, y, w, h } = self.roi;
         let mut rgb = self.rgb.clone();
         apply_feature_patches(&mut rgb, self.roi, patches);
@@ -4422,13 +4425,13 @@ impl FeatureCrop {
             let sy = nearest(y, h);
             for x in 0..((w as f32 * scale).round() as u32).max(1) {
                 let sx = nearest(x, w);
-                let i = (sy * w + sx) as usize;
-                out.before.push(before[i]);
-                out.after.push(after[i]);
-                out.sclera.push(self.sclera[i]);
-                out.iris.push(self.iris[i]);
-                out.teeth.push(self.teeth[i]);
-                out.lips.push(self.lips[i]);
+                let src = (sy * w + sx) as usize;
+                out.before.push(before[src]);
+                out.after.push(after[src]);
+                out.sclera.push(self.sclera[src]);
+                out.iris.push(self.iris[src]);
+                out.teeth.push(self.teeth[src]);
+                out.lips.push(self.lips[src]);
                 let weight = self
                     .prepared
                     .eye_roi
@@ -4447,7 +4450,7 @@ impl FeatureCrop {
                             .copied()
                     })
                     .map_or(0.0, vesselness_from_bits);
-                out.vessel_weight.push(weight * self.sclera[i]);
+                out.vessel_weight.push(weight * self.sclera[src]);
             }
         }
         out

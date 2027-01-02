@@ -171,8 +171,8 @@ impl SessionRetouch {
 
     pub(crate) fn changed(&self) {
         if let Some(session) = self.session.upgrade() {
-            session.skin.changed();
             *session.skin.metrics() = Default::default();
+            session.skin.changed();
             session.request_rerender();
         }
     }
@@ -267,6 +267,14 @@ impl SkinBackend for SessionRetouch {
     }
 
     fn measure(&self, params: &DevelopParams) -> Vec<SkinMetrics> {
+        // Nothing to compare: skip the full-resolution demosaic on every slider edit.
+        if params.retouch.layers.is_empty() {
+            self.crops
+                .lock()
+                .unwrap_or_else(PoisonError::into_inner)
+                .clear();
+            return Vec::new();
+        }
         let observed = self
             .ready()
             .zip(self.session.upgrade())
@@ -314,6 +322,9 @@ impl SkinBackend for SessionRetouch {
     }
 
     fn liquify_image_size(&self) -> Option<(u32, u32)> {
+        if let Some(ready) = self.ready() {
+            return Some((ready.lines.w, ready.lines.h));
+        }
         let session = self.session.upgrade()?;
         let source = session.source_frame()?;
         let (w, h) = source.size;

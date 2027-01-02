@@ -357,6 +357,9 @@ pub struct ImageRetouchAnalysis {
 
 /// Per-image store of resolved retouch analysis keyed by `image_id` so preview and export
 /// resolve the exact same `FaceSet` and `FeatureAnalysis`, including after a session closes.
+///
+/// shortcut: every image analysed in this run stays here (masks and guide), or a closed retouched
+/// image could not be exported; bound it once export can rebuild the entry from the A02/A03 cache.
 #[derive(Clone, Default)]
 pub struct RetouchAnalysisStore {
     by_image: Arc<Mutex<HashMap<String, ImageRetouchAnalysis>>>,

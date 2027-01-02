@@ -190,7 +190,7 @@ Lệnh: `cargo test -p literaw-retouch --test liquify_manual` (10/10 Pass).
   - `TC-INT-LIQ-003`: `ret_apply_auto` (Studio trên 3 mặt) không tạo/sửa lớp liquify; `liquify_apply_external` yêu cầu xác nhận rõ ràng trước khi ghi, áp quy tắc 1 mặt DEC-106 cho đồng bộ và áp trần cứng qua `scale_to_caps`.
   - `TC-INT-LIQ-004`: mặt `profile`/`too_small`/`cut_by_frame`/thiếu landmark báo `liquifyNotices` và không tạo lớp mới; lớp `unbound` giữ nguyên trong sidecar khi sửa lớp khác, không áp và báo `unbound`.
   - `TC-INT-LIQ-006`: v1 luôn trả `embed_sim: None` với bộ giữ hình học hoạt động; trait mock `FaceEmbedder` khi bật cờ trả giá trị trong bộ nhớ và không lưu sidecar/log.
-- **Hợp đồng & quyền:** `API_VERSION` tăng lên `0.57.0`, `gen-contracts` và `capability-audit` sạch; UI `bootstrap.test.ts` và `SkinPanel.test.ts` xanh (9/9). Chưa nối `SkinBackend` sản phẩm thật (thuộc T-R05-12) và UI `LiquifyPanel.svelte` (thuộc T-R05-09).
+- **Hợp đồng & quyền:** `API_VERSION` tăng lên `0.57.0`, `gen-contracts` và `capability-audit` sạch; UI `bootstrap.test.ts` và `SkinPanel.test.ts` xanh (9/9). `SkinBackend` sản phẩm đã được gắn khi mở ảnh (`session/skin/production.rs`, bổ sung cho T-R01-10), chưa kiểm liquify bằng model thật. Chưa nối UI `LiquifyPanel.svelte` (thuộc T-R05-09).
 
 ## 4. i18n / Tooltip / Guide / A11y
 - [ ] vi/en đủ key (khớp `locale.schema.json` F05)  - [ ] tooltip (thang mới Q6)  - [ ] guide `07-tao-dang-khuon-mat-va-co-the#liquify-mat` (9 slider v1)  - [ ] bàn phím/tương phản

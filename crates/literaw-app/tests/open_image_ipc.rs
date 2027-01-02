@@ -2879,6 +2879,22 @@ mod retouch_startup {
                 .get(&fx.raw_id)
                 .is_some()
         );
+        let session = fx.app.state::<SessionRegistry>().get(sid).unwrap();
+        let deadline = Instant::now() + WAIT;
+        let metrics = loop {
+            let metrics = session.skin_metrics();
+            if !metrics.faces.is_empty() || Instant::now() > deadline {
+                break metrics;
+            }
+            std::thread::sleep(Duration::from_millis(20));
+        };
+        assert_eq!(metrics.faces.len(), 1, "the real backend measured the face");
+        assert_eq!(
+            metrics.liquify.len(),
+            1,
+            "the real backend measured liquify for the face"
+        );
+        drop(session);
         fx.invoke(
             "dev_set_params",
             json!({"sessionId": id, "patch": {"geometry": {"rotate": 90}}}),
