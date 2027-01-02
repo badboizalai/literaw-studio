@@ -138,7 +138,8 @@ jobs:
         run: |
           cargo test -p literaw-testkit --test demosaic_g2 --locked --no-run
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          $dll = Get-ChildItem target/debug/build/literaw-raw-sys-*/out -Recurse -Filter libraw.dll |
+          $targetDir = if ($env:CARGO_TARGET_DIR) { $env:CARGO_TARGET_DIR } else { 'target' }
+          $dll = Get-ChildItem "$targetDir/debug/build/literaw-raw-sys-*/out" -Recurse -Filter libraw.dll -ErrorAction SilentlyContinue |
             Where-Object DirectoryName -like '*install*' | Select-Object -First 1
           if ($dll) { $dll.DirectoryName >> $env:GITHUB_PATH }
       - run: cargo test -p literaw-testkit --test demosaic_g2 --locked -- --nocapture
