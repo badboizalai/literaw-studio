@@ -1,6 +1,7 @@
 //! Preset library: system/user/pack sources, background indexing, accent-folded search,
 //! persistent order & favorites (`order.json`), and safe delete via OS Trash (REQ-L01-17).
 
+use crate::xmp::DuplicatePolicy;
 use crate::{
     Category, LoadReport, LoadedPreset, MAX_PRESET_BYTES, PACK_PUBKEYS, PackTrust, PresetError,
     PresetFile, PresetGroup, PresetName, load_preset, pack,
@@ -229,6 +230,44 @@ impl LibraryState {
             self.by_id.insert(entry.summary.id.clone(), idx);
         }
     }
+}
+
+/// Outcome of [`PresetLibrary::save_imported`].
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum ImportSave {
+    Saved(String),
+    /// Nothing written; the id is already in the library.
+    Duplicate(String),
+}
+
+/// Turns a `crs:Group` value into a folder `save_imported` accepts: invalid characters are
+/// dropped, and a group with nothing left means the root folder (REQ-L02-19).
+#[must_use]
+pub fn import_folder(group: &str) -> Option<String> {
+    let mut folder = String::new();
+    for segment in group.split('/') {
+        let segment: String = segment
+            .chars()
+            .filter(|c| !c.is_control() && !r#"\:<>"|?*"#.contains(*c))
+            .collect();
+        let segment = segment
+            .trim_start_matches(|c: char| c == '.' || c.is_whitespace())
+            .trim_end_matches(|c: char| c == '.' || c.is_whitespace());
+        if segment.is_empty() {
+            continue;
+        }
+        let separator = usize::from(!folder.is_empty());
+        if folder.len() + separator + segment.len() > 128
+            || folder.split('/').count() >= MAX_WALK_DEPTH
+        {
+            break;
+        }
+        if separator == 1 {
+            folder.push('/');
+        }
+        folder.push_str(segment);
+    }
+    (!folder.is_empty()).then_some(folder)
 }
 
 /// Preset library managing system, user, and pack presets (REQ-L01-17).
@@ -470,6 +509,73 @@ impl PresetLibrary {
         state.entries.push(entry);
         state.rebuild_indices();
         Ok((id, report))
+    }
+
+    /// Saves a preset built by the `.xmp` importer, keeping its content-derived `x_` id
+    /// (REQ-L02-19). `Replace` overwrites the existing file where it is.
+    ///
+    /// # Errors
+    /// [`LibraryError::ReadOnly`] when replacing a system or pack preset, or an invalid preset,
+    /// folder or write.
+    pub fn save_imported(
+        &self,
+        mut preset: PresetFile,
+        folder: Option<&str>,
+        on_duplicate: DuplicatePolicy,
+    ) -> Result<ImportSave, LibraryError> {
+        let mut folder = folder.map(validate_folder).transpose()?;
+        let mut guard = self.lock_ready();
+        let state = guard.as_mut().ok_or(LibraryError::NotFound)?;
+        let mut replaced = None;
+        if let Some(&index) = state.by_id.get(&preset.id) {
+            match on_duplicate {
+                DuplicatePolicy::Ask | DuplicatePolicy::Skip => {
+                    return Ok(ImportSave::Duplicate(preset.id));
+                }
+                DuplicatePolicy::Replace => {
+                    if state.entries[index].summary.readonly {
+                        return Err(LibraryError::ReadOnly);
+                    }
+                    folder.clone_from(&state.entries[index].summary.folder);
+                    replaced = Some(index);
+                }
+                DuplicatePolicy::KeepBoth => {
+                    let mut suffix: u32 = 2;
+                    while state.by_id.contains_key(&format!("{}_{suffix}", preset.id)) {
+                        suffix += 1;
+                    }
+                    preset.id = format!("{}_{suffix}", preset.id);
+                }
+            }
+        }
+        let bytes = serde_json::to_vec_pretty(&preset).map_err(io::Error::other)?;
+        let loaded = load_preset(&bytes)?;
+        let id = loaded.file.id.clone();
+        let dest = if let Some(index) = replaced {
+            let path = state.entries[index].path.clone();
+            atomic_write(&path, &bytes)?;
+            path
+        } else {
+            let dir = prepare_save_folder(&self.dirs.user_dir, folder.as_deref())?;
+            let mut output = AtomicFile::create(&dir, &format!("{id}{PRESET_SUFFIX}"))?;
+            output.write_all(&bytes)?;
+            output.commit(false)?
+        };
+        let entry = build_indexed_entry(
+            dest,
+            &bytes,
+            loaded,
+            PresetSource::User,
+            None,
+            folder,
+            false,
+        );
+        match replaced {
+            Some(index) => state.entries[index] = entry,
+            None => state.entries.push(entry),
+        }
+        state.rebuild_indices();
+        Ok(ImportSave::Saved(id))
     }
 
     /// Assigns a user ID and atomically writes and indexes a new preset in the selected folder.

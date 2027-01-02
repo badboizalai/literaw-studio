@@ -22,6 +22,7 @@ use literaw_app::library::thumbs::{ThumbServiceConfig, ThumbnailService};
 use literaw_app::net::models::MODELS_HOST;
 use literaw_app::paths::AppPaths;
 use literaw_app::preset::thumb::PresetThumbs;
+use literaw_app::preset::xmp_commands::XmpBatchResults;
 use literaw_app::profiles::commands::ProfilesDir;
 use literaw_app::session::frames::mount_preview;
 use literaw_app::session::lens_db::LensDbHandle;
@@ -76,6 +77,7 @@ fn mount_library(
     app.manage(library);
     app.manage(JobRegistry::new(app.handle().clone()));
     app.manage(BatchState::default());
+    app.manage(XmpBatchResults::default());
     Ok(())
 }
 
