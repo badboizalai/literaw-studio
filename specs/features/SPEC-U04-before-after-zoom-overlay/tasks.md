@@ -141,8 +141,8 @@ IMP liên quan: IMP-UI-003, IMP-UI-010.
 - **Routing:** model=opus · effort=high · agent=reviewer
 - **Test trước:** n/a (review)
 - **DoD:**
-  - [ ] Ma trận AC đủ bằng chứng
-- **Trạng thái:** Todo
+  - [x] Ma trận AC đủ bằng chứng
+- **Trạng thái:** Done (PR #770)
 
 ## T-U04-13 — Mở ảnh từ Thư viện và gắn `ImageCanvas` vào module Chỉnh sửa
 - **Refs:** CHG-0085, REQ-U04-01, REQ-U04-06, REQ-U04-20
