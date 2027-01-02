@@ -258,14 +258,7 @@ pub async fn ctx_apply(
                         _ => e,
                     })
             };
-            super::apply::apply(
-                &session,
-                catalog()?,
-                &library,
-                &settings.get(),
-                faces,
-                &opts,
-            )
+            super::apply::apply(&session, catalog()?, &library, &settings.get(), faces, opts)
         })
         .await
     })

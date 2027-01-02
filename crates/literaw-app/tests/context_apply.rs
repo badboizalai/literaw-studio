@@ -128,7 +128,7 @@ impl Fixture {
     fn apply_with(
         &self,
         session: &EditSession,
-        opts: &ApplyContextOpts,
+        opts: ApplyContextOpts,
         faces: impl Fn() -> Result<Arc<FaceSet>, IpcError>,
     ) -> Result<Option<u32>, ErrorCode> {
         let (catalog, library) = (&self.catalog, &self.library);
@@ -139,7 +139,7 @@ impl Fixture {
     fn apply(
         &self,
         session: &EditSession,
-        opts: &ApplyContextOpts,
+        opts: ApplyContextOpts,
     ) -> Result<Option<u32>, ErrorCode> {
         self.apply_with(session, opts, || {
             Err(IpcError::new(ErrorCode::InvalidState))
@@ -254,7 +254,7 @@ fn consecutive_applies_have_distinct_entries_and_one_undo_each() {
         .unwrap();
     let before = params(&session);
 
-    let ids = [(); 2].map(|()| fixture.apply(&session, &TONE).unwrap());
+    let ids = [(); 2].map(|()| fixture.apply(&session, TONE).unwrap());
     let after = params(&session);
     assert_eq!(after["saturation"], 100); // 92 + 5 + 5, cut at the schema limit
     assert_eq!(after["wb"], before["wb"]); // warmth 0
@@ -272,7 +272,7 @@ fn consecutive_applies_have_distinct_entries_and_one_undo_each() {
 
     // At the limit the patch is empty.
     let version = session.version();
-    assert_eq!(fixture.apply(&session, &TONE), Ok(None));
+    assert_eq!(fixture.apply(&session, TONE), Ok(None));
     assert_eq!(session.history_list(), history);
     assert_eq!(session.version(), version);
 
@@ -300,13 +300,13 @@ fn warmth_starts_from_the_as_shot_wb() {
         .unwrap();
     let before = params(&session);
     // No settled frame yet: the as-shot WB is unknown.
-    assert_eq!(fixture.apply(&session, &TONE), Err(ErrorCode::InvalidState));
+    assert_eq!(fixture.apply(&session, TONE), Err(ErrorCode::InvalidState));
     assert_eq!(params(&session), before);
 
     // 1e6 / 5200 - 3 mired = 5282.4 K, in steps of 50 K.
     session.set_as_shot_wb(as_shot(5200.0, 7.4, WbSource::AsShot));
     for saturation in [-3, -6] {
-        fixture.apply(&session, &TONE).unwrap().unwrap();
+        fixture.apply(&session, TONE).unwrap().unwrap();
         let after = params(&session);
         assert_eq!(
             after["wb"],
@@ -322,7 +322,7 @@ fn warmth_starts_from_the_as_shot_wb() {
     let (temp_k, duv) = literaw_color::cct::cct_duv_from_xy(literaw_color::primaries::D65_XY);
     let tint = duv / TINT_TO_DUV;
     session.set_as_shot_wb(as_shot(temp_k, tint, WbSource::AsShotFallbackD65));
-    fixture.apply(&session, &TONE).unwrap().unwrap();
+    fixture.apply(&session, TONE).unwrap().unwrap();
     let wb = &params(&session)["wb"];
     let expected = (1e6 / (1e6 / temp_k - 3.0) / 50.0).round() * 50.0;
     assert_eq!(wb["temp_k"].as_f64(), Some(expected));
@@ -342,24 +342,24 @@ fn a_part_that_cannot_be_built_changes_nothing() {
 
     // No pack, no skin analysis, no face analysis, no face, no usable face.
     assert_eq!(
-        fixture.apply(&session, &PRESET),
+        fixture.apply(&session, PRESET),
         Err(ErrorCode::InvalidState)
     );
     assert_eq!(
-        fixture.apply_with(&session, &RETOUCH, || Ok(faces(&[1]))),
+        fixture.apply_with(&session, RETOUCH, || Ok(faces(&[1]))),
         Err(ErrorCode::InvalidState)
     );
     session.set_skin_backend(Arc::new(Skin));
     assert_eq!(
-        fixture.apply(&session, &RETOUCH),
+        fixture.apply(&session, RETOUCH),
         Err(ErrorCode::InvalidState)
     );
     assert_eq!(
-        fixture.apply_with(&session, &RETOUCH, || Err(IpcError::new(ErrorCode::NoFace))),
+        fixture.apply_with(&session, RETOUCH, || Err(IpcError::new(ErrorCode::NoFace))),
         Err(ErrorCode::NoFace)
     );
     assert_eq!(
-        fixture.apply_with(&session, &RETOUCH, || Ok(faces(&[9]))),
+        fixture.apply_with(&session, RETOUCH, || Ok(faces(&[9]))),
         Err(ErrorCode::NoFace)
     );
     assert_eq!(state(), before);
@@ -376,7 +376,7 @@ fn resolves_the_context_like_the_selector() {
     for context in [None, Some("removed")] {
         let fixture = Fixture::new(context);
         let session = fixture.open();
-        assert_eq!(fixture.apply(&session, &TONE), Err(ErrorCode::InvalidState));
+        assert_eq!(fixture.apply(&session, TONE), Err(ErrorCode::InvalidState));
         assert!(session.history_list().entries.is_empty());
     }
     let mut fixture = Fixture::new(None);
@@ -386,7 +386,7 @@ fn resolves_the_context_like_the_selector() {
         .unwrap();
     fixture.settings = store.get();
     let session = fixture.open();
-    fixture.apply(&session, &TONE).unwrap().unwrap();
+    fixture.apply(&session, TONE).unwrap().unwrap();
     assert_eq!(
         session.history_list().entries[0]
             .label_params
@@ -407,7 +407,7 @@ fn an_edit_during_the_build_is_not_overwritten() {
     // `faces` runs in the middle of the build; the first `edits` calls change the image.
     let apply = |edits: i32| {
         calls.set(0);
-        fixture.apply_with(&session, &RETOUCH, || {
+        fixture.apply_with(&session, RETOUCH, || {
             calls.set(calls.get() + 1);
             if calls.get() <= edits {
                 let value = 20 + calls.get();
@@ -444,7 +444,7 @@ fn level_zero_keeps_the_existing_retouch() {
             .unwrap();
         let before = layers(&session);
         assert_eq!(before.len(), 1);
-        fixture.apply(&session, &RETOUCH).unwrap().unwrap();
+        fixture.apply(&session, RETOUCH).unwrap().unwrap();
         assert_eq!(layers(&session), before, "{context}");
     }
 }
@@ -466,7 +466,7 @@ fn corporate_retouch_keeps_the_tone_and_never_warps() {
     let hand = layers(&session)[0].clone();
 
     fixture
-        .apply_with(&session, &RETOUCH, || Ok(faces(&[1, 2])))
+        .apply_with(&session, RETOUCH, || Ok(faces(&[1, 2])))
         .unwrap()
         .unwrap();
     let all = layers(&session);
@@ -502,7 +502,7 @@ fn retouch_uses_the_level_and_smoothing_of_the_profile() {
     session.set_as_shot_wb(as_shot(5200.0, 0.0, WbSource::AsShot));
     for _ in 0..2 {
         fixture
-            .apply_with(&session, &RETOUCH, || Ok(faces(&[1])))
+            .apply_with(&session, RETOUCH, || Ok(faces(&[1])))
             .unwrap()
             .unwrap();
         // The second apply replaces the automatic layers.
@@ -529,7 +529,7 @@ fn preset_and_retouch_join_the_tone_in_one_entry() {
     let before = params(&session);
 
     fixture
-        .apply_with(&session, &BOTH, || Ok(faces(&[1])))
+        .apply_with(&session, BOTH, || Ok(faces(&[1])))
         .unwrap()
         .unwrap();
     let after = params(&session);
@@ -542,7 +542,7 @@ fn preset_and_retouch_join_the_tone_in_one_entry() {
     assert_eq!(params(&session), before);
 
     // Only the tone without the option.
-    fixture.apply(&session, &TONE).unwrap().unwrap();
+    fixture.apply(&session, TONE).unwrap().unwrap();
     assert_eq!(params(&session)["tone"]["contrast"], 35);
 }
 

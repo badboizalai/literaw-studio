@@ -38,7 +38,7 @@ pub fn apply(
     library: &PresetLibrary,
     settings: &Settings,
     faces: impl Fn() -> IpcResult<Arc<FaceSet>>,
-    opts: &ApplyContextOpts,
+    opts: ApplyContextOpts,
 ) -> IpcResult<Option<u32>> {
     session.writable()?;
     let stored = session.stored_context().ok_or_else(not_ready)?;
