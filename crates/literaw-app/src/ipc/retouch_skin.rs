@@ -8,6 +8,7 @@ use literaw_retouch::features::{CapHit, FeatureLayer, FeatureMetrics, FeatureNot
 use literaw_retouch::guard::resolve;
 use literaw_retouch::skin::SkinMode;
 use literaw_retouch::skin::metrics::SkinMetrics;
+use literaw_retouch::tone::TonePreset;
 use serde::{Deserialize, Serialize};
 use specta::Type;
 use tauri::{AppHandle, Manager, State};
@@ -18,7 +19,7 @@ use super::retouch_faces::FaceIpcState;
 use super::retouch_liquify::{LiquifyMetricsDto, LiquifyNoticeDto};
 use super::version::SessionRegistry;
 use crate::session::commands::ParamsJson;
-use crate::session::skin::{LiquifyLayerKind, feature_kind, liquify_kind};
+use crate::session::skin::{LiquifyLayerKind, feature_kind, liquify_kind, tone_kind};
 
 /// Automatic levels 1–3 (spec §6.1); level 0 deletes the automatic layers.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize, Type)]
@@ -38,6 +39,74 @@ impl SkinLevel {
             Self::Studio => 3,
         }
     }
+}
+
+/// Wire values of `skinTone` in `ret_apply_auto` (`contracts/ipc-retouch-tone.md` §1).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Type)]
+#[serde(rename_all = "lowercase")]
+pub enum SkinToneWire {
+    Keep,
+    Cool,
+    Warm,
+    Cream,
+    Honey,
+}
+
+impl SkinToneWire {
+    /// Maps the IPC wire token to the stored R03/L01 preset id.
+    #[must_use]
+    pub const fn to_preset(self) -> TonePreset {
+        match self {
+            Self::Keep => TonePreset::Keep,
+            Self::Cool => TonePreset::CoolWhite,
+            Self::Warm => TonePreset::WarmWhite,
+            Self::Cream => TonePreset::Cream,
+            Self::Honey => TonePreset::Honey,
+        }
+    }
+
+    /// Maps an L01 `retouch_recipe.skin_tone` stored id to the wire token.
+    #[must_use]
+    pub fn from_recipe_id(id: &str) -> Option<Self> {
+        match id {
+            "keep" => Some(Self::Keep),
+            "cool_white" => Some(Self::Cool),
+            "warm_white" => Some(Self::Warm),
+            "cream" => Some(Self::Cream),
+            "honey" => Some(Self::Honey),
+            _ => None,
+        }
+    }
+}
+
+/// Decode the value inside the command so invalid input uses the F04 error envelope.
+#[derive(Debug, Deserialize, Type)]
+#[serde(transparent)]
+#[specta(transparent)]
+pub struct SkinToneArg(#[specta(type = SkinToneWire)] serde_json::Value);
+
+impl SkinToneArg {
+    fn parse(self) -> Result<SkinToneWire, IpcError> {
+        serde_json::from_value(self.0)
+            .map_err(|_| IpcError::new(ErrorCode::InvalidArg).with_param("path", "/skinTone"))
+    }
+}
+
+/// Reason for an R03 info notice (`contracts/ipc-retouch-tone.md`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Type)]
+#[serde(rename_all = "snake_case")]
+pub enum ToneNoticeReasonDto {
+    CtxBlocked,
+    BodyMaskUnavailable,
+    AiLowConfidence,
+}
+
+/// Per-face R03 info notice returned by `ret_apply_auto` and `ret_layer_upsert`.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub struct ToneNoticeDto {
+    pub face_id: String,
+    pub reason: ToneNoticeReasonDto,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Type)]
@@ -289,6 +358,8 @@ pub struct ApplyAutoResult {
     pub metrics: Vec<SkinMetricsDto>,
     pub skipped: Vec<SkippedFace>,
     pub feature_notices: Vec<FeatureNoticeDto>,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub tone_notices: Vec<ToneNoticeDto>,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Type)]
@@ -300,6 +371,8 @@ pub struct LayerUpserted {
     pub scale_fallback: bool,
     pub feature_notices: Vec<FeatureNoticeDto>,
     pub liquify_notices: Vec<LiquifyNoticeDto>,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub tone_notices: Vec<ToneNoticeDto>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Type)]
@@ -338,8 +411,10 @@ pub async fn ret_apply_auto(
     level: SkinLevel,
     face_ids: Option<Vec<String>>,
     context_id: Option<String>,
+    skin_tone: Option<SkinToneArg>,
 ) -> Result<ApplyAutoResult, IpcError> {
     ipc_guard("ret_apply_auto", || async {
+        let skin_tone = skin_tone.map(SkinToneArg::parse).transpose()?;
         let session = sessions.get(&session_id)?;
         let faces = app
             .try_state::<Arc<FaceIpcState>>()
@@ -349,9 +424,33 @@ pub async fn ret_apply_auto(
         // the level default percentage; load the catalog profile here once R06 is wired.
         let id = context_id.as_deref().and_then(canonical_id);
         let context = resolve(id.unwrap_or("none"), None, Some(level.number())).context;
-        session.retouch_apply_auto(&faces.faces, level, face_ids.as_deref(), None, &context)
+        session.retouch_apply_auto_with_tone(
+            &faces.faces,
+            level,
+            face_ids.as_deref(),
+            None,
+            &context,
+            skin_tone,
+        )
     })
     .await
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    // TC-INT-SKIN-070
+    #[test]
+    fn malformed_skin_tone_returns_an_ipc_error_with_path() -> Result<(), serde_json::Error> {
+        for value in [serde_json::json!("porcelain"), serde_json::json!(42)] {
+            let arg: SkinToneArg = serde_json::from_value(value)?;
+            let err = arg.parse().expect_err("invalid skinTone");
+            assert_eq!(err.code, ErrorCode::InvalidArg);
+            assert_eq!(serde_json::to_value(err)?["params"]["path"], "/skinTone");
+        }
+        Ok(())
+    }
 }
 
 /// # Errors
@@ -376,6 +475,13 @@ pub async fn ret_layer_upsert(
                     session.liquify_layer_upsert(&layer, &faces.faces)
                 }
             };
+        }
+        if tone_kind(&layer.kind) {
+            let faces = app
+                .try_state::<Arc<FaceIpcState>>()
+                .ok_or_else(|| IpcError::new(ErrorCode::InvalidState))?
+                .require_faces(&session_id)?;
+            return session.tone_layer_upsert(&layer, &faces.faces);
         }
         if feature_kind(&layer.kind).is_none() {
             return session.skin_layer_upsert(&layer);

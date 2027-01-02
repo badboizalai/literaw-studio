@@ -165,7 +165,7 @@ fn observation_data_stays_out_of_the_persisted_params() {
             || async { session.skin_apply_auto(&[face()], SkinLevel::Studio, None, None) },
         ))
         .unwrap();
-        assert_eq!(result.layer_ids.len(), 3);
+        assert_eq!(result.layer_ids.len(), 5);
         let measured = wait_metrics(&session);
         assert!(measured["teethLStar"].is_array());
         assert!(
@@ -426,23 +426,25 @@ fn auto_defaults_and_r06_limit_share_one_history_change_and_keep_manual_layers()
     let manual = session.feature_layer_upsert(&eye, &[face()]).unwrap();
     assert!(history.try_recv().is_ok());
     let mut previous_ids = None;
-    for (profile, level, expected) in [
-        ("corporate", SkinLevel::Light, [10, 25, 0, 15]),
-        ("wedding", SkinLevel::Natural, [20, 40, 15, 25]),
-        ("wedding", SkinLevel::Studio, [30, 50, 25, 35]),
+    for (profile, level, expected, expected_auto) in [
+        ("corporate", SkinLevel::Light, [10, 25, 0, 15], 9),
+        ("wedding", SkinLevel::Natural, [20, 40, 15, 25], 15),
+        ("wedding", SkinLevel::Studio, [30, 50, 25, 35], 15),
     ] {
         let context = literaw_retouch::guard::resolve(profile, None, Some(level.number())).context;
         let applied = session
             .retouch_apply_auto(&faces, level, None, None, &context)
             .unwrap();
-        assert_eq!(applied.layer_ids.len(), 9);
-        if let Some(previous) = previous_ids.replace(applied.layer_ids.clone()) {
+        assert_eq!(applied.layer_ids.len(), expected_auto);
+        if expected_auto == 15
+            && let Some(previous) = previous_ids.replace(applied.layer_ids.clone())
+        {
             assert_eq!(applied.layer_ids, previous);
         }
         assert!(applied.feature_notices.is_empty());
         let current = session.params().params.0;
         let layers = current["retouch"]["layers"].as_array().unwrap();
-        assert_eq!(layers.len(), 10);
+        assert_eq!(layers.len(), expected_auto + 1);
         let saved_manual = layers.iter().find(|l| l["id"] == manual.layer_id).unwrap();
         assert_eq!(saved_manual["params"], eye.params.0);
         let auto_eye = layers
