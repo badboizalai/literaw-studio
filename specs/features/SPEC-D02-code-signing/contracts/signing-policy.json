@@ -41,8 +41,8 @@
   "files_ours_source": "packaging/bundle-manifest.json (entries with sign = \"ours\") + uninstall.exe + *-setup.exe + *-offline-setup.exe",
   "tag_policy": {
     "stable": { "pattern": "^v\\d+\\.\\d+\\.\\d+$", "provider_none_allowed": false },
-    "prerelease": { "pattern": "^v\\d+\\.\\d+\\.\\d+-(beta|rc)\\.\\d+$", "provider_none_allowed": true, "unsigned_suffix": "-UNSIGNED" },
-    "other": { "signing": false, "artifact_suffix": "-unsigned" }
+    "prerelease": { "pattern": "^v\\d+\\.\\d+\\.\\d+-(beta|rc)\\.\\d+$", "provider_none_allowed": false },
+    "other": { "signing": false, "artifact_suffix": "-unsigned", "$comment": "Internal CI artefacts only; never publish, feed to updater, or distribute to testers." }
   },
   "error_codes": ["NotSigned", "HashMismatch", "NoTimestamp", "SIGNER_NOT_ALLOWED", "PUBLISHER_MISMATCH", "VENDOR_RESIGNED", "SIG_ORDER", "PORTABLE_DIVERGES"]
 }

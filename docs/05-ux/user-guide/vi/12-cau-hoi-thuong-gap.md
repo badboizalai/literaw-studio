@@ -35,6 +35,12 @@ keywords: [faq, lỗi, chậm, gpu, raw, hỏi đáp]
 | Mất chỉnh sửa | Kiểm tra file `.literaw.json` còn bên cạnh ảnh |
 Nếu vẫn lỗi, mở **Trợ giúp > Gửi báo cáo lỗi** (tùy chọn).
 
+## Kiểm tra chữ ký và cảnh báo SmartScreen {#smartscreen}
+
+Mọi bản LiteRAW Studio gửi cho người dùng, kể cả beta kín, đều phải có chữ ký số. Trước khi mở bộ cài, bấm chuột phải vào tệp, chọn **Properties → Digital Signatures** và xem thông tin chi tiết để xác nhận chữ ký hợp lệ và đúng nhà phát hành đã công bố. Nếu kênh phát hành cung cấp mã SHA-256, hãy đối chiếu với mã của tệp đã tải.
+
+Nếu SmartScreen cảnh báo, chữ ký thiếu hoặc không hợp lệ, hoặc mã SHA-256 không khớp, hãy dừng cài đặt và liên hệ kênh hỗ trợ đã cung cấp bộ cài.
+
 ## Bộ nhớ đệm {#bo-nho-dem}
 
 Bộ nhớ đệm giữ ảnh thu nhỏ, kết quả AI và tệp tạm để ứng dụng mở lại dữ liệu nhanh hơn. Trong **Cài đặt > Bộ nhớ đệm & thư mục**, bạn có thể xem dung lượng, đặt giới hạn riêng cho ảnh thu nhỏ và kết quả AI, hoặc xóa từng loại hay toàn bộ. Ứng dụng sẽ tạo lại dữ liệu cần thiết; ảnh gốc, preset và dữ liệu chỉnh sửa không bị xóa.
