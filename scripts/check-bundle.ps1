@@ -41,8 +41,8 @@ function Get-FileMap([string]$Root) {
     return $map
 }
 
-$sevenZip = (Get-Command 7z -ErrorAction SilentlyContinue).Source
-if (-not $sevenZip) { $sevenZip = Join-Path $env:ProgramFiles "7-Zip\7z.exe" }
+$found = Get-Command 7z -ErrorAction SilentlyContinue
+$sevenZip = if ($found) { $found.Source } else { Join-Path $env:ProgramFiles "7-Zip\7z.exe" }
 if (-not (Test-Path -LiteralPath $sevenZip)) { throw "7-Zip (7z) not found" }
 if (-not (Get-Command dumpbin.exe -ErrorAction SilentlyContinue)) {
     throw "dumpbin.exe not found: run inside an MSVC developer shell"
