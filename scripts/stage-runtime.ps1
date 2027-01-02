@@ -111,11 +111,11 @@ function Build-LibRawRouteB([string]$BuildDir, [string]$InstallDir, [string]$Cod
         }
     }
     Write-Host "Building LibRaw route B via CMake -> $InstallDir"
-    & cmake @cmakeArgs
+    & cmake @cmakeArgs | Out-Host
     if ($LASTEXITCODE -ne 0) { throw "CMake configure for LibRaw route B failed (exit $LASTEXITCODE)" }
-    & cmake --build $BuildDir --config Release
+    & cmake --build $BuildDir --config Release | Out-Host
     if ($LASTEXITCODE -ne 0) { throw "CMake build for LibRaw route B failed (exit $LASTEXITCODE)" }
-    & cmake --install $BuildDir --config Release --prefix $InstallDir
+    & cmake --install $BuildDir --config Release --prefix $InstallDir | Out-Host
     if ($LASTEXITCODE -ne 0) { throw "CMake install for LibRaw route B failed (exit $LASTEXITCODE)" }
     return (Resolve-Path -LiteralPath $InstallDir).Path
 }
