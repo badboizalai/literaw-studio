@@ -96,7 +96,7 @@ flowchart LR
 - **Routing:** model=haiku · effort=medium · agent=test-writer (Imaging duyệt golden)
 - **Test trước:** TC-GOLD-FX-007, TC-PERF-FX-001, TC-PERF-FX-002 — kiểm ΔE00/SSIM, thống kê GPU và đường tương tác app.
 - **DoD:** Báo đúng kết quả và cấu hình máy, không đánh dấu đạt nếu chưa đo, golden cần PR riêng.
-- **Trạng thái:** Todo
+- **Trạng thái:** Partial — Có bộ đo; còn đối chiếu ba adapter, đo Windows và PR golden riêng.
 
 ## T-L03-09 — Thư viện texture leak thủ tục
 - **Phạm vi:** Hoãn sau v1. Chỉ lập lại kế hoạch khi FR-115 được xếp lịch.

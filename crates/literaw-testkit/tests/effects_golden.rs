@@ -777,3 +777,613 @@ mod light_effects {
         }
     }
 }
+
+// TC-GOLD-FX-007 — G1–G8 × the 12 v1 configurations: CPU golden, then GPU/CPU, tile/full and
+// preview/export parity through the shared Develop executor on every adapter of the machine.
+// The G1–G8 images are synthetic stand-ins for the groups of docs/08-qa/04; the baselines in
+// `testdata/golden/effects/manifest.json` await Imaging review. Never regenerate them to turn a
+// failing test green.
+mod matrix {
+    #![allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)]
+
+    use std::collections::BTreeMap;
+    use std::sync::{Arc, Mutex};
+
+    use literaw_color::icc::TargetKind;
+    use literaw_color::measure::{Mt0, delta_e_2000, xyz_to_lab};
+    use literaw_color::primaries::{D50_XY, D65_XY, SRGB, mat_mul, mat_vec};
+    use literaw_color::transfer::Transfer;
+    use literaw_core::export::{
+        ExportRender, ExportSource, RowInfo, RowSink, SinkErr, TileExporter,
+    };
+    use literaw_core::graph::{
+        AdapterClass, CacheBudget, CacheKey, DevelopConfig, DevelopExecutor, MemoryNodeCache,
+        PreviewRequest, Quality, RenderCtx, Roi, SourceColor,
+    };
+    use literaw_core::nodes::effects::cpu_ref::{EffectsFrame, apply, prepare_light};
+    use literaw_core::nodes::output::{BitDepth, OutputTarget, OutputTransform};
+    use literaw_core::params::{DevelopParams, Effects, GlowMode, SourceKind};
+    use literaw_core::pyramid::{LinearImage, PreviewPyramid, downsample2x};
+    use literaw_core::tiles::global::GlobalData;
+    use literaw_gpu::adapters::{BLOCKED_SOFTWARE, list_adapters};
+    use literaw_gpu::develop::{DevelopGpu, DevelopSource};
+    use literaw_gpu::selftest::{SelftestConfig, acquire_adapter};
+    use tokio_util::sync::CancellationToken;
+
+    use super::{demosaic_util::block_on, identity_map};
+
+    const MANIFEST: &str = concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../testdata/golden/effects/manifest.json"
+    );
+    const HASH: &str = "b3:0123456789abcdef0123456789abcdef";
+    const IMAGES: [&str; 8] = ["g1", "g2", "g3", "g4", "g5", "g6", "g7", "g8"];
+    /// Small frame for the CPU golden; the parity frame is wider than one 1024² tile.
+    const GOLDEN: (u32, u32) = (256, 160);
+    const PARITY: (u32, u32) = (1088, 640);
+
+    fn noise(x: u32, y: u32) -> f32 {
+        let h = x.wrapping_mul(0x9E37_79B1) ^ y.wrapping_mul(0x85EB_CA77);
+        ((h ^ (h >> 15)).wrapping_mul(0x2C1B_3C6D) >> 16) as f32 / 65535.0
+    }
+
+    /// Synthetic stand-in for golden group `name` (linear Rec.2020).
+    fn image(name: &str, (width, height): (u32, u32)) -> LinearImage {
+        let spot =
+            |u: f32, v: f32, cu: f32, cv: f32| (u - cu).abs() < 0.015 && (v - cv).abs() < 0.02;
+        let data = (0..height)
+            .flat_map(|y| (0..width).map(move |x| (x, y)))
+            .map(|(x, y)| {
+                let (u, v) = (
+                    (x as f32 + 0.5) / width as f32,
+                    (y as f32 + 0.5) / height as f32,
+                );
+                let rgb = match name {
+                    // Synthetic: grey ramp over saturated primaries.
+                    "g1" if v < 0.5 => [u, u, u],
+                    "g1" => [u, (1.0 - u) * 0.8, v - 0.4],
+                    // Camera-like daylight: smooth scene with sensor noise.
+                    "g2" => {
+                        let noise_offset = 0.02 * (noise(x, y) - 0.5);
+                        [
+                            0.12 + 0.5 * u + noise_offset,
+                            0.18 + 0.3 * v + noise_offset,
+                            0.1 + 0.25 * (1.0 - u) + noise_offset,
+                        ]
+                    }
+                    // Skin tones on a studio backdrop.
+                    "g3" if (0.25..0.75).contains(&u) && (0.15..0.85).contains(&v) => {
+                        let brightness = 0.5 + v;
+                        [0.42 * brightness, 0.24 * brightness, 0.17 * brightness]
+                    }
+                    "g3" => [0.06, 0.07, 0.09],
+                    // Landscape: bright sky over foliage.
+                    "g4" if v < 0.4 => [0.35 + 0.5 * u, 0.55 + 0.4 * u, 1.1],
+                    "g4" => [0.05 + 0.1 * u, 0.12 + 0.15 * v, 0.03],
+                    // Extremes: crushed blacks, clipped whites, HDR 16.
+                    "g5" if spot(u, v, 0.5, 0.5) => [16.0, 16.0, 16.0],
+                    "g5" if u < 0.33 => [0.0005 * v, 0.0, 0.0],
+                    "g5" if u > 0.66 => [1.0 + 7.0 * v, 1.0, 0.9],
+                    // Grey background for extremes, and neutral grey for LUT/preset work.
+                    "g5" | "g7" => [0.18, 0.18, 0.18],
+                    // Non-RAW: display-referred gradient in [0, 1].
+                    "g6" => [u * u, v * v, (u * v).sqrt()],
+                    // Night neon.
+                    _ if spot(u, v, 0.3, 0.4) => [6.0, 0.4, 2.5],
+                    _ if spot(u, v, 0.65, 0.55) => [0.5, 4.5, 8.0],
+                    _ if spot(u, v, 0.5, 0.25) => [10.0, 9.0, 8.0],
+                    _ => [0.01 + 0.02 * v, 0.01, 0.02 + 0.02 * u],
+                };
+                [rgb[0], rgb[1], rgb[2], 1.0]
+            })
+            .collect();
+        LinearImage {
+            w: width,
+            h: height,
+            data,
+        }
+    }
+
+    fn configs() -> [(&'static str, Effects); 12] {
+        let with = |f: fn(&mut Effects)| {
+            let mut e = Effects::default();
+            f(&mut e);
+            e
+        };
+        [
+            (
+                "grain_fine",
+                with(|e| (e.grain.amount, e.grain.size, e.grain.roughness) = (50, 50, 50)),
+            ),
+            (
+                "grain_coarse",
+                with(|e| (e.grain.amount, e.grain.size, e.grain.roughness) = (60, 80, 60)),
+            ),
+            ("vignette_dark", with(|e| e.vignette.amount = -60)),
+            (
+                "vignette_round",
+                with(|e| (e.vignette.amount, e.vignette.roundness) = (40, 100)),
+            ),
+            (
+                "vignette_protect",
+                with(|e| (e.vignette.amount, e.vignette.highlights) = (-60, 100)),
+            ),
+            (
+                "bloom",
+                with(|e| (e.glow.amount, e.glow.radius, e.glow.threshold) = (60, 30, 70)),
+            ),
+            (
+                "bloom_wide",
+                with(|e| (e.glow.amount, e.glow.radius, e.glow.threshold) = (40, 80, 40)),
+            ),
+            (
+                "orton",
+                with(|e| {
+                    (e.glow.amount, e.glow.radius, e.glow.mode) = (60, 30, GlowMode::Orton);
+                }),
+            ),
+            (
+                "halation",
+                with(|e| (e.halation.amount, e.halation.radius) = (70, 40)),
+            ),
+            (
+                "halation_tight",
+                with(|e| (e.halation.amount, e.halation.radius) = (100, 10)),
+            ),
+            (
+                "all_bloom",
+                with(|e| {
+                    (e.glow.amount, e.halation.amount) = (50, 60);
+                    (e.vignette.amount, e.grain.amount) = (-30, 40);
+                }),
+            ),
+            (
+                "all_orton",
+                with(|e| {
+                    e.glow.mode = GlowMode::Orton;
+                    (e.glow.amount, e.halation.amount) = (80, 80);
+                    (e.vignette.amount, e.grain.amount) = (-70, 70);
+                }),
+            ),
+        ]
+    }
+
+    fn cpu_reference(source: &LinearImage, effects: &Effects) -> Vec<[f32; 3]> {
+        let size = (source.w, source.h);
+        let l3 = downsample2x(&downsample2x(&downsample2x(source)));
+        let light = GlobalData {
+            key: CacheKey([0; 32]),
+            textures: prepare_light(&l3, effects, size),
+            stats: vec![],
+        };
+        let frame = EffectsFrame {
+            roi: Roi {
+                x: 0,
+                y: 0,
+                w: size.0,
+                h: size.1,
+            },
+            level: 0,
+            source_size: size,
+            view_size: size,
+            resize_scale: 1.0,
+            source_fast_hash: HASH,
+            source_to_view: &Some,
+        };
+        let input: Vec<f32> = source
+            .data
+            .iter()
+            .flat_map(|p| [p[0], p[1], p[2]])
+            .collect();
+        let output = apply(&input.into(), effects, &frame, Some(&light)).unwrap();
+        output.pixels.as_chunks::<3>().0.to_vec()
+    }
+
+    /// Lab at a fixed 6 × 4 grid of pixels.
+    fn samples(pixels: &[[f32; 3]]) -> Vec<[f32; 3]> {
+        let mt = Mt0::new().unwrap();
+        let (w, h) = GOLDEN;
+        (0..4)
+            .flat_map(|row| (0..6).map(move |col| (col, row)))
+            .map(|(col, row)| {
+                let (x, y) = ((2 * col + 1) * w / 12, (2 * row + 1) * h / 8);
+                mt.mt1(pixels[(y * w + x) as usize])
+                    .map(|v| (v * 1.0e4).round() as f32 / 1.0e4)
+            })
+            .collect()
+    }
+
+    fn baselines() -> BTreeMap<String, Vec<[f32; 3]>> {
+        let mut out = BTreeMap::new();
+        for name in IMAGES {
+            let source = image(name, GOLDEN);
+            for (config, effects) in configs() {
+                out.insert(
+                    format!("{name}/{config}"),
+                    samples(&cpu_reference(&source, &effects)),
+                );
+            }
+        }
+        out
+    }
+
+    // TC-GOLD-FX-007
+    #[test]
+    #[ignore = "requires the independently reviewed golden manifest"]
+    fn cpu_matches_the_effects_golden_matrix() {
+        if env!("CARGO_PKG_NAME") != "literaw-testkit" {
+            return; // n16_grain includes this file for the shared grain-statistics helper.
+        }
+        let path = std::env::var("LITERAW_EFFECTS_MANIFEST").unwrap_or_else(|_| MANIFEST.into());
+        let text = std::fs::read_to_string(path).unwrap();
+        let manifest: serde_json::Value = serde_json::from_str(&text).unwrap();
+        let expected: BTreeMap<String, Vec<[f32; 3]>> =
+            serde_json::from_value(manifest["baselines"].clone()).unwrap();
+        let actual = baselines();
+        assert_eq!((actual.len(), expected.len()), (96, 96));
+        let mut worst = 0.0_f64;
+        for (key, values) in &actual {
+            assert_eq!(values.len(), expected[key].len(), "{key}");
+            let de = values
+                .iter()
+                .zip(&expected[key])
+                .map(|(a, b)| delta_e_2000(a.map(f64::from), b.map(f64::from)))
+                .fold(0.0, f64::max);
+            assert!(de <= 0.1, "{key}: max ΔE00 {de}");
+            worst = worst.max(de);
+        }
+        eprintln!("TC-GOLD-FX-007 golden: 96 cases, max ΔE00 {worst:.5}");
+    }
+
+    // TC-GOLD-FX-007: every configuration really changes at least one group.
+    #[test]
+    fn every_configuration_is_active() {
+        if env!("CARGO_PKG_NAME") != "literaw-testkit" {
+            return;
+        }
+        let mt = Mt0::new().unwrap();
+        for (config, effects) in configs() {
+            let active = IMAGES.iter().any(|name| {
+                let source = image(name, GOLDEN);
+                cpu_reference(&source, &effects)
+                    .iter()
+                    .zip(&source.data)
+                    .any(|(&out, &[r, g, b, _])| delta_e_2000(mt.mt1(out), mt.mt1([r, g, b])) > 1.0)
+            });
+            assert!(active, "{config} is neutral on every group");
+        }
+    }
+
+    #[test]
+    #[ignore = "writes a candidate manifest to target/; a baseline change needs Imaging approval"]
+    fn write_candidate_effects_manifest() {
+        if env!("CARGO_PKG_NAME") != "literaw-testkit" {
+            return;
+        }
+        let cases: Vec<String> = baselines()
+            .iter()
+            .map(|(key, values)| format!("\"{key}\":{}", serde_json::to_string(values).unwrap()))
+            .collect();
+        let text = format!(
+            "{{\"tc\":\"TC-GOLD-FX-007\",\n\"status\":\"pending Imaging review (T-L03-12)\",\n\"baselines\":{{\n{}\n}}}}\n",
+            cases.join(",\n")
+        );
+        let path = concat!(
+            env!("CARGO_MANIFEST_DIR"),
+            "/../../target/effects-manifest.json"
+        );
+        assert!(
+            !std::path::Path::new(path).exists(),
+            "candidate already exists at {path}"
+        );
+        std::fs::write(path, text).unwrap();
+    }
+
+    #[derive(Default)]
+    struct Sink(Vec<u8>);
+
+    impl RowSink for Sink {
+        fn begin(&mut self, info: RowInfo) -> Result<(), SinkErr> {
+            assert_eq!((info.width, info.height), PARITY);
+            assert_eq!((info.channels, info.bits), (3, 8));
+            self.0.clear();
+            Ok(())
+        }
+
+        fn push_band(&mut self, y: u32, height: u32, rows: &[u8]) -> Result<(), SinkErr> {
+            let stride = PARITY.0 as usize * 3;
+            assert_eq!(self.0.len(), y as usize * stride);
+            assert_eq!(rows.len(), height as usize * stride);
+            self.0.extend_from_slice(rows);
+            Ok(())
+        }
+
+        fn finish(&mut self) -> Result<(), SinkErr> {
+            assert_eq!(self.0.len(), (PARITY.0 * PARITY.1 * 3) as usize);
+            Ok(())
+        }
+
+        fn restart(&mut self) -> Result<(), SinkErr> {
+            self.0.clear();
+            Ok(())
+        }
+
+        fn abort(&mut self) {
+            self.0.clear();
+        }
+    }
+
+    fn srgb_lab() -> impl Fn(&[u8]) -> [f64; 3] {
+        let to_xyz = mat_mul(
+            &literaw_color::cat::bradford_xy(D65_XY, D50_XY).unwrap(),
+            &SRGB.rgb_to_xyz().unwrap(),
+        );
+        let white = D50_XY.to_xyz().unwrap();
+        let linear: [f64; 256] = std::array::from_fn(|i| Transfer::Srgb.decode(i as f64 / 255.0));
+        move |p| {
+            xyz_to_lab(
+                mat_vec(&to_xyz, [p[0], p[1], p[2]].map(|c| linear[usize::from(c)])),
+                white,
+            )
+        }
+    }
+
+    /// ΔE00 of two sRGB8 images (`ac`/`bc` channels per pixel): mean, p95, p99, max.
+    fn delta(a: &[u8], ac: usize, b: &[u8], bc: usize) -> [f64; 4] {
+        let lab = srgb_lab();
+        let mut d: Vec<f64> = a
+            .chunks_exact(ac)
+            .zip(b.chunks_exact(bc))
+            .map(|(x, y)| {
+                if x[..3] == y[..3] {
+                    0.0
+                } else {
+                    delta_e_2000(lab(x), lab(y))
+                }
+            })
+            .collect();
+        assert_eq!(d.len(), (PARITY.0 * PARITY.1) as usize);
+        d.sort_by(f64::total_cmp);
+        let at = |q: usize| d[(q * d.len()).div_ceil(100) - 1];
+        [
+            d.iter().sum::<f64>() / d.len() as f64,
+            at(95),
+            at(99),
+            at(100),
+        ]
+    }
+
+    // QA §3: Gaussian 11 × 11 on L*. Windows overlap on an 8 px grid.
+    fn ssim(a: &[u8], ac: usize, b: &[u8], bc: usize) -> f64 {
+        const C1: f64 = 0.01 * 0.01;
+        const C2: f64 = 0.03 * 0.03;
+        let lab = srgb_lab();
+        let luma = |pixels: &[u8], channels| -> Vec<_> {
+            pixels
+                .chunks_exact(channels)
+                .map(|p| lab(p)[0] / 100.0)
+                .collect()
+        };
+        let (a, b) = (luma(a, ac), luma(b, bc));
+        let gaussian: [f64; 11] =
+            std::array::from_fn(|i| (-0.5 * ((i as f64 - 5.0) / 1.5).powi(2)).exp());
+        let norm = gaussian.iter().sum::<f64>().powi(2);
+        let width = PARITY.0 as usize;
+        let height = PARITY.1 as usize;
+        let mut sum = 0.0;
+        let mut windows = 0.0;
+        for y in (0..=height - 11).step_by(8) {
+            for x in (0..=width - 11).step_by(8) {
+                let mut moments = [0.0; 5];
+                for i in 0..121 {
+                    let index = (y + i / 11) * width + x + i % 11;
+                    let weight = gaussian[i / 11] * gaussian[i % 11] / norm;
+                    let (p, q) = (a[index], b[index]);
+                    for (moment, value) in moments.iter_mut().zip([p, q, p * p, q * q, p * q]) {
+                        *moment += weight * value;
+                    }
+                }
+                let [ma, mb, aa, bb, ab] = moments;
+                sum += (2.0 * ma * mb + C1) * (2.0 * (ab - ma * mb) + C2)
+                    / ((ma * ma + mb * mb + C1) * (aa - ma * ma + bb - mb * mb + C2));
+                windows += 1.0;
+            }
+        }
+        sum / windows
+    }
+
+    fn adapters() -> Vec<(String, wgpu::Device, wgpu::Queue)> {
+        list_adapters()
+            .iter()
+            .filter(|entry| {
+                matches!(
+                    entry.blocked_reason.as_deref(),
+                    None | Some(BLOCKED_SOFTWARE)
+                )
+            })
+            .filter(|entry| !entry.backends.is_empty())
+            .map(|entry| {
+                let config = SelftestConfig {
+                    adapter: entry.id.clone(),
+                    backend: entry.backends[0],
+                    ..SelftestConfig::default()
+                };
+                let (adapter, _) = acquire_adapter(&config).unwrap();
+                let (device, queue) = block_on(adapter.request_device(&wgpu::DeviceDescriptor {
+                    required_limits: adapter.limits(),
+                    ..Default::default()
+                }))
+                .unwrap();
+                (format!("{:?}", adapter.get_info()), device, queue)
+            })
+            .collect()
+    }
+
+    #[allow(clippy::too_many_lines)]
+    fn parity(group: &str, adapters: &[(String, wgpu::Device, wgpu::Queue)]) -> Vec<String> {
+        let image = Arc::new(image(group, PARITY));
+        let mut pyramid = PreviewPyramid::new(image.w, image.h);
+        pyramid.build_from(0, &image).unwrap();
+        let exec = Arc::new(
+            DevelopExecutor::new(
+                DevelopConfig {
+                    color: SourceColor::WorkingRgb,
+                    long_edge_l0: image.w,
+                    noise_model: None,
+                    cfa: None,
+                    lut_loader: None,
+                },
+                Arc::new(MemoryNodeCache::new(CacheBudget {
+                    gpu_bytes: 0,
+                    cpu_bytes: 256 << 20,
+                })),
+            )
+            .unwrap()
+            .with_fx_light(true),
+        );
+        let ctx = RenderCtx {
+            source_fast_hash: HASH.into(),
+            decoder_version: "test-1".into(),
+            working_space: "rec2020_linear",
+            display_profile: None,
+            adapter: AdapterClass::Cpu,
+        };
+        let cancel = CancellationToken::new();
+        let map = identity_map(&image);
+        let output = Arc::new(
+            OutputTransform::new(
+                OutputTarget {
+                    kind: TargetKind::Srgb,
+                    icc_hash: None,
+                    bits: BitDepth::U8,
+                    dither: false,
+                },
+                None,
+            )
+            .unwrap(),
+        );
+        let mut gpu_renderers: Vec<_> = adapters
+            .iter()
+            .map(|(_, device, queue)| {
+                let preview = DevelopGpu::new(device.clone(), queue.clone());
+                let export = Arc::new(Mutex::new(DevelopGpu::new(device.clone(), queue.clone())));
+                (preview, export)
+            })
+            .collect();
+        let mut failures = Vec::new();
+        for (config, effects) in configs() {
+            let mut params = DevelopParams::defaults_for(SourceKind::Rgb);
+            params.sharpen.amount = 0;
+            params.denoise.chroma = 0;
+            params.effects = effects;
+            let local = params.effects.glow.amount == 0 && params.effects.halation.amount == 0;
+            let request = PreviewRequest {
+                params: &params,
+                map: &map,
+                ctx: &ctx,
+                session: "fx-matrix",
+                level: 0,
+                quality: Quality::Export,
+                pyramid_gen: 0,
+                output: Some(Arc::clone(&output)),
+                cancel: &cancel,
+            };
+            let cpu = exec.render_linear(&image, &request).unwrap().rgba8;
+            for ((adapter, device, queue), (preview_gpu, export_gpu)) in
+                adapters.iter().zip(&mut gpu_renderers)
+            {
+                let frame = exec
+                    .gpu_frame_with_pyramid(&pyramid, &request)
+                    .unwrap()
+                    .unwrap();
+                let source = DevelopSource {
+                    key: 1,
+                    width: image.w,
+                    height: image.h,
+                    rgba: &image.data,
+                };
+                let preview = preview_gpu.render(&source, &frame, false).unwrap().rgba8;
+                let exporter = TileExporter::new(device, queue);
+                let export = |tile| {
+                    let mut tiles = exec
+                        .tile_source(
+                            ExportSource::Linear(Arc::clone(&image)),
+                            params.clone(),
+                            ctx.clone(),
+                            "fx-matrix-export",
+                            0,
+                            false,
+                            cancel.clone(),
+                        )
+                        .with_geometry(&map)
+                        .with_gpu(Arc::clone(export_gpu));
+                    let req = ExportRender {
+                        session: "fx-matrix-export",
+                        map: &map,
+                        output: &output,
+                        lut: None,
+                        pre_n17_halo: tiles.pre_n17_halo(),
+                        heal_ops: &[],
+                        post: None,
+                        tile,
+                    };
+                    let mut sink = Sink::default();
+                    let stats = exporter
+                        .export(&req, &mut tiles, &mut sink, &cancel, &|_, _| {})
+                        .unwrap();
+                    assert_eq!(stats.tiles, image.w.div_ceil(tile) * image.h.div_ceil(tile));
+                    sink.0
+                };
+                let full = export(4096);
+                let [mean, p95, _, _] = delta(&preview, 4, &cpu, 4);
+                let (mut p99, mut max) = (0.0_f64, 0.0_f64);
+                for tile in [512, 1024] {
+                    let [_, _, tile_p99, tile_max] = delta(&export(tile), 3, &full, 3);
+                    (p99, max) = (p99.max(tile_p99), max.max(tile_max));
+                }
+                let similarity = ssim(&preview, 4, &full, 3);
+                let line = format!(
+                    "{group}/{config} [{adapter}]: GPU/CPU mean={mean:.4} p95={p95:.4}; tile/full p99={p99:.4} max={max:.4}; preview/export SSIM={similarity:.6}"
+                );
+                eprintln!("{line}");
+                let tile_ok = if local { max <= 0.1 } else { p99 <= 0.3 };
+                if !(mean <= 0.1 && p95 <= 0.5 && tile_ok && similarity >= 0.98) {
+                    failures.push(line);
+                }
+            }
+        }
+        failures
+    }
+
+    fn check_parity(groups: &[&str]) {
+        if env!("CARGO_PKG_NAME") != "literaw-testkit" {
+            return;
+        }
+        let adapters = adapters();
+        if adapters.is_empty() {
+            eprintln!("SKIP TC-GOLD-FX-007 {groups:?}: no wgpu adapter");
+            return;
+        }
+        let failures = groups
+            .iter()
+            .flat_map(|group| parity(group, &adapters))
+            .collect::<Vec<_>>();
+        assert!(
+            failures.is_empty(),
+            "REQ-L03-19 not met:\n{}",
+            failures.join("\n")
+        );
+    }
+
+    // TC-GOLD-FX-007
+    #[test]
+    fn parity_g1_to_g4() {
+        check_parity(&IMAGES[..4]);
+    }
+
+    // TC-GOLD-FX-007
+    #[test]
+    fn parity_g5_to_g8() {
+        check_parity(&IMAGES[4..]);
+    }
+}
