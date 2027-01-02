@@ -478,6 +478,12 @@
 | `retouch.guard.dismiss` | Bỏ qua | Ẩn cảnh báo này trong phiên. | Ẩn cảnh báo này cho ảnh hiện tại đến khi phiên chỉnh sửa kết thúc. Thao tác không thay đổi ảnh hoặc sidecar. | Dismiss | Hide this warning for this session. | Hide this warning for the current photo until the edit session ends. This does not change the photo or sidecar. | `09-preset-va-ngu-canh#canh-bao-lam-dep` |  |  |
 | `retouch.guard.apply_full` | Áp đủ mức | Áp các giá trị đầy đủ đã yêu cầu. | Áp các giá trị đầy đủ trong báo cáo giới hạn còn hiệu lực cho ảnh hiện tại, thành một bước lịch sử. | Apply full amount | Apply the full requested values. | Apply the full values in the still-valid limit report to the current photo in one history step. | `09-preset-va-ngu-canh#canh-bao-lam-dep` |  |  |
 
+## effects.panel
+
+| Key | VI nhãn | VI ngắn | VI dài | EN label | EN short | EN long | Anchor | Media | Ghi chú |
+|---|---|---|---|---|---|---|---|---|---|
+| `effects.panel.main` | Hiệu ứng | Chỉnh hạt phim, tối góc, phát sáng và halation. | Chỉnh hạt phim, tối góc theo khung cắt, phát sáng và halation. Đặt Lượng về 0 để tắt từng hiệu ứng. | Effects | Adjust film grain, vignette, glow and halation. | Adjust film grain, post-crop vignette, glow and halation. Set Amount to 0 to disable an effect. | `08-hieu-ung-anh-sang-film#hieu-ung` |  |  |
+
 ## effects.grain
 
 | Key | VI nhãn | VI ngắn | VI dài | EN label | EN short | EN long | Anchor | Media | Ghi chú |
