@@ -10,7 +10,7 @@ use literaw_ai::runtime::ProviderClass;
 use literaw_ai::service::fallback::{ChangeReason, RuntimeChanged};
 use literaw_core::analysis::parsing::{PersonParsingPipeline, run_person_parsing};
 use literaw_core::analysis::seg::{
-    CLASSIC_SKY_IMPL_VERSION, SceneSegmentationPipeline, SegTask, a05_cache_key,
+    CLASSIC_SKY_IMPL_VERSION, SceneSegmentationPipeline, SegSchedule, SegTask, a05_cache_key,
     run_scene_segmentation,
 };
 use literaw_core::graph::{AiCachePort, NodeId, cache::ANALYSIS_LONG_EDGE, default_registry};
@@ -465,23 +465,37 @@ fn run_a05(
     if let Some(set) = lookup_cached_scene(input, seg_task, &params) {
         return Ok(set);
     }
-    let image = input
-        .source
-        .analysis_image(ANALYSIS_LONG_EDGE, cancel)
-        .map_err(|error| face_error_to_ipc(&error))?;
+    let schedule = SegSchedule::for_gate(session.gate());
+    let image = schedule
+        .run(cancel, || {
+            input
+                .source
+                .analysis_image(ANALYSIS_LONG_EDGE, cancel)
+                .map_err(|error| match error {
+                    literaw_ai::face::FaceError::Cancelled => ParseError::Cancelled,
+                    literaw_ai::face::FaceError::Ai(ai) => ParseError::Ai(ai),
+                    literaw_ai::face::FaceError::Source(msg) => {
+                        ParseError::Ai(literaw_ai::runtime::AiError::Runtime(msg))
+                    }
+                })
+        })
+        .map_err(|error| scene_parse_error(&error))?;
     let pipeline = SceneSegmentationPipeline::new(input.segmenter.clone());
-    run_scene_segmentation(
-        input.source.as_ref(),
-        &image,
-        input.faces.as_deref(),
-        seg_task,
-        &pipeline,
-        &params,
-        input.cache.as_ref(),
-        cancel,
-    )
-    .map(|out| out.masks)
-    .map_err(|error| scene_parse_error(&error))
+    schedule
+        .run(cancel, || {
+            run_scene_segmentation(
+                input.source.as_ref(),
+                &image,
+                input.faces.as_deref(),
+                seg_task,
+                &pipeline,
+                &params,
+                input.cache.as_ref(),
+                cancel,
+            )
+        })
+        .map(|out| out.masks)
+        .map_err(|error| scene_parse_error(&error))
 }
 
 /// Runs SPEC-M05 A05 mask generation: returns [`MaskAiResult::Cached`] synchronously on cache hit,
