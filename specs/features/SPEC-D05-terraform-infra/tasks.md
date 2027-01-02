@@ -58,7 +58,7 @@ status: Active
 - **Routing:** model=haiku · effort=low · agent=implementer-rust (HCL)
 - **Test trước:** TC-INT-INFRA-006
 - **DoD:** DoD chung (đầu tệp).
-- **Trạng thái:** Todo
+- **Trạng thái:** In progress (mock plan đạt 2/2; còn thiếu hai điều kiện alert và xác nhận scrub — xem verification.md)
 
 ## T-D05-06 — `plan_assert.py` + fixture plan JSON
 - **Refs:** REQ-D05-04…REQ-D05-09, REQ-D05-12, REQ-D05-15, AC-D05-03, AC-D05-04, AC-D05-08

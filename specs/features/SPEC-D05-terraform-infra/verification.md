@@ -14,7 +14,7 @@ date:
 | AC-D05-03 | REQ-D05-04, -05 | TC-INT-INFRA-003 | Một phần | T-D05-06: `infra/tests/test_plan_assert.py` đạt trên fixture tổng hợp (26 test qua unittest và pytest); chưa chạy với plan staging thật |
 | AC-D05-04 | REQ-D05-06, -07 | TC-INT-INFRA-003, TC-INT-INFRA-004 | Một phần | T-D05-06: cùng tệp test đạt cho binding, route, logs, rate limit, secret; chưa có plan thật |
 | AC-D05-05 | REQ-D05-08 | TC-INT-INFRA-005 | Chưa chạy | |
-| AC-D05-06 | REQ-D05-09 | TC-INT-INFRA-006 | Một phần | T-D05-06: fixture kiểm project, key, alert, output DSN nhạy cảm và vùng Sentry; checklist scrub thủ công còn mở |
+| AC-D05-06 | REQ-D05-09 | TC-INT-INFRA-006 | Một phần | T-D05-05: `terraform test` đạt 2/2 bằng mock plan với provider 0.14.13, kiểm project, key, DSN nhạy cảm, vùng mặc định và từ chối vùng sai. T-D05-06: fixture kiểm cả hai alert. Điều kiện alert thực và checklist scrub còn mở (xem `infra/RUNBOOK.md`) |
 | AC-D05-07 | REQ-D05-10 | TC-INT-INFRA-007 | Chưa chạy | |
 | AC-D05-08 | REQ-D05-11, -12 | TC-INT-INFRA-008 | Một phần | T-D05-06: cùng tệp test đạt cho chặn destroy/replace prod; `prevent_destroy` không có trong JSON plan, kiểm ở T-D05-03/07; job CI thuộc T-D05-08 |
 | AC-D05-09 | REQ-D05-13 | TC-INT-INFRA-009 | Chưa chạy | |
