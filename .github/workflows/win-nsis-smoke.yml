@@ -1,7 +1,13 @@
-# T-F00-06: optional, unsigned NSIS build for smoke testing. Not a required check.
+# T-F00-06, T-D01-06: unsigned canary of the standard NSIS setup with payload, smoke and size checks.
+# Not a required check.
 name: Windows NSIS smoke
 on:
   workflow_dispatch:
+    inputs:
+      omit_jpeg62:
+        description: "Negative test (AC-D01-04): leave jpeg62.dll out of the bundle, the job must fail"
+        type: boolean
+        default: false
   schedule:
     - cron: "17 2 * * *"
 permissions:
@@ -9,21 +15,71 @@ permissions:
 jobs:
   win-nsis-smoke:
     runs-on: windows-latest
-    env: { LIBRAW_NO_EXTERNAL: "1" }   # no zlib/libjpeg on the runner, same as pr.yml win-smoke
+    defaults:
+      run:
+        shell: pwsh
     steps:
       - uses: actions/checkout@v7
-        with: { submodules: true }   # third_party/libraw for literaw-raw-sys vendored build (T-F01-04)
+        with: { submodules: true }   # third_party/libraw for stage-runtime (route B)
       - run: rustup show active-toolchain
+      - uses: ilammy/msvc-dev-cmd@v1
       - uses: Swatinem/rust-cache@v2
       - uses: pnpm/action-setup@v6
       - uses: actions/setup-node@v7
         with: { node-version-file: .nvmrc, cache: pnpm }
       - run: pnpm install --frozen-lockfile
       - run: bash tools/ci/check-release-features.sh   # CHG-0076
-        shell: bash
-      - run: pnpm tauri build --bundles nsis
+
+      # libz/jpeg62/turbojpeg/spng at the versions of the vcpkg.json baseline (DEC-051).
+      - name: Build codec DLLs
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $true
+          $baseline = (Get-Content vcpkg.json -Raw | ConvertFrom-Json).'builtin-baseline'
+          $root = Join-Path $env:RUNNER_TEMP 'vcpkg'
+          git clone --quiet https://github.com/microsoft/vcpkg $root
+          git -C $root checkout --quiet $baseline
+          & "$root\bootstrap-vcpkg.bat" -disableMetrics
+          & "$root\vcpkg.exe" install libjpeg-turbo zlib libspng --triplet x64-windows --clean-after-build
+          $codec = "$root\installed\x64-windows"
+          @(
+            "CODEC_BIN=$codec\bin"
+            "TURBOJPEG_SOURCE=explicit"
+            "TURBOJPEG_DYNAMIC=1"
+            "TURBOJPEG_LIB_DIR=$codec\lib"
+            "TURBOJPEG_INCLUDE_DIR=$codec\include"
+          ) >> $env:GITHUB_ENV
+
+      # Also builds LibRaw and exports LIBRAW_DIR for the app build.
+      - run: ./scripts/stage-runtime.ps1
+
+      - name: Build standard NSIS setup
+        env:
+          OMIT_JPEG62: ${{ inputs.omit_jpeg62 }}
+        run: |
+          $configs = @('--config', 'tauri.release.conf.json')
+          if ($env:OMIT_JPEG62 -eq 'true') {
+            '{"bundle":{"resources":{"resources/runtime/jpeg62.dll":null}}}' |
+              Set-Content crates/literaw-app/tauri.omit.conf.json
+            $configs += '--config', 'tauri.omit.conf.json'
+          }
+          pnpm tauri build @configs --bundles nsis
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          New-Item -ItemType Directory -Force dist | Out-Null
+          Copy-Item target/release/bundle/nsis/*-setup.exe dist/
+
+      - name: Check payload
+        run: ./scripts/check-bundle.ps1 -Bundle dist -Report dist/bundle-report.json
+      - name: Install, smoke, uninstall
+        run: |
+          $setup = @(Get-ChildItem dist -Filter '*-setup.exe')[0].FullName
+          ./scripts/install-smoke.ps1 -Setup $setup -Raw fixtures/raw/smoke.dng
+      - name: Check size budgets
+        run: ./scripts/check-size.ps1 -Dist dist
+
       - uses: actions/upload-artifact@v7
+        if: ${{ !cancelled() }}
         with:
           name: literaw-nsis-unsigned
-          path: target/release/bundle/nsis/*.exe
+          path: dist/
           retention-days: 7
