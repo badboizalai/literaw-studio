@@ -9,6 +9,7 @@ keywords: [làm mịn da, mụn, nếp nhăn, quầng thâm, da trắng, dodge b
 1. **Heal** (`H`): click lên mụn, bụi hoặc vết nhỏ. Nguồn mẫu được chọn tự động; dùng chọn nguồn thủ công nếu vùng lân cận không phù hợp.
 2. **Clone** (`C`): Alt+click để lấy mẫu, rồi tô lên vùng đích. Chọn nguồn có độ sáng và kết cấu gần với vùng đích.
 3. **Xóa vật thể cổ điển** (`R`): tô lên vật thể cần xóa. Chia vùng lớn thành nhiều lần nhỏ; nền phức tạp có thể lộ vết nối.
+4. **Tự tìm khuyết điểm**: quét tìm khuyết điểm tạm thời trên vùng da mặt theo tương phản đa thang (mặc định độ nhạy 50), giữ sẵn nốt ruồi, sẹo và tàn nhang. Lớp phủ hiển thị hình theo trạng thái (tròn đặc = chọn, tròn rỗng = bỏ, tam giác = giữ mặc định). Dùng **Tab** để di chuyển giữa các đề xuất, **Space** để bật/tắt, rồi bấm **Áp dụng khuyết điểm** để ghi một bước Lịch sử và chỉnh **Cường độ xóa khuyết điểm** nếu cần.
 Điều chỉnh kích thước cọ bằng `[` và `]`. Dùng độ mềm mép và độ mờ để hòa vùng sửa vào ảnh. Xem trước/sau bằng Backslash; dùng Undo để hoàn tác thao tác retouch.
 
 ## Phân tích khuôn mặt {#phan-tich-khuon-mat}
@@ -60,7 +61,7 @@ Bật **Lớp quan sát D&B** để xem biến thiên sáng tối trên nền x�
 ## Da nâng cao {#da-nang-cao}
 **Xóa mụn & Che khuyết điểm**: Xóa mụn (độ nhạy 50) rồi dùng Che khuyết điểm (60–90) cho vết thâm. Để lại chút vết cho tự nhiên.
 **Xóa nếp nhăn**: Lượng 30–50, không xóa hẳn.
-**Quầng thâm mắt**: Lượng 40–60, tránh vệt trắng.
+**Quầng thâm mắt**: chỉnh **Mức giảm quầng thâm** (thường dùng 30–50) để nâng sáng có trần và hồi sắc theo màu má cùng khuôn mặt mà vẫn giữ kết cấu da. Nếu cả hai má không đủ tham chiếu, lớp sẽ tự bỏ qua.
 **Đều màu da**: Lượng 40–70 xử lý loang đỏ/vàng, mặt và cổ khác màu.
 **Da trắng**:
 - *Da trắng lạnh* (kiểu Douyin): Lượng 20–40 – dễ xám xanh.

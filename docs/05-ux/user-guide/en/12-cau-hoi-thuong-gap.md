@@ -38,3 +38,17 @@ If the problem persists, open **Help > Send a bug report** (optional).
 
 ## Replacing the LibRaw library {#thay-thu-vien-libraw}
 LiteRAW Studio dynamically links **LibRaw** under the **LGPL-2.1-only** license. You may build your own ABI-compatible version of LibRaw and replace `libraw.dll` in the application installation directory. The corresponding source offer, build configuration, and step-by-step instructions are included in `licenses/LibRaw/` and in **Help > Open-source licenses**.
+
+## Privacy {#quyen-rieng-tu}
+Your photos never leave your computer. All crash reporting options are **off by default**. Reports are only sent when you enable them in **Settings > Privacy** and click **Send** for a specific incident. Turning the option off or enabling offline mode (Air-gapped) stops sending immediately and prevents any connection to the crash server.
+
+Crash report processing follows Vietnam Personal Data Protection Law **91/2025/QH15** and Decree **356/2025/ND-CP**. Reports you choose to send are processed via **Sentry**, may be stored on servers outside Vietnam, and are retained for **90 days**.
+
+## Data sent {#du-lieu-gui-di}
+Open **Settings > Privacy > Data transparency** to inspect the exact JSON bytes that would be sent before clicking Send (available even while crash reporting is off):
+- **Sent when enabled and you click Send:** app version, OS, CPU, RAM tier, GPU name and driver, language, error code, redacted stack trace, and 50 redacted log lines; a minidump is attached only if you tick it separately after reading the warning.
+- **Sent automatically when enabled:** whether the previous session exited normally or crashed, with app version and no identifier.
+- **Never sent:** photos, thumbnails, face data, file names, file paths, GPS/EXIF, serial numbers, your name or email, licence keys, edit slider values, or custom preset names.
+
+## Delete my data {#xoa-du-lieu}
+In **Settings > Privacy**, click **Delete my data** to remove all local crash reports (JSON and minidumps) on your PC without changing your consent choices. The screen also lists any previously sent `event_id` values with contact instructions if you want to request server-side deletion.

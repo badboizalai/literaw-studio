@@ -1533,8 +1533,26 @@
       },
       "auto_detect": {
         "label": "Auto-detect blemishes",
-        "tooltip_short": "Scans skin for pimples and marks for you to approve.",
-        "tooltip_long": "AI detects small spots that are not natural features. When to use: Quick skin cleanup in portraits. Typical values: Sensitivity 40–60. Watch out: May flag moles you want to keep; untick them.",
+        "tooltip_short": "Scans facial skin heuristically for temporary marks to review.",
+        "tooltip_long": "Uses multiscale contrast heuristics on facial skin while keeping moles, scars and freckles by default. When to use: Quick cleanup of temporary blemishes in portraits. Typical values: Sensitivity 40–60. Watch out: Review spots, then click Apply.",
+        "guide_anchor": "06-retouch-da#xoa-vat-the"
+      },
+      "sensitivity": {
+        "label": "Blemish sensitivity",
+        "tooltip_short": "Adjusts blemish detection threshold from 0 to 100.",
+        "tooltip_long": "Raise sensitivity to detect subtler spots, or lower it for clearer marks only. Typical values: 40–60, default 50. Watch out: Re-run detection after changing sensitivity.",
+        "guide_anchor": "06-retouch-da#xoa-vat-the"
+      },
+      "blemish_amount": {
+        "label": "Blemish heal amount",
+        "tooltip_short": "Blends applied blemish repairs from 0 to 100.",
+        "tooltip_long": "Controls blend strength between healed spots and the original skin. Typical values: 70–100 for a natural look. Watch out: Use arrow keys for 1, Shift+arrow for 10.",
+        "guide_anchor": "06-retouch-da#xoa-vat-the"
+      },
+      "apply": {
+        "label": "Apply blemishes",
+        "tooltip_short": "Commits selected spots in a single History step.",
+        "tooltip_long": "Heals checked spots and saves your reviewed choices as one undo step. When to use: After reviewing proposals with the pointer or Tab/Space. Watch out: Moles, scars and freckles stay kept unless you select them.",
         "guide_anchor": "06-retouch-da#xoa-vat-the"
       },
       "sample_source": {
@@ -1589,9 +1607,9 @@
       },
       "acne": {
         "label": "Remove acne",
-        "tooltip_short": "Auto-detects and removes pimples for clean skin.",
-        "tooltip_long": "Detects blemishes and replaces them with clean skin texture. When to use: Skin with inflamed or blackhead acne. Typical values: Sensitivity 50; review each spot. Watch out: Review to avoid removing beauty marks.",
-        "guide_anchor": "06-retouch-da#lam-min-da"
+        "tooltip_short": "Heuristically finds temporary blemishes for review before healing.",
+        "tooltip_long": "Finds temporary spots by local contrast, keeps moles and freckles by default, and heals while preserving skin texture. When to use: Skin with temporary blemishes or dark spots. Typical values: Sensitivity 50; review spots before applying.",
+        "guide_anchor": "06-retouch-da#xoa-vat-the"
       },
       "wrinkle": {
         "label": "Reduce wrinkles",
@@ -1601,9 +1619,15 @@
       },
       "dark_circle": {
         "label": "Dark circles",
-        "tooltip_short": "Brightens and reduces dark circles under the eyes.",
-        "tooltip_long": "Lifts brightness and shifts the dark hue toward skin colour. When to use: Tired eyes, top lighting. Typical values: Amount 40–60. Watch out: Over-brightening leaves white patches.",
-        "guide_anchor": "06-retouch-da#lam-min-da"
+        "tooltip_short": "Reduces under-eye dark circles toward the subject's cheek tone.",
+        "tooltip_long": "Lifts under-eye luminance within a ceiling and restores chroma toward the same person's cheek colour while preserving fine texture. When to use: Tired eyes or overhead light. Typical values: 30–50. Watch out: Skipped when neither cheek gives a valid reference.",
+        "guide_anchor": "06-retouch-da#da-nang-cao"
+      },
+      "dark_circle_amount": {
+        "label": "Dark circle reduction",
+        "tooltip_short": "Adjusts under-eye dark circle reduction from 0 to 100.",
+        "tooltip_long": "Controls under-eye brightening and colour restoration referenced to the subject's cheek. Typical values: 30 (Medium) to 50 (High). Watch out: Capped so under-eye skin never exceeds the cheek reference.",
+        "guide_anchor": "06-retouch-da#da-nang-cao"
       },
       "even_tone": {
         "label": "Even skin tone",
@@ -3364,11 +3388,30 @@
       "info_ai_unavailable": "This saved AI layer is using Frequency separation as a fallback.",
       "info_face_too_small": "Skipped a face that is too small.",
       "info_low_confidence": "Skipped a face with a low-confidence skin mask.",
+      "info_no_reference": "Not enough cheek reference to reduce dark circles.",
       "info_scale_fallback": "Effect scale is based on the short edge of the photo.",
       "observation_on": "D&B observation overlay is on.",
       "scale_fine": "Fine",
       "scale_medium": "Medium",
       "scale_coarse": "Coarse"
+    },
+    "blemish": {
+      "kind_acne": "Acne",
+      "kind_dark_spot": "Dark spot",
+      "kind_mole": "Mole",
+      "kind_scar": "Scar",
+      "kind_freckle_field": "Freckle field",
+      "info_no_source": "Skipped {count} spots because no valid source skin was found.",
+      "state_selected": "selected",
+      "state_unselected": "unselected",
+      "state_keep": "kept by default",
+      "item_label": "{kind}, confidence {score}%, {state}",
+      "list_label": "Blemish proposals",
+      "detecting": "Detecting blemishes...",
+      "no_proposals": "No blemishes found.",
+      "summary": "{selected} of {total} spots selected.",
+      "applied": "Applied {count} spots.",
+      "stale_hint": "Detection is out of date; run Auto-detect blemishes again."
     },
     "context": {
       "goal": {
@@ -3991,7 +4034,28 @@
         "ai": "AI",
         "storage": "Cache & folders",
         "shortcuts": "Shortcuts",
+        "privacy": "Privacy",
         "about": "About"
+      },
+      "privacy": {
+        "crash_reports": {
+          "label": "Send crash reports",
+          "tooltip_short": "Allow sending crash reports to Sentry when you click Send.",
+          "tooltip_long": "What it does: enables or disables crash report sending and identifier-free session signals. When to use: when you want to help LiteRAW fix crashes faster. Typical value: Off (default). Watch out: crash reports are never sent automatically without you clicking Send; you can turn this off at any time.",
+          "guide_anchor": "12-cau-hoi-thuong-gap#quyen-rieng-tu"
+        },
+        "view_data": {
+          "label": "Data transparency",
+          "tooltip_short": "Inspect the exact pending crash payloads and sent report history.",
+          "tooltip_long": "What it does: shows the full JSON of pending crash reports, a sample session signal, and the list of sent event IDs. When to use: when you want to verify exactly what will be sent. Watch out: works even while crash reporting is turned off.",
+          "guide_anchor": "12-cau-hoi-thuong-gap#du-lieu-gui-di"
+        },
+        "delete_data": {
+          "label": "Delete my data",
+          "tooltip_short": "Delete all locally stored crash reports on this PC.",
+          "tooltip_long": "What it does: removes all local crash report files (JSON and minidumps) without changing your consent choice, and lists sent event IDs so you can request server-side deletion. When to use: when you want to clear local crash data. Watch out: makes no network requests.",
+          "guide_anchor": "12-cau-hoi-thuong-gap#xoa-du-lieu"
+        }
       },
       "search": {
         "label": "Search settings",
@@ -4848,6 +4912,35 @@
       "info_no_landmarks": "No face landmarks available.",
       "info_unbound": "A face shape layer matches no face, so it is not applied.",
       "manual_size_warn": "Manual brush data is nearly full."
+    },
+    "privacy": {
+      "dialog_title": "Privacy & crash reports",
+      "dialog_body": "Your photos never leave your computer. You can choose to enable crash reporting to help us fix issues faster; every option is off by default and can be changed at any time in Settings.",
+      "send_list": "Sent (only when you enable this and click Send): crash report — app version, OS, CPU, RAM tier, GPU name and driver version, language, error code, redacted stack trace, 50 redacted log lines; minidump file only if you tick it separately. Sent automatically when enabled: whether the previous session exited normally or crashed, with app version and no identifier.",
+      "never_send_list": "Never sent: photos, thumbnails, face data, file names, file paths, GPS/EXIF location, serial numbers, your name or email, licence keys, edit slider values, or custom preset names.",
+      "later": "Later",
+      "save": "Save choices",
+      "policy_link": "View privacy policy",
+      "legal_basis": "Legal basis: your voluntary consent under Vietnam Personal Data Protection Law 91/2025/QH15 and Decree 356/2025/ND-CP. You may withdraw consent and request deletion at any time.",
+      "transfer_notice": "Crash reports (if you choose to send them) are processed via Sentry and may be transferred to and stored on servers outside Vietnam.",
+      "retention": "Crash reports are retained on the server for 90 days; the local sent-report log on your PC is also kept for 90 days.",
+      "telemetry_unavailable": "Usage analytics are not available in this version.",
+      "crash_unavailable": "Crash reporting is not available in this version.",
+      "air_gapped_note": "Disabled while offline mode (Air-gapped) is active.",
+      "transparency_title": "Data transparency",
+      "pending_empty": "No crash reports are waiting to be sent.",
+      "session_sample": "Sample aggregate session signal (no identifier):",
+      "sent_list": "Sent reports",
+      "sent_empty": "No crash reports have been sent.",
+      "delete_confirm": "Delete all crash reports stored on this PC? Your consent choices will remain unchanged.",
+      "delete_done": "Local crash reports have been deleted.",
+      "contact": "To request deletion of sent reports from the server or ask about privacy, contact: {contact}.",
+      "minidump_warning": "A minidump contains part of the app's memory; LiteRAW removes known names and paths, but cannot guarantee everything is removed.",
+      "enable_crash_link": "Enable crash reporting…",
+      "sent": "Crash report sent.",
+      "failed_too_large": "Could not send: report exceeds 5 MB after compression. Create a diagnostics bundle instead.",
+      "failed_pii": "Sending blocked because sensitive information was detected in the report. Create a diagnostics bundle instead.",
+      "failed_network": "Could not send due to a network error after retries. The report is kept locally; you can try again or create a diagnostics bundle."
     }
   }
 }

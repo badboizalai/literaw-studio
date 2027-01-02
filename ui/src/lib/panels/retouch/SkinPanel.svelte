@@ -73,13 +73,14 @@
   import type { ToolKey } from "../../i18n/keys.gen";
   import { commands, type FaceSummaryDto, type FeatureNoticeDto, type IpcError, type LayerInput_Deserialize, type SkinLevel, type SkinSkipReason } from "../../ipc/bindings";
   import { LiteRawError, normalizeError, unwrap } from "../../ipc/client";
+  import BlemishReview from "./BlemishReview.svelte";
   import FacePicker from "./FacePicker.svelte";
   import FeaturesPanel from "./FeaturesPanel.svelte";
   import LiquifyPanel from "./LiquifyPanel.svelte";
 
   type Dict = Record<string, unknown>;
   type Layer = {
-    id: string; type: "skin_smooth" | "dnb_manual" | "eye_enhance" | "teeth_whiten"; params: Dict; auto?: boolean;
+    id: string; type: "skin_smooth" | "dnb_manual" | "eye_enhance" | "teeth_whiten" | "blemish" | "dark_circle"; params: Dict; auto?: boolean;
     face_ref?: { faceId: string; bboxNorm?: number[] }; ai?: unknown; mask?: { ref: string };
     opacity?: number; enabled?: boolean; algo?: unknown;
   };
@@ -127,7 +128,8 @@
     return Array.isArray(value) ? value.filter((layer): layer is Layer =>
       !!layer && typeof layer.id === "string" && !!layer.params &&
       (layer.type === "skin_smooth" || layer.type === "dnb_manual" ||
-        layer.type === "eye_enhance" || layer.type === "teeth_whiten")) : [];
+        layer.type === "eye_enhance" || layer.type === "teeth_whiten" ||
+        layer.type === "blemish" || layer.type === "dark_circle")) : [];
   };
   const selectedLayer = $derived(currentLayers().find((layer) =>
     layer.type === "skin_smooth" && (!faceId || layer.face_ref?.faceId === faceId)));
@@ -180,7 +182,8 @@
     const target = faceId;
     change(async () => {
       const ids = currentLayers().filter((layer) =>
-        (layer.type === "skin_smooth" || layer.type === "eye_enhance" || layer.type === "teeth_whiten") &&
+        (layer.type === "skin_smooth" || layer.type === "eye_enhance" || layer.type === "teeth_whiten" ||
+          layer.type === "blemish" || layer.type === "dark_circle") &&
         layer.auto && (!target || layer.face_ref?.faceId === target)).map(({ id }) => id);
       if (ids.length) await unwrap(commands.retLayerDelete(store.sessionId, ids));
       featureNotices = featureNotices.filter((notice) => notice.type === "lip_color" || (target && notice.faceId !== target));
@@ -333,6 +336,7 @@
         onclick={() => apply(level)}>{tTool(key, "label")}</button>
     {/each}
   </div>
+  <BlemishReview {store} {face} {setSkinTool} />
   <FeaturesPanel {store} {face} bind:notices={featureNotices} />
   <LiquifyPanel {store} {face} {imageSize} {setSkinTool} />
   {#if selectedLayer && settings}
