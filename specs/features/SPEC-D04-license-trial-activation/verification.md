@@ -21,7 +21,7 @@ date:
 | AC-D04-10 | REQ-D04-15, -19 | TC-INT-LIC-007 | Chưa chạy | |
 | AC-D04-11 | REQ-D04-17, -18 | TC-INT-LIC-008, TC-UNIT-LIC-010 | Một phần | `crates/literaw-license/tests/crl.rs`: CRL ký đúng chứa `lid`; chữ ký sai, khóa kích hoạt, sai schema bị từ chối. Lịch tải, Air-gapped và trạng thái `revoked` chờ T-D04-04 và T-D04-07. |
 | AC-D04-12 | REQ-D04-20 | TC-INT-LIC-009 | Chưa chạy | |
-| AC-D04-13 | REQ-D04-21, -22 | TC-INT-LIC-010, TC-UNIT-LIC-011 | Chưa chạy | |
+| AC-D04-13 | REQ-D04-21, -22 | TC-INT-LIC-010, TC-UNIT-LIC-011 | Chưa chạy | TC-INT-LIC-010: `tools/tests/scan-artifacts.test.sh`, chạy trong job CI `secrets` (chưa có kết quả). TC-UNIT-LIC-011 thuộc task khác. |
 | AC-D04-14 | REQ-D04-23 | TC-E2E-LIC-001 | Chưa chạy | |
 
 **TC mới đề xuất bổ sung `docs/08-qa`:** TC-UNIT-LIC-001…011, TC-INT-LIC-001…010, TC-E2E-LIC-001, TC-PERF-LIC-001…002 (khớp tiền tố RTM `TC-INT-LIC-*`, `TC-E2E-LIC-*`). TC-INT-UPD-009 theo DEC-140: dùng offline vô thời hạn, không grace.

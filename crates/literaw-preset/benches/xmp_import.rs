@@ -36,6 +36,26 @@ fn bench(c: &mut Criterion) {
         "xmp_import_64_kib: p95 = {:?} (1000 single-file samples)",
         samples[949]
     );
+
+    // Core of the batch job: read + parse + map. Saving presets lives in literaw-app.
+    let dir = std::env::temp_dir().join(format!("literaw-xmp-bench-{}", std::process::id()));
+    assert!(std::fs::create_dir_all(&dir).is_ok());
+    let paths: Vec<_> = (0..100).map(|i| dir.join(format!("{i}.xmp"))).collect();
+    assert!(paths.iter().all(|path| std::fs::write(path, &xmp).is_ok()));
+    let start = Instant::now();
+    for path in &paths {
+        let imported = std::fs::read(path)
+            .ok()
+            .and_then(|bytes| import_xmp(black_box(&bytes), "bench.xmp").ok());
+        assert!(black_box(imported).is_some_and(|result| result.preset.is_some()));
+    }
+    let elapsed = start.elapsed();
+    let _ = std::fs::remove_dir_all(&dir);
+    eprintln!("xmp_import_batch_100: {elapsed:?} (100 files of 64 KiB, one thread)");
+    assert!(
+        elapsed <= Duration::from_secs(3),
+        "batch budget (AC-L02-12)"
+    );
 }
 
 criterion_group!(benches, bench);
