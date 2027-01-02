@@ -145,7 +145,7 @@ Hoãn sau v1 (CHG-0110): T-D06-02, T-D06-05. IMP liên quan: IMP-SEC-002, IMP-UI
 - **Routing:** model=opus · effort=high · agent=implementer-rust
 - **Test trước:** TC-INT-TEL-002, TC-INT-TEL-003, TC-INT-TEL-004, TC-INT-TEL-006, TC-INT-TEL-007
 - **DoD:** DoD chung (đầu tệp) + mock xác nhận 0 request khi bị chặn.
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #820)
 
 ## T-D06-13 — Nối `install_panic_hook` vào app + tín hiệu phiên
 - **Refs:** REQ-D06-13, REQ-D06-16, AC-D06-09, REQ-F06-07
