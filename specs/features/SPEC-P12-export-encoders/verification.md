@@ -98,6 +98,23 @@ Trên RTX 5070 Ti và AMD iGPU, **> 98 % thời gian xuất đang nằm trên CP
 3. **Chuyển N04N (`atrous`) sang compute shader GPU (hoặc tiled GPU theo halo):** loại bỏ 1,4 s (24 MP) và 4,0 s (61 MP) đồng thời bỏ mảng làm việc 732 MiB của N04N ở 61 MP, đưa đỉnh RAM 61 MP từ 3,95 GiB xuống < 2,5 GiB.
 4. **Hàng đợi batch + biên dịch shader DX12 không chặn:** chồng lấp `decode` (0,1–0,25 s) và `encode` (0,1–0,3 s) giữa các ảnh (đã có khung pipeline, sẽ phát huy khi render xuống ~1 s/ảnh); trên DX12, cân nhắc cache pipeline/DXIL hoặc biên dịch lười các shader còn lại của `TileExporter`/`DevelopGpu` để bỏ 3–4 s lần đầu.
 
+### 2.2 Sửa `markesteijn.wgsl` cho DX12 FXC và đo lại xuất X-Trans 40/61 MP (T-P12-15, 2027-01-02)
+
+Trên Windows không có `dxcompiler.dll` trong `PATH` (máy người dùng thông thường), `wgpu` dùng trình biên dịch **FXC** (`d3dcompiler_47.dll`) cho DX12. Trước sửa, chỉ mục động trên thành phần `vec2<f32>` (`sum[cq / 2u] += ...`, `wsum[cq / 2u] += ...` trong `chroma()` và `rb[c / 2u] = mos(p)` trong `mk_rb_dirs`) khiến FXC báo `error X3500: array reference cannot be used as an l-value; not natively addressable` và `error X3511: forced to unroll loop, but unrolling failed` ở `mk_green_refine` và `mk_rb_dirs`, làm `ComputePipeline with 'mk_green_refine' label is invalid` và buộc N04 X-Trans lùi sang CPU trên cả NVIDIA và AMD.
+
+Sau khi thay bằng nhánh `.x`/`.y` tương đương từng bit trong `crates/literaw-gpu/shaders/demosaic/markesteijn.wgsl`:
+- `demosaic_mk3` đạt 7/7 trên Windows RTX 5070 Ti với DX12 FXC, DX12 DXC và Vulkan (cùng parity: `m3_hypotheses_match_cpu` max abs ≤ 2,68e-7 ≤ 1e-4; `m3_gpu_matches_cpu` mean ≤ 0,0256, p95 ≤ 0,0640, p99 ≤ 0,5440) và trên Linux llvmpipe; `demosaic_mk1` đạt 4/4 trên DX12 FXC.
+- Đo lại luồng xuất GPU (`open_image_ipc --release --ignored --exact speed::report`, DNG X-Trans tổng hợp không nén, harness nhánh GPU export `d61b67c0` + sửa `markesteijn.wgsl`; DX12 chạy với `PATH` chỉ gồm `Windows\System32` để ép dùng FXC thật):
+
+| Kịch bản (DNG tổng hợp) | Adapter (Backend) | Trước sửa DX12 FXC (warm, CPU N04) | Sau sửa (cold / warm) | N04.gpu (warm) | N04N (warm) | RAM đỉnh |
+|---|---|---|---|---|---|---|
+| X-Trans 40 MP (`7728×5152`) → JPEG q90 2048 px | RTX 5070 Ti (DX12 FXC) | 10,64 s (PR #762) / 13,05 s (`d61b67c0`) | 9,93 s / **3,16 s** | 1,476 s | 0,808 s | **1.576 MiB** |
+| X-Trans 40 MP (`7728×5152`) → JPEG q90 2048 px | RTX 5070 Ti (Vulkan) | — | 5,92 s / **2,69 s** | 1,056 s | 0,768 s | **1.588 MiB** |
+| X-Trans 61 MP (`9504×6336`) → TIFF 16-bit full | RTX 5070 Ti (DX12 FXC) | 15,30 s (PR #762) | 11,00 s / **4,82 s** | 2,163 s | 1,195 s | **2.271 MiB** |
+| X-Trans 61 MP (`9504×6336`) → TIFF 16-bit full | RTX 5070 Ti (Vulkan) | — | 6,54 s / **4,45 s** | 1,678 s | 1,296 s | **2.290 MiB** |
+
+*(Trên AMD Radeon(TM) Graphics iGPU `1002:13c0:0` với DX12 FXC, `mk_green_refine` cũng biên dịch và chạy hoàn toàn trên GPU không lỗi xác thực; tuy nhiên trên iGPU 2 CU này M3 GPU tốn 53,35 s ở 40 MP cold nên chậm hơn CPU đa luồng — tương tự ghi nhận cho N04N ở iGPU Tier C.)*
+
 ### Spike T-P12-01 (`spikes/p12-encoders`, chạy lại: `run-windows.cmd`) — đề xuất xử lý: CHG-0025
 | Kịch bản | Kết quả |
 |---|---|
