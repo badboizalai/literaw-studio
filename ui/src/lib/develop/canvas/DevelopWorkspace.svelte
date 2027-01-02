@@ -16,7 +16,7 @@
 
   type PanelState = {
     store: DevelopParamStore; catalog: ParamMeta[]; committer: ParamCommitter; crop: CropControls; heal: HealController;
-    imageId: string; longEdge: number; setSkinTool: (tool: CanvasTool | null) => boolean; toggleSkinCompare: () => void;
+    imageId: string; longEdge: number; imageSize: { width: number; height: number }; setSkinTool: (tool: CanvasTool | null) => boolean; toggleSkinCompare: () => void;
   };
   let { canvasModule, request, visible, register, ondevelop, onzoom, retouch = false }: {
     canvasModule: typeof import("../../canvas/ImageCanvas.svelte");
@@ -85,6 +85,7 @@
         if (!obsolete) panel = {
           store, catalog, committer: new ParamCommitter(store), crop, heal: new HealController(next.sessionId),
           imageId: wanted.imageId, longEdge: Math.max(next.meta.width ?? 1, next.meta.height ?? 1, 1),
+          imageSize: { width: next.meta.width || 1, height: next.meta.height || 1 },
           setSkinTool: (tool) => canvas?.setSkinTool(tool) ?? false,
           toggleSkinCompare: () => canvas?.compare("split"),
         };
