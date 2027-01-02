@@ -3033,6 +3033,12 @@
         "tooltip_short": "Copy skin smoothing, blemish, skin tone, eyes and teeth (excludes lip color).",
         "tooltip_long": "Copies face-linked retouch layers from the primary face, scales them by Amount, and limits them by each destination photo’s context. Lip color, manual layers, and source blemish coordinates are never copied.",
         "guide_anchor": "10-xu-ly-hang-loat-va-xuat-anh#hang-loat"
+      },
+      "liquify": {
+        "label": "Face liquify",
+        "tooltip_short": "Copy face shape sliders; applies only to photos with one face.",
+        "tooltip_long": "Copies face-linked liquify sliders only when the source has one reshaped face and each target has exactly one eligible face. Always asks for confirmation and enforces context ceilings. Manual brushes and body reshape are never copied.",
+        "guide_anchor": "10-xu-ly-hang-loat-va-xuat-anh#hang-loat"
       }
     },
     "retouch": {
@@ -3429,6 +3435,13 @@
         "match_title": "Match exposure/WB…",
         "match_targets": "{count, plural, one {Match # image to the reference} other {Match # images to the reference}}",
         "retouch_scope": "Retouch sync excludes lip color and manual layers; values are limited by each destination photo’s context."
+      },
+      "liquify_confirm": {
+        "title": "Apply face shape edits?",
+        "counts": "{images, plural, one {# image} other {# images}} / {faces, plural, one {# face} other {# faces}}",
+        "body": "The highest slider level is {level}/100. Each target photo has its own limits based on context.",
+        "empty": "Face shape edits cannot be applied to the selected photos. Other selected groups will still apply.",
+        "confirm": "Apply changes"
       },
       "report": {
         "title": "Batch results",

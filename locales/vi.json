@@ -3033,6 +3033,12 @@
         "tooltip_short": "Chép làm mịn da, khuyết điểm, tông da, mắt và răng (không gồm màu môi).",
         "tooltip_long": "Lấy các lớp làm đẹp da gắn mặt chính trên ảnh chủ, nhân hệ số cường độ và giới hạn theo ngữ cảnh ảnh đích. Không chép màu môi, lớp vẽ tay hay tọa độ xóa mụn của ảnh chủ.",
         "guide_anchor": "10-xu-ly-hang-loat-va-xuat-anh#hang-loat"
+      },
+      "liquify": {
+        "label": "Chỉnh dáng mặt",
+        "tooltip_short": "Chép thanh trượt chỉnh dáng mặt; chỉ áp khi ảnh đích có đúng một mặt.",
+        "tooltip_long": "Chỉ chép lớp chỉnh dáng mặt từ ảnh chủ khi có đúng một mặt chỉnh dáng và ảnh đích có đúng một mặt hợp lệ. Luôn hỏi xác nhận và áp giới hạn ngữ cảnh. Không chép cọ tay hay chỉnh dáng cơ thể.",
+        "guide_anchor": "10-xu-ly-hang-loat-va-xuat-anh#hang-loat"
       }
     },
     "retouch": {
@@ -3429,6 +3435,13 @@
         "match_title": "Khớp phơi sáng/WB…",
         "match_targets": "{count, plural, other {Khớp # ảnh theo ảnh tham chiếu}}",
         "retouch_scope": "Nhóm Làm đẹp da không gồm màu môi và lớp vẽ tay; giá trị được giới hạn theo ngữ cảnh ảnh đích."
+      },
+      "liquify_confirm": {
+        "title": "Áp dụng chỉnh dáng mặt?",
+        "counts": "{images, plural, other {# ảnh}} / {faces, plural, other {# mặt}}",
+        "body": "Mức thanh trượt cao nhất là {level}/100. Mỗi ảnh đích có giới hạn riêng theo ngữ cảnh.",
+        "empty": "Không thể áp chỉnh dáng mặt cho các ảnh đã chọn. Các nhóm khác đã chọn vẫn sẽ được áp.",
+        "confirm": "Đồng ý áp dụng"
       },
       "report": {
         "title": "Kết quả hàng loạt",
