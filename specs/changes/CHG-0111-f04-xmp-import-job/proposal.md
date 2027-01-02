@@ -2,7 +2,7 @@
 id: CHG-0111
 title: "SPEC-F04 — Bổ sung loại job nhập preset XMP"
 spec: SPEC-F04
-status: Draft
+status: Approved
 owner: Tech Lead
 ---
 # CHG-0111 — Loại job nhập preset XMP
@@ -20,3 +20,7 @@ REQ-L02-20 yêu cầu nhập nhiều tệp hoặc một thư mục dưới dạn
 ## Kiểm chứng sau khi duyệt
 
 TC-INT-XMP-002 kiểm giá trị JSON của loại job, tiến độ, hủy, báo cáo lô có cả tệp thành công và tệp lỗi, cùng giới hạn 16 KB của payload `job://done`. Chạy `gen-contracts` để đối chiếu schema và bindings đã sinh, rồi chạy `capability-audit` để kiểm quyền gọi các lệnh mới.
+
+## Duyệt
+
+Tech Lead duyệt ngày 2027-01-02 theo ủy quyền của chủ dự án. Hủy giữa chừng giữ các preset đã nhập xong và báo rõ số còn lại.
