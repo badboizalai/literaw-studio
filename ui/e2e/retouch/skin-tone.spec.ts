@@ -180,7 +180,7 @@ test("saved unreleased preset stays editable by keyboard and shows body-mask fal
   await expect(group.getByRole("radio", { name: messages.retouch.skin.tone_keep.label })).not.toBeChecked();
   await expect(panel.getByText(messages.retouch.skin.warm_white.label)).toBeVisible();
 
-  const amount = panel.getByRole("slider", { name: messages.retouch.skin.tone_amount.label });
+  const amount = panel.getByRole("slider", { name: messages.retouch.skin.tone_amount.label, exact: true });
   await amount.focus();
   await page.keyboard.press("Shift+ArrowRight");
   await expect(amount).toHaveValue("50");
