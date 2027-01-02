@@ -33,7 +33,7 @@ Hoãn sau v1 (CHG-0110): T-D06-02, T-D06-05. IMP liên quan: IMP-SEC-002, IMP-UI
 - **Routing:** model=sonnet · effort=high · agent=test-writer (Opus review)
 - **Test trước:** TC-UNIT-TEL-001, TC-UNIT-TEL-005
 - **DoD:** DoD chung (đầu tệp) + test bị ignore chạy `--ignored` thì đỏ đúng lý do.
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #769)
 
 ## T-D06-02 — Danh mục sự kiện (enum Rust) + sinh schema + kiểm khớp contract
 - **Phạm vi:** Hoãn sau v1 (CHG-0110). Chỉ triển khai khi mở lại qua CHG (Q-21 đóng, có endpoint).

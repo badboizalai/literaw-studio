@@ -2042,6 +2042,14 @@
     }
   },
   "effects": {
+    "panel": {
+      "main": {
+        "label": "Hiệu ứng",
+        "tooltip_short": "Chỉnh hạt phim, tối góc, phát sáng và halation.",
+        "tooltip_long": "Chỉnh hạt phim, tối góc theo khung cắt, phát sáng và halation. Đặt Lượng về 0 để tắt từng hiệu ứng.",
+        "guide_anchor": "08-hieu-ung-anh-sang-film#hieu-ung"
+      }
+    },
     "grain": {
       "amount": {
         "label": "Hạt phim – Lượng",
@@ -3207,6 +3215,12 @@
     }
   },
   "common": {
+    "effects": {
+      "glow_mode": {
+        "bloom": "Quầng sáng (Bloom)",
+        "orton": "Mềm toàn ảnh (Orton)"
+      }
+    },
     "features": {
       "auto_layer": "Lớp tự động {index}",
       "manual_layer": "Lớp chỉnh tay {index}",
