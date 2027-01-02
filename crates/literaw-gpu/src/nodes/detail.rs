@@ -151,12 +151,47 @@ impl AtrousDenoise {
         if n == 0 {
             return Ok(());
         }
-        let scales = SCALES.saturating_sub(level).max(1);
-        // Cần ít nhất 2 thang để có c₂ (trung bình cục bộ cho σ(μ)).
-        let decomp = scales.max(2);
         let px = n as u64;
-        // shortcut: cả ảnh trong 1 storage buffer (giới hạn binding ~128 MiB ≈ 8 MP);
-        // ảnh lớn đi theo tile có halo ở executor (T-P09-08).
+        let rgba: Vec<[f32; 4]> = img.iter().map(|&[r, g, b]| [r, g, b, 0.0]).collect();
+        let src = device.create_buffer_init(&wgpu::util::BufferInitDescriptor {
+            label: None,
+            contents: bytemuck::cast_slice(&rgba),
+            usage: U::STORAGE,
+        });
+        let readback = device.create_buffer(&wgpu::BufferDescriptor {
+            label: None,
+            size: px * 16,
+            usage: U::COPY_DST | U::MAP_READ,
+            mapped_at_creation: false,
+        });
+        let mut enc = device.create_command_encoder(&wgpu::CommandEncoderDescriptor::default());
+        let out = self.encode(device, &mut enc, &src, (width, height), level, params)?;
+        enc.copy_buffer_to_buffer(&out, 0, &readback, 0, px * 16);
+        read_rgb(device, queue, enc, &readback, img)
+    }
+
+    /// Records the à trous wavelet passes for `src` (`vec4<f32>` per pixel) into `enc`.
+    /// Returns the denoised `STORAGE | COPY_SRC` buffer preserving the alpha channel.
+    ///
+    /// # Errors
+    /// Returns an error when `params` has the wrong byte size.
+    #[allow(clippy::too_many_lines)]
+    pub fn encode<P: bytemuck::Pod>(
+        &self,
+        device: &wgpu::Device,
+        enc: &mut wgpu::CommandEncoder,
+        src: &wgpu::Buffer,
+        (width, height): (u32, u32),
+        level: u32,
+        params: impl Fn(u32, u32) -> P,
+    ) -> Result<wgpu::Buffer, DetailGpuError> {
+        use wgpu::BufferUsages as U;
+        if size_of::<P>() != PARAMS_SIZE {
+            return Err(DetailGpuError::ParamsSize(size_of::<P>()));
+        }
+        let scales = SCALES.saturating_sub(level).max(1);
+        let decomp = scales.max(2);
+        let px = u64::from(width) * u64::from(height);
         let init = |contents: &[u8], usage| {
             device.create_buffer_init(&wgpu::util::BufferInitDescriptor {
                 label: None,
@@ -172,8 +207,6 @@ impl AtrousDenoise {
                 mapped_at_creation: false,
             })
         };
-        let rgba: Vec<[f32; 4]> = img.iter().map(|&[r, g, b]| [r, g, b, 0.0]).collect();
-        let src = init(bytemuck::cast_slice(&rgba), U::STORAGE);
         let size = init(bytemuck::cast_slice(&[width, height, 0, 0]), U::UNIFORM);
         let (tmp, ca, cb, c2) = (
             plane(U::empty()),
@@ -187,12 +220,6 @@ impl AtrousDenoise {
             label: None,
             size: px * u64::from(decomp) * words * 4,
             usage: U::STORAGE,
-            mapped_at_creation: false,
-        });
-        let readback = device.create_buffer(&wgpu::BufferDescriptor {
-            label: None,
-            size: px * 16,
-            usage: U::COPY_DST | U::MAP_READ,
             mapped_at_creation: false,
         });
         let bind =
@@ -212,7 +239,6 @@ impl AtrousDenoise {
                 })
             };
         let groups = (width.div_ceil(WG), height.div_ceil(WG));
-        let mut enc = device.create_command_encoder(&wgpu::CommandEncoderDescriptor::default());
         {
             let mut pass = enc.begin_compute_pass(&wgpu::ComputePassDescriptor::default());
             let mut run = |pipeline: &wgpu::ComputePipeline, group: &wgpu::BindGroup| {
@@ -220,7 +246,7 @@ impl AtrousDenoise {
                 pass.set_bind_group(0, group, &[]);
                 pass.dispatch_workgroups(groups.0, groups.1, 1);
             };
-            let mut prev = &src;
+            let mut prev = src;
             for j in 1..=decomp {
                 let uniform = init(bytemuck::bytes_of(&params(j, 1 << (j - 1))), U::UNIFORM);
                 // c₂ giữ riêng cho pass co; các c_j khác luân phiên ca/cb.
@@ -239,10 +265,9 @@ impl AtrousDenoise {
                 prev = next;
             }
             let uniform = init(bytemuck::bytes_of(&params(scales, 0)), U::UNIFORM);
-            run(&self.rec_pass, &bind(&uniform, &src, &c2, &out));
+            run(&self.rec_pass, &bind(&uniform, src, &c2, &out));
         }
-        enc.copy_buffer_to_buffer(&out, 0, &readback, 0, px * 16);
-        read_rgb(device, queue, enc, &readback, img)
+        Ok(out)
     }
 }
 

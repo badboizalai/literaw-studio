@@ -7,6 +7,7 @@ use tokio_util::sync::CancellationToken;
 pub mod node;
 pub mod person;
 pub mod saliency_classic;
+pub mod schedule;
 pub mod sky_classic;
 pub mod subject;
 
@@ -16,15 +17,12 @@ pub use node::{
 };
 pub use person::{segment_person, segment_person_from_registry};
 pub use saliency_classic::classic_focus_saliency;
+pub use schedule::{SegSchedule, StageYield, interactive_thread_cap, physical_cores};
 pub use sky_classic::{CLASSIC_SKY_IMPL_VERSION, classic_sky, classic_sky_from_analysis};
 pub use subject::{SubjectMask, segment_subject};
 
 fn check_cancel(cancel: &CancellationToken) -> Result<(), ParseError> {
-    if cancel.is_cancelled() {
-        Err(ParseError::Cancelled)
-    } else {
-        Ok(())
-    }
+    schedule::checkpoint(cancel)
 }
 
 /// Nhãn 0 dành cho nền. Các thành phần được đánh số theo pixel đầu tiên theo thứ tự hàng.

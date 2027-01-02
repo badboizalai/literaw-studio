@@ -90,7 +90,7 @@ fn import(dir: &Path, source: &Path) -> Result<ProfileId, IpcError> {
         return Err(invalid_dcp("not_a_file"));
     }
     let lim = DcpLimits::default();
-    let bytes = read_capped(source, &lim).map_err(io_error)?;
+    let bytes = read_capped(source, lim.max_bytes).map_err(io_error)?;
     let dcp = parse_dcp(&bytes, &lim).map_err(|e| match e {
         ColorError::DcpInvalid(reason) => invalid_dcp(reason),
         _ => invalid_dcp("parse"),
@@ -106,15 +106,15 @@ fn import(dir: &Path, source: &Path) -> Result<ProfileId, IpcError> {
 }
 
 /// At most one byte over the limit, so `parse_dcp` rejects a larger file.
-fn read_capped(path: &Path, lim: &DcpLimits) -> io::Result<Vec<u8>> {
+pub(crate) fn read_capped(path: &Path, max_bytes: usize) -> io::Result<Vec<u8>> {
     let mut bytes = Vec::new();
     File::open(path)?
-        .take(lim.max_bytes as u64 + 1)
+        .take(max_bytes as u64 + 1)
         .read_to_end(&mut bytes)?;
     Ok(bytes)
 }
 
-fn hex(dcp: &Dcp) -> String {
+pub(crate) fn hex(dcp: &Dcp) -> String {
     blake3::Hash::from(dcp.file_hash).to_hex().to_string()
 }
 
@@ -161,7 +161,7 @@ fn list(dir: &Path, camera: Option<(&str, &str)>) -> Result<Vec<ProfileInfo>, Ip
         if path.extension().is_none_or(|x| x != "dcp") || !path.is_file() {
             continue;
         }
-        let parsed = read_capped(&path, &lim)
+        let parsed = read_capped(&path, lim.max_bytes)
             .ok()
             .and_then(|bytes| parse_dcp(&bytes, &lim).ok());
         let Some(dcp) = parsed else {

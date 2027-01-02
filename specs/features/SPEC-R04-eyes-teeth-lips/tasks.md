@@ -108,7 +108,7 @@ flowchart LR
   - [ ] Code + test xanh; contract TS↔Rust sinh lại sạch
   - [ ] fmt, clippy -D warnings
   - [ ] RTM + verification.md cập nhật
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #755)
 
 ## T-R04-08 — UI `FeaturesPanel.svelte` + i18n vi/en + tooltip
 - **Refs:** REQ-R04-19, REQ-R04-20, spec §6
@@ -121,7 +121,7 @@ flowchart LR
   - [ ] `pnpm check`, `pnpm test`, `pnpm i18n:check` xanh
   - [ ] Không chuỗi hardcode (lint)
   - [ ] RTM + verification.md cập nhật
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #766)
 
 ## T-R04-09 — Golden G3/SYN + bias Monk (báo cáo)
 - **Refs:** REQ-R04-15, REQ-R04-16, REQ-R04-18, AC-R04-12, AC-R04-14

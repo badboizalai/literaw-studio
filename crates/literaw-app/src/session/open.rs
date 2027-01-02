@@ -760,24 +760,22 @@ pub fn open_library_image(
         display_profile: None,
         adapter: AdapterClass::Cpu,
     };
-    let mut renderer = Renderer {
-        held: Held {
-            id: id.clone(),
-            previews: previews.clone(),
-        },
-        sessions: sessions.clone(),
-        queue: previews.connect(&id, channel),
+    let mut renderer = Renderer::new(
+        id.clone(),
+        image_id.clone(),
+        sessions.clone(),
+        previews,
+        channel,
         ctx,
-        chain: Arc::default(),
-        vignette_seed: None,
-        demosaic: None,
-        settled: None,
-        auto_wb: None,
-        lut_missing: LutMissingGate::new(),
-        ai_reported: false,
-    };
+    );
     let chain = Arc::clone(&renderer.chain);
     let path = image.path.clone();
+    let scene = previews.scene_masks.clone();
+    let scene_lens_db = lens_db.clone();
+    let scene_sessions = sessions.clone();
+    let scene_id = id.clone();
+    let scene_hash = fast_hash.clone();
+    let scene_exif = meta.orientation.unwrap_or(1);
     let cache = Arc::clone(&previews.cache);
     let [on_params, on_state, on_history, on_render_state, on_failed] =
         std::array::from_fn(|_| Arc::clone(&previews.emit));
@@ -812,7 +810,30 @@ pub fn open_library_image(
         move |e| on_history(DevEvent::History(e)),
         ImageLoad {
             lens_db,
-            decode: move |cancel: &CancellationToken| decode_raw(&path, cache, &chain, cancel),
+            decode: move |cancel: &CancellationToken| {
+                let result = decode_raw(&path, cache, &chain, cancel);
+                if scene.is_some()
+                    && let Ok(session) = scene_sessions.get(&scene_id)
+                {
+                    session.scene_image.finish(match &result {
+                        Ok(decoded) => chain
+                            .get()
+                            .map(|chain| {
+                                Arc::new(super::scene_masks::SceneImage {
+                                    raw: Arc::clone(&chain.source),
+                                    color: Arc::clone(&chain.color),
+                                    lens_db: scene_lens_db,
+                                    shot: decoded.exif.clone(),
+                                    fast_hash: scene_hash,
+                                    exif: scene_exif,
+                                })
+                            })
+                            .ok_or_else(|| IpcError::new(ErrorCode::Unknown)),
+                        Err(error) => Err(error.clone()),
+                    });
+                }
+                result
+            },
             render: move |pyramid: &PreviewPyramid, job: &FrameJob<'_>| {
                 renderer.render(pyramid, job)
             },
@@ -1034,6 +1055,7 @@ fn vignette_seed<'a>(
 /// that happens to the image.
 struct Renderer {
     held: Held,
+    image_id: String,
     sessions: SessionRegistry,
     queue: Arc<FrameQueue>,
     ctx: RenderCtx,
@@ -1043,9 +1065,13 @@ struct Renderer {
     settled: Option<SettledSeed>,
     /// The last Auto WB estimate of the image, for `dev_wb_info`.
     auto_wb: Option<WbResolved>,
+    /// Last installed retouch analysis revision `(analysis.key, faces_ptr)`.
+    retouch_analysis_key: Option<([u8; 32], usize)>,
     lut_missing: LutMissingGate,
     /// `ai_unavailable` is reported once per session.
     ai_reported: bool,
+    scene_render_key: (Vec<String>, u32),
+    scene_context: Option<([u8; 32], [u8; 32])>,
 }
 
 /// Frees the frames and cache entries of a session once nothing can publish more of them.
@@ -1061,6 +1087,37 @@ impl Drop for Held {
 }
 
 impl Renderer {
+    fn new(
+        id: String,
+        image_id: String,
+        sessions: SessionRegistry,
+        previews: &Previews,
+        channel: Channel<Bin>,
+        ctx: RenderCtx,
+    ) -> Self {
+        let queue = previews.connect(&id, channel);
+        Self {
+            held: Held {
+                id,
+                previews: previews.clone(),
+            },
+            image_id,
+            sessions,
+            queue,
+            ctx,
+            chain: Arc::default(),
+            vignette_seed: None,
+            demosaic: None,
+            settled: None,
+            auto_wb: None,
+            retouch_analysis_key: None,
+            lut_missing: LutMissingGate::new(),
+            ai_reported: false,
+            scene_render_key: Default::default(),
+            scene_context: None,
+        }
+    }
+
     #[allow(clippy::too_many_lines)] // Keep per-frame state, rendering and publication together.
     fn render(
         &mut self,
@@ -1087,6 +1144,27 @@ impl Renderer {
             .executor
             .lock()
             .unwrap_or_else(PoisonError::into_inner);
+        if let Some((service, jobs)) = &self.held.previews.scene_masks {
+            let session = self
+                .sessions
+                .get(&self.held.id)
+                .map_err(|_| ExecError::Cancelled)?;
+            // Use the session's committed context. Before/After and preset previews can use
+            // a different snapshot and must not start regeneration themselves.
+            let context = super::scene_masks::SceneSegState::context(&session);
+            if self.scene_context != context {
+                self.scene_context = context;
+                service.regenerate(&session, jobs);
+            }
+            let key = (
+                super::scene_masks::scene_digests(job.params),
+                session.scene_revision.load(Ordering::Acquire),
+            );
+            if self.scene_render_key != key {
+                executor.set_scene_masks(service.render_masks(&key.0));
+                self.scene_render_key = key;
+            }
+        }
         if is_final && self.settled.as_ref().is_none_or(|seed| seed.key != key) {
             // One set of levels per session, and L0 only while they are built.
             self.settled = None;
@@ -1117,10 +1195,16 @@ impl Renderer {
             self.vignette_seed = None;
             None
         };
+        // Auto WB, the selected renderer, and its sampling taps use the same profile.
+        let profile = (self.held.previews.profile_loader)(&job.params.profile.id);
+        executor.set_profile_loader(Some(Arc::new(move |_| profile.clone())));
+        let active_color = executor
+            .effective_color_source(job.params)?
+            .unwrap_or_else(|| ColorBaseSource::clone(&chain.color));
         if auto_wb {
             // Always from the half-size levels, which export measures too.
             let levels = fast.map_or(pyramid, |seed| &*seed.pyramid);
-            let auto = seed_auto_wb(&self.ctx, &chain.color, Some(&vignette), || {
+            let auto = seed_auto_wb(&self.ctx, &active_color, Some(&vignette), || {
                 Ok::<_, ExecError>(levels)
             })?;
             executor.set_auto_wb(Some(auto));
@@ -1151,6 +1235,16 @@ impl Renderer {
                 reason: DegradeReason::AiUnavailable,
                 path: None,
             }));
+        }
+        if let Some(retouch) = self.held.previews.retouch_analysis.get(&self.image_id) {
+            let key = (retouch.analysis.key, Arc::as_ptr(&retouch.faces) as usize);
+            if self.retouch_analysis_key != Some(key) {
+                executor.set_feature_analysis((*retouch.analysis).clone());
+                executor.set_face_set(Arc::clone(&retouch.faces));
+                self.retouch_analysis_key = Some(key);
+            }
+        } else if self.retouch_analysis_key.take().is_some() {
+            executor.clear_retouch_analysis();
         }
         let look = self.lut_missing.resolve_and_emit(
             req.session,
@@ -1186,7 +1280,14 @@ impl Renderer {
             .map_err(|_| ExecError::Cancelled)?;
         // Settled frames show the params of the session; interactive ones may be a preset preview.
         if need_taps {
-            self.publish(chain, &session, job, gpu_taps, corrected.as_ref());
+            self.publish(
+                chain,
+                &active_color,
+                &session,
+                job,
+                gpu_taps,
+                corrected.as_ref(),
+            );
         }
         self.queue.push(OwnedFrame {
             generation: job.generation,
@@ -1290,6 +1391,7 @@ impl Renderer {
     fn publish(
         &self,
         chain: &Chain,
+        active_color: &ColorBaseSource,
         session: &EditSession,
         job: &FrameJob<'_>,
         gpu_taps: Option<Taps>,
@@ -1306,7 +1408,7 @@ impl Renderer {
             ev: 0.0,
             ..job.params.exposure.clone()
         };
-        let base_gain = ExposureResolved::from_params(&base, chain.color.base_ev).gain;
+        let base_gain = ExposureResolved::from_params(&base, active_color.base_ev).gain;
         if let Some(taps) = gpu_taps {
             previews.samples.publish(
                 id,
@@ -1318,7 +1420,7 @@ impl Renderer {
                 },
             );
             let total_gain =
-                ExposureResolved::from_params(&job.params.exposure, chain.color.base_ev).gain;
+                ExposureResolved::from_params(&job.params.exposure, active_color.base_ev).gain;
             let scale = if total_gain > 0.0 {
                 base_gain / total_gain
             } else {
@@ -1363,8 +1465,8 @@ impl Renderer {
             WbFrame {
                 pyramid: Arc::clone(pyramid),
                 src_size: pyramid.dims(0),
-                model: chain.color.model,
-                as_shot: chain.color.wb_as_shot,
+                model: active_color.model,
+                as_shot: active_color.wb_as_shot,
                 auto: self.auto_wb,
             },
         );

@@ -2,6 +2,7 @@
   "$schema": "https://schema.tauri.app/config/2",
   "productName": "LiteRAW Studio",
   "version": "0.1.0",
+  "mainBinaryName": "literaw-studio",
   "identifier": "app.literaw.studio",
   "build": {
     "beforeDevCommand": "pnpm -C ../../ui dev",
@@ -11,7 +12,7 @@
   },
   "app": {
     "windows": [
-      { "title": "LiteRAW Studio", "width": 1280, "height": 800, "minWidth": 960, "minHeight": 600 }
+      { "create": false, "title": "LiteRAW Studio", "width": 1280, "height": 800, "minWidth": 960, "minHeight": 600 }
     ],
     "security": {
       "csp": "default-src 'self'; img-src 'self' data: asset: literaw: http://literaw.localhost; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src 'self' ipc: http://ipc.localhost"

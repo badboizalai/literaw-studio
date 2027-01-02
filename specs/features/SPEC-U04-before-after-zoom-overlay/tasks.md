@@ -131,7 +131,7 @@ IMP liên quan: IMP-UI-003, IMP-UI-010.
 - **Test trước:** TC-PERF-VIEW-001…004, TC-PERF-PYR-002
 - **DoD:**
   - [ ] Số đo vào verification §2 kèm máy/driver
-- **Trạng thái:** Todo
+- **Trạng thái:** In Progress — có harness và số đo Tier A (verification §2); chờ Tier B/C, PresentMon và đường tile L0 trong app
 
 ## T-U04-12 — Review + verification + RTM + đề xuất cập nhật 05_API_CONTRACTS
 - **Refs:** Q-U04-01…08 (đã chốt ở CHG-0033)
@@ -141,8 +141,8 @@ IMP liên quan: IMP-UI-003, IMP-UI-010.
 - **Routing:** model=opus · effort=high · agent=reviewer
 - **Test trước:** n/a (review)
 - **DoD:**
-  - [ ] Ma trận AC đủ bằng chứng
-- **Trạng thái:** Todo
+  - [x] Ma trận AC đủ bằng chứng
+- **Trạng thái:** Done (PR #770)
 
 ## T-U04-13 — Mở ảnh từ Thư viện và gắn `ImageCanvas` vào module Chỉnh sửa
 - **Refs:** CHG-0085, REQ-U04-01, REQ-U04-06, REQ-U04-20

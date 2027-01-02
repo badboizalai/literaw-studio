@@ -69,6 +69,19 @@
       "groups": [ { "id": "lens", "items": [
         { "path": "/lens/enable" }, { "path": "/lens/profile_id", "widget": "resource" }, { "path": "/lens/distortion" },
         { "path": "/lens/vignette" }, { "path": "/lens/ca" } ] } ] },
+    { "id": "edit.effects", "toolKey": "effects.panel.main", "resetSections": ["effects"],
+      "groups": [
+        { "id": "grain", "items": [
+          { "path": "/effects/grain/amount" }, { "path": "/effects/grain/size" }, { "path": "/effects/grain/roughness" } ] },
+        { "id": "vignette", "items": [
+          { "path": "/effects/vignette/amount" }, { "path": "/effects/vignette/midpoint" },
+          { "path": "/effects/vignette/feather" }, { "path": "/effects/vignette/roundness" }, { "path": "/effects/vignette/highlights" } ] },
+        { "id": "glow", "items": [
+          { "path": "/effects/glow/amount" }, { "path": "/effects/glow/mode", "widget": "select" },
+          { "path": "/effects/glow/radius" }, { "path": "/effects/glow/threshold" } ] },
+        { "id": "halation", "items": [
+          { "path": "/effects/halation/amount" }, { "path": "/effects/halation/radius" } ] }
+      ] },
     { "id": "edit.crop", "toolKey": "edit.crop.aspect", "resetSections": ["geometry"],
       "groups": [ { "id": "crop", "items": [
         { "action": "crop_tool", "toolKey": "edit.crop.tool" },
@@ -82,7 +95,6 @@
     { "prefix": "/masks", "owner": "SPEC-M01" },
     { "prefix": "/retouch", "owner": "SPEC-R01..R05" },
     { "prefix": "/heal", "owner": "SPEC-M06" },
-    { "prefix": "/effects", "owner": "SPEC-L03" },
     { "prefix": "/ai", "owner": "SPEC-M03/M04 (cài đặt AI, không phải control Develop)" },
     { "prefix": "/look/skin_protect", "owner": "SPEC-L01/P08 (thẻ preset)" },
     { "prefix": "/look/film_sim", "owner": "SPEC-P08 (FR-046, v1)" }

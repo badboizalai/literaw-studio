@@ -70,8 +70,8 @@ Routing SDD §7.2. **DoD chung:** test trước với TC-ID, fmt/clippy `-D warn
 - **Routing:** model=sonnet · effort=medium · agent=implementer-rust
 - **Test trước:** TC-INT-SEG-004 (trả job ≤ 20 ms, cache hit ≤ 50 ms; đúng một terminal; hủy/lỗi không ghi mask mới; nền pending không áp toàn ảnh; IPC M04 và sidecar P13 hợp lệ), TC-INT-AI-010 (đổi version → miss)
 - **DoD:**
-  - [ ] Code + test xanh · [ ] bindings diff = 0 · [ ] RTM + verification
-- **Trạng thái:** Todo
+  - [x] Code + test xanh · [x] bindings diff = 0 · [x] RTM + verification
+- **Trạng thái:** Done (PR #754)
 
 ## T-M05-07 — UI nút Chọn chủ thể/trời/nền/mọi người + trạng thái + i18n/tooltip/guide
 - **Refs:** REQ-M05-17, REQ-M05-13, AC-M05-12
@@ -81,8 +81,8 @@ Routing SDD §7.2. **DoD chung:** test trước với TC-ID, fmt/clippy `-D warn
 - **Routing:** UI model=sonnet · effort=medium · agent=implementer-ui; i18n model=haiku · effort=low · agent=i18n-translator
 - **Test trước:** TC-E2E-SEG-001 (bàn phím, vi/en, không mặt/không trời → hướng dẫn)
 - **DoD:**
-  - [ ] Code + test xanh · [ ] i18n vi+en, tooltip ≤ 80 · [ ] RTM + verification
-- **Trạng thái:** Todo
+  - [x] Code + test xanh · [x] i18n vi+en, tooltip ≤ 80 · [x] RTM + verification
+- **Trạng thái:** Done (PR #771)
 
 ## T-M05-08 — Bộ eval: chân dung (chung M04), phong cảnh có nhãn trời, sản phẩm — release + nhãn + Monk
 - **Refs:** REQ-M05-13, REQ-M05-14, Q10
@@ -136,5 +136,5 @@ Routing SDD §7.2. **DoD chung:** test trước với TC-ID, fmt/clippy `-D warn
 - **Routing:** model=sonnet · effort=medium · agent=implementer-rust
 - **Test trước:** TC-PERF-SEG-002 (p95 khung ≤ 1,1 × baseline)
 - **DoD:**
-  - [ ] Code + test xanh · [ ] RTM + verification
-- **Trạng thái:** Todo
+  - [x] Code + test xanh · [x] RTM + verification
+- **Trạng thái:** Done (PR #774)

@@ -20,7 +20,7 @@ date:
 ## 1. Ma trận AC
 | AC | REQ | Test (TC) | Kết quả | Bằng chứng |
 |---|---|---|---|---|
-| AC-M05-01 | 01, 09 | TC-INT-SEG-001 | Đạt phần gate (T-M05-01); phần còn lại của AC chưa kiểm | `cargo test -p literaw-ai --test seg_license`: 4/4; lock chính: YellowUnapproved, không tải/suy luận; `speclint models` dev và release 0 lỗi (2026-12-26). Approval trong test chỉ là fixture |
+| AC-M05-01 | 01, 09 | TC-INT-SEG-001 | Đạt phần gate (T-M05-01); phần còn lại của AC chưa kiểm | `cargo test -p literaw-ai --test seg_license`: 4/4; lock chính: YellowUnapproved, không tải/suy luận; `speclint models` dev và release 0 lỗi (2026-12-26). Approval trong test chỉ là fixture. T-M05-06: fixture `ipc_mask_ai` phân biệt thiếu tệp hợp lệ, chặn license và thu hồi; nhánh lỗi license/thiếu tệp chưa kiểm qua command của app. |
 | AC-M05-02 | 02, 03, 13 | TC-GOLD-SEG-001 | … | … |
 | AC-M05-02 (fixture) | 02 | TC-UNIT-SEG-002 | Đạt | T-M05-02, `cargo test -p literaw-core --test seg_person`: kiểm ROI thân xoay và dịch theo roll, kẹp biên giữ hình vuông, chọn 6 ROI theo diện tích mặt trong nhóm 10 người và chỉ chạy lượt toàn ảnh khi thiếu mặt dùng được. Kiểm warp ngược, feather và plane Person R8. |
 | AC-M05-02 (fixture) | 03 | TC-UNIT-SEG-004 | Đạt | T-M05-04, `cargo test -p literaw-core --test seg_subject`: chọn đúng 2/3 người theo diện tích mặt, giữ liên thông chéo và biên mềm của người được chọn, áp ngưỡng diện tích 25 %/giao vùng trung tâm 60 % cho vùng không có mặt. Kiểm ngưỡng người 1 % trên plane R8. |
@@ -31,13 +31,13 @@ date:
 | AC-M05-04 | 05 | TC-GOLD-SEG-003 | … | … |
 | AC-M05-04 (fixture) | 05 | TC-UNIT-SEG-004 | Đạt | T-M05-04, `cargo test -p literaw-core --test seg_subject`: A02 rỗng hợp lệ cho gợi ý Classic với confidence ≤ 0,6, IoU ≥ 0,70 trên ảnh sản phẩm tổng hợp, plane và bit confidence giống nhau ở 1/4 luồng. Kiểm mask rỗng tin cậy thấp khi có mặt và giữ lỗi Segmenter khi A02 chưa có kết quả. |
 | AC-M05-05 | 06 | TC-INT-SEG-002, TC-UNIT-PARSE-001 | Đạt phần seam tile; Boundary-F chưa đo | T-M05-05, `cargo test -p literaw-core --test seg_node`: plane `subject` tổng hợp, khung 9568×6376, tile 1024² và dải cắt ngang đường nối so với toàn khung, ΔE00 max 0,000000 (exposure +0,5 mô phỏng trên xám giữa, không qua đường export thật). `--test parsing_format` (literaw-ai): LRMK v1 round-trip lớp 8/25/26; `cargo fuzz run maskset` 61 s, 7,56 triệu lượt, không lỗi. |
-| AC-M05-06 | 07, 10 | TC-INT-SEG-003, TC-INT-AI-010 | Đạt phần cache A05; sidecar/thông báo chờ T-M05-06 | T-M05-05, `cargo test -p literaw-core --test seg_node`: 0 span A05 sau 50 lần đổi `exposure.ev`/`hsl`/`look.lut_id`; miss khi đổi task, FaceSet, phiên bản model; khóa đĩa CPU = GPU. Chưa có mã sản phẩm gọi `run_scene_segmentation` (T-M05-06). |
-| AC-M05-07 | 08, 11 | TC-INT-SEG-004, TC-INT-AI-007, TC-INT-AI-014, TC-PERF-SEG-003 | … | … |
+| AC-M05-06 | 07, 10 | TC-INT-SEG-003, TC-INT-AI-010 | Đạt với fixture; mở lại ảnh qua đường app đã kiểm (sky) | T-M05-05, `cargo test -p literaw-core --test seg_node`: 0 span A05 sau 50 lần đổi `exposure.ev`/`hsl`/`look.lut_id`; miss khi đổi task, FaceSet, phiên bản model; khóa đĩa CPU = GPU. T-M05-06, `cargo test -p literaw-app --test ipc_mask_ai`: gọi job tái tạo trực tiếp với fixture đổi phiên bản; giữ nét cọ, không thêm History và cập nhật sidecar ở lần lưu kế tiếp. Mở ảnh nay tự gọi job tái tạo: `--test open_image_ipc production_scene_mask` mở lại DNG tổng hợp có tham chiếu `classic@0` không có plane, nhận `regenerated:true`, khung preview và PNG export trùng byte với trước khi đóng. |
+| AC-M05-07 | 08, 11 | TC-INT-SEG-004, TC-INT-AI-007, TC-INT-AI-014, TC-PERF-SEG-003 | Đạt phần fixture + đường app (sky); chưa kiểm với model/ORT thật | `cargo test -p literaw-app --test ipc_mask_ai --test parsing_ipc`: 5/5 và 4/4. Kiểm terminal, hủy, lỗi, nền pending, sidecar P13, cache hit dưới 50 ms và payload CPU fallback với provider giả lập. App mount dịch vụ mask lúc khởi động. Sau khi gộp main, chạy `LITERAW_TEST_SCENE_IPC_TIMING=1 cargo test -p literaw-app --test open_image_ipc production_scene_mask -- --nocapture` trên DNG tổng hợp 64×48 qua Tauri mock IPC (sky cổ điển): trả job 0,31 ms (≤ 20 ms), cache hit 1,20 ms (≤ 50 ms); preview khớp export (ΔE00 p95 0,6921, SSIM 0,99997). Event fallback đã nối từ runtime ra `ai://runtime-changed` nhưng chưa kích hoạt bằng ORT thật. Subject/person qua app chưa kiểm (cần model được duyệt). |
 | AC-M05-08 | 12 | TC-UNIT-SEG-001, TC-INT-SEG-005 | Đạt phần unit `person` và `classic_sky` | T-M05-02, `cpu_fixture_person_plane_is_bit_identical_across_runs`: R8 và bit confidence trùng ở 1/4/8 luồng với fixture Segmenter và hai ROI xoay giao nhau. `classic_sky_is_bit_identical_across_1_4_8_threads`: R8 và bit confidence trùng ở 1/4/8 luồng trên fixture 1024×683. Đối chứng 60 ảnh và parity provider còn chờ bộ eval và T-M05-09/T-M05-10. |
 | AC-M05-09 | 14 | TC-GOLD-SEG-004 | … | … |
-| AC-M05-10 | 15, 13 | TC-PERF-SEG-001, TC-PERF-SEG-002 | … | … |
+| AC-M05-10 | 15, 13 | TC-PERF-SEG-001, TC-PERF-SEG-002 | Đạt phần lập lịch & đo cục bộ TC-PERF-SEG-002 (T-M05-12); TC-PERF-SEG-001 chờ T-M05-10 | T-M05-12, `cargo test -p literaw-core --lib analysis::seg` (2/2) và `cargo test -p literaw-app --test seg_interactive` (4/4): kiểm trần `max(1, physical_cores − 2)` trên pool Rayon A05, nhường ở biên stage qua `PriorityGate` (`SETTLE`), hủy ≤ 200 ms khi đang nhường, đầu ra `classic_sky` bit-identical và đường `generate_scene_mask` qua `SessionRegistry`. Đo cục bộ (`--ignored --nocapture`, 2048×1365 `classic_sky` nền, 14/16 lõi vật lý, WSL2, khung mô phỏng 1024×683): baseline p95 0,812 ms, concurrent p95 0,837 ms (tỉ lệ 1,032× ≤ 1,10×). Chưa đo khung GPU thật trên cửa sổ app Tier B (chờ T-M05-10). |
 | AC-M05-11 | 16 | TC-INT-SEG-006 | … | … |
-| AC-M05-12 | 17 | TC-E2E-SEG-001 | … | … |
+| AC-M05-12 | 17 | TC-E2E-SEG-001 | Đạt phần component/i18n/guide; E2E Chromium chạy trên CI | T-M05-07: `AiMaskButtons.svelte` gắn trong `MaskPanel.svelte` (đăng ký `edit.mask` trong `AppShell.svelte`). `vitest` (`tests/develop/aiMaskButtons.test.ts` + `maskPanel.test.ts`: 9/9) kiểm 4 nút `edit.mask.{subject,sky,background,person_all}` (`tooltip_short` ≤ 80 ký tự cả vi/en), khóa chỉ `person_all` (`aria-disabled="true"`) khi Segmenter không khả dụng trong khi `sky` vẫn chạy cổ điển, `aria-live="polite"` cho `pending`/gợi ý/tạo lại/chưa khả dụng và hướng dẫn `sky_none`/`subject_none` không báo lỗi. `i18n:check` 0 lỗi, `guide:lint` 0 lỗi (`#mask-ai`, `#mask-ai-tao-lai`). `ui/e2e/develop/seg.spec.ts` chờ chạy Chromium trên CI (máy cục bộ thiếu `libnspr4.so`). |
 
 ## 2. Ngân sách (p95)
 | Chỉ số | Tier A | Tier B | Tier C | CPU | Đạt |
@@ -48,7 +48,7 @@ date:
 | Refine @4096 | … / ≤30 | … / ≤80 | … / ≤250 | … / ≤900 | … |
 | Tổng một task | … / ≤0,2 s | … / ≤0,5 s | … / ≤1,0 s | … / ≤2,5 s | … |
 | Cache hit | … / ≤50 ms | | | | … |
-| Slider khi A05 nền CPU | ≤ +10 % | | | … | … |
+| Slider khi A05 nền CPU | ≤ +10 % | | | +3,2 % (1,032×) | Đạt đo cục bộ (T-M05-12, `seg_interactive --ignored`, 14/16 lõi vật lý WSL2, 2048×1365 `classic_sky` nền, khung CPU mô phỏng 1024×683); chờ đo Tier B thật (T-M05-10). |
 
 ## 3. Chất lượng (IoU α ≥ 0,5)
 | Task | Mục tiêu / floor | CPU | GPU | Đạt |
@@ -72,7 +72,7 @@ Lát cắt trời: xanh, mây dày, hoàng hôn, sương, đêm, tán cây, dây
 | Chênh max (gate ≤ 5, mục tiêu ≤ 3 điểm %) | | … | … |
 
 ## 5. i18n / Tooltip / Guide / A11y
-- [ ] vi/en `edit.mask.{subject,sky,background,person_all}` + trạng thái `common.mask.*` (spec §6)  - [ ] tooltip ngắn ≤ 80, mô tả đúng đường cổ điển  - [ ] guide `#mask-ai`, `#mask-ai-tao-lai`  - [ ] aria-live
+- [x] vi/en `edit.mask.{subject,sky,background,person_all}` + trạng thái `common.mask.*` (spec §6)  - [x] tooltip ngắn ≤ 80, mô tả đúng đường cổ điển  - [x] guide `#mask-ai`, `#mask-ai-tao-lai`  - [x] aria-live
 
 ## 6. Hiến chương
 - [ ] 1 không mạng/log  - [ ] 4.2 tham chiếu CPU  - [ ] 7.4 bias  - [ ] 8 không model YELLOW ship thiếu approval  - [ ] 9 clean-room (bài báo)  - [ ] 12 hạ cấp/fallback

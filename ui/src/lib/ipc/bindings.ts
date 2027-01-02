@@ -86,7 +86,7 @@ export const commands = {
 	 * Built-in and user export presets (REQ-P12-24).
 	 * 
 	 * # Errors
-	 * `E_UNKNOWN` without `APPDATA`; `E_PRESET_INVALID` for a malformed built-in; I/O errors.
+	 * `E_UNKNOWN` if the app paths cannot be resolved; `E_PRESET_INVALID` for a malformed built-in; I/O errors.
 	 */
 	expPresetList: (options?: InvokeOptions) => typedError<PresetEntry_Serialize[], IpcError_Serialize>(__TAURI_INVOKE("exp_preset_list", undefined, options)),
 	/**
@@ -185,7 +185,7 @@ export const commands = {
 	 * Lists LUTs in the library.
 	 * 
 	 * # Errors
-	 * `E_UNKNOWN` without `APPDATA`; I/O errors.
+	 * `E_UNKNOWN` if the app paths cannot be resolved; I/O errors.
 	 */
 	lookList: (options?: InvokeOptions) => typedError<LutRecord_Serialize[], IpcError_Serialize>(__TAURI_INVOKE("look_list", undefined, options)),
 	/**
@@ -462,6 +462,44 @@ export const commands = {
 	 */
 	retSetOverlay: (sessionId: string, overlay: OverlayKind, options?: InvokeOptions) => typedError<null, IpcError_Serialize>(__TAURI_INVOKE("ret_set_overlay", { sessionId, overlay }, options)),
 	/**
+	 * Starts a manual liquify brush stroke (`REQ-R05-16`).
+	 * 
+	 * # Errors
+	 * `E_NOT_FOUND` for an unknown session; `E_INVALID_ARG` for invalid brush parameters; the
+	 * read-only code of the session.
+	 */
+	retLiquifyBrushBegin: (sessionId: string, tool: LiquifyBrushToolDto, radius: number | null, pressure: number | null, options?: InvokeOptions) => typedError<LiquifyStrokeStarted, IpcError_Serialize>(__TAURI_INVOKE("ret_liquify_brush_begin", { sessionId, tool, radius, pressure }, options)),
+	/**
+	 * Appends a batch of dabs to an active manual liquify stroke (`REQ-R05-16`).
+	 * 
+	 * # Errors
+	 * `E_NOT_FOUND` for an unknown stroke; `E_INVALID_ARG` for too many or non-finite dabs.
+	 */
+	retLiquifyBrushAppend: (strokeId: string, dabs: LiquifyDabDto[], options?: InvokeOptions) => typedError<LiquifyBrushAppendResp, IpcError_Serialize>(__TAURI_INVOKE("ret_liquify_brush_append", { strokeId, dabs }, options)),
+	/**
+	 * Commits an active manual liquify stroke as one History entry (`REQ-R05-16`, `REQ-R05-17`).
+	 * 
+	 * # Errors
+	 * `E_NOT_FOUND` for an unknown stroke; `E_INVALID_ARG` if the encoded grid exceeds 1 MiB.
+	 */
+	retLiquifyBrushEnd: (strokeId: string, options?: InvokeOptions) => typedError<LiquifyStrokeEnded, IpcError_Serialize>(__TAURI_INVOKE("ret_liquify_brush_end", { strokeId }, options)),
+	/**
+	 * Cancels an active manual liquify stroke without committing (`REQ-R05-16`).
+	 * 
+	 * # Errors
+	 * `E_NOT_FOUND` for an unknown stroke.
+	 */
+	retLiquifyBrushCancel: (strokeId: string, options?: InvokeOptions) => typedError<null, IpcError_Serialize>(__TAURI_INVOKE("ret_liquify_brush_cancel", { strokeId }, options)),
+	/**
+	 * Returns post-warp control points and influence ellipse for one face without changing
+	 * `paramsVersion` (`REQ-R05-22`).
+	 * 
+	 * # Errors
+	 * `E_NOT_FOUND` for an unknown session or face; `E_INVALID_STATE` when faces or landmarks are
+	 * unavailable.
+	 */
+	retLiquifyOverlay: (sessionId: string, faceId: string, options?: InvokeOptions) => typedError<LiquifyOverlayDto, IpcError_Serialize>(__TAURI_INVOKE("ret_liquify_overlay", { sessionId, faceId }, options)),
+	/**
 	 * Prepares, shows or drops the Before frame of a session.
 	 * 
 	 * # Errors
@@ -505,9 +543,9 @@ export const commands = {
 	maskCreate: (sessionId: string, mask: ParamsJson, options?: InvokeOptions) => typedError<MaskCreated, IpcError_Serialize>(__TAURI_INVOKE("mask_create", { sessionId, mask }, options)),
 	/**
 	 * # Errors
-	 * Unknown session, disabled parsing, or an error starting the local job.
+	 * Unknown session, disabled parsing/segmentation, invalid options, or an error starting the local job.
 	 */
-	maskAiGenerate: (sessionId: string, task: MaskAiTask, options: MaskAiOptions_Deserialize, _options?: InvokeOptions) => typedError<MaskAiStarted, IpcError_Serialize>(__TAURI_INVOKE("mask_ai_generate", { sessionId, task, options }, _options)),
+	maskAiGenerate: (sessionId: string, task: MaskAiTask, options: MaskAiOptions_Deserialize | null, _options?: InvokeOptions) => typedError<MaskAiResult, IpcError_Serialize>(__TAURI_INVOKE("mask_ai_generate", { sessionId, task, options }, _options)),
 	/**
 	 * # Errors
 	 * Reports an unexpected failure at the IPC boundary.
@@ -1438,6 +1476,7 @@ export type ApplyAutoResult_Deserialize = {
 	paramsVersion: number,
 	metrics: SkinMetricsDto_Deserialize[],
 	skipped: SkippedFace[],
+	featureNotices: FeatureNoticeDto[],
 };
 
 export type ApplyAutoResult_Serialize = {
@@ -1445,6 +1484,7 @@ export type ApplyAutoResult_Serialize = {
 	paramsVersion: number,
 	metrics: SkinMetricsDto_Serialize[],
 	skipped: SkippedFace[],
+	featureNotices: FeatureNoticeDto[],
 };
 
 export type ApplyReport = ApplyReport_Serialize | ApplyReport_Deserialize;
@@ -1531,6 +1571,9 @@ export type CanvasPx = {
 	w: number,
 	h: number,
 };
+
+/**  Wire copy of [`CapHit`] (literaw-retouch has no specta). */
+export type CapHitDto = "sclera_l_max" | "sclera_c_floor" | "iris_contrast" | "teeth_l_max" | "teeth_b_floor" | "gamut";
 
 export type CapabilityReason = "license_gate" | "model_absent" | "runtime";
 
@@ -2016,6 +2059,60 @@ export type FailedItem = {
 	imageId: string,
 	code: ErrorCode,
 };
+
+/**  Wire copy of [`FeatureLayer`] (literaw-retouch has no specta). */
+export type FeatureLayerDto = "eye_enhance" | "teeth_whiten" | "lip_color";
+
+/**  `FeatureMetrics` of feature-color-math.md §6. */
+export type FeatureMetricsDto = FeatureMetricsDto_Serialize | FeatureMetricsDto_Deserialize;
+
+/**  `FeatureMetrics` of feature-color-math.md §6. */
+export type FeatureMetricsDto_Deserialize = {
+	faceId: string,
+	scleraLStar?: [(number | null), (number | null)] | null,
+	scleraDlStar?: number | null,
+	scleraCRatio?: number | null,
+	rednessReduction?: number | null,
+	irisDlStar?: number | null,
+	irisContrastRatio?: number | null,
+	teethLStar?: [(number | null), (number | null)] | null,
+	teethL95?: number | null,
+	teethBStar?: [(number | null), (number | null)] | null,
+	yellowReduction?: number | null,
+	teethVsScleraDl?: number | null,
+	lipDh?: number | null,
+	lipCRatio?: number | null,
+	capHits: CapHitDto[],
+};
+
+/**  `FeatureMetrics` of feature-color-math.md §6. */
+export type FeatureMetricsDto_Serialize = {
+	faceId: string,
+	scleraLStar: [(number | null), (number | null)] | null,
+	scleraDlStar: number | null,
+	scleraCRatio: number | null,
+	rednessReduction: number | null,
+	irisDlStar: number | null,
+	irisContrastRatio: number | null,
+	teethLStar: [(number | null), (number | null)] | null,
+	teethL95: number | null,
+	teethBStar: [(number | null), (number | null)] | null,
+	yellowReduction: number | null,
+	teethVsScleraDl: number | null,
+	lipDh: number | null,
+	lipCRatio: number | null,
+	capHits: CapHitDto[],
+};
+
+/**  Info notice of one R04 layer of one face. */
+export type FeatureNoticeDto = {
+	faceId: string,
+	type: FeatureLayerDto,
+	reason: FeatureSkipDto,
+};
+
+/**  Wire copy of [`FeatureSkip`] (literaw-retouch has no specta). */
+export type FeatureSkipDto = "teeth_not_visible" | "ai_low_confidence" | "face_profile" | "face_too_small";
 
 export type Flag = "pick" | "reject";
 
@@ -2611,6 +2708,8 @@ export type LayerUpserted_Deserialize = {
 	paramsVersion: number,
 	metrics: SkinMetricsDto_Deserialize[],
 	scaleFallback: boolean,
+	featureNotices: FeatureNoticeDto[],
+	liquifyNotices: LiquifyNoticeDto_Deserialize[],
 };
 
 export type LayerUpserted_Serialize = {
@@ -2618,6 +2717,8 @@ export type LayerUpserted_Serialize = {
 	paramsVersion: number,
 	metrics: SkinMetricsDto_Serialize[],
 	scaleFallback: boolean,
+	featureNotices: FeatureNoticeDto[],
+	liquifyNotices: LiquifyNoticeDto_Serialize[],
 };
 
 /**  Result of `lib_cache_info` (`contracts/library_ipc.rs`, REQ-U02-09). */
@@ -2707,6 +2808,118 @@ export type LibUndoResult_Serialize = {
 /**  Response of `lib_set_rating|flag|label`. */
 export type LibUpdated = {
 	updated: number,
+};
+
+/**  Wire copy of [`Limited`] (`literaw-retouch` has no specta). */
+export type LimitedDto = "fold" | "identity";
+
+/**  Response of `ret_liquify_brush_append`. */
+export type LiquifyBrushAppendResp = {
+	foldLimited: boolean,
+	clamped: boolean,
+};
+
+/**  Wire copy of [`LiquifyBrushTool`] (`contracts/liquify_types.rs`). */
+export type LiquifyBrushToolDto = "push" | "pucker" | "bloat" | "reconstruct";
+
+/**  Wire copy of [`LiquifyDab`]. Custom `Debug` omits coordinates (`REQ-R05-26`). */
+export type LiquifyDabDto = {
+	x: number | null,
+	y: number | null,
+	dx: number | null,
+	dy: number | null,
+};
+
+/**  Wire copy of [`LiquifyMetrics`] (`liquify-models.md` §4). */
+export type LiquifyMetricsDto = LiquifyMetricsDto_Serialize | LiquifyMetricsDto_Deserialize;
+
+/**  Wire copy of [`LiquifyMetrics`] (`liquify-models.md` §4). */
+export type LiquifyMetricsDto_Deserialize = {
+	faceId: string,
+	active: boolean,
+	eyePct: [(number | null), (number | null), (number | null)],
+	eyeDistancePct: number | null,
+	faceWidthPct: number | null,
+	jawPct: number | null,
+	chinPct: number | null,
+	noseWidthPct: number | null,
+	noseLengthPct: number | null,
+	mouthPct: number | null,
+	smilePct: number | null,
+	dispMaxPct: number | null,
+	idDrift: number | null,
+	asymPct: number | null,
+	embedSim?: number | null,
+	lineBendMaxPx: number | null,
+	lineBendCount: number,
+	lambdaEff: number | null,
+	limited: LimitedDto[],
+};
+
+/**  Wire copy of [`LiquifyMetrics`] (`liquify-models.md` §4). */
+export type LiquifyMetricsDto_Serialize = {
+	faceId: string,
+	active: boolean,
+	eyePct: [(number | null), (number | null), (number | null)],
+	eyeDistancePct: number | null,
+	faceWidthPct: number | null,
+	jawPct: number | null,
+	chinPct: number | null,
+	noseWidthPct: number | null,
+	noseLengthPct: number | null,
+	mouthPct: number | null,
+	smilePct: number | null,
+	dispMaxPct: number | null,
+	idDrift: number | null,
+	asymPct: number | null,
+	embedSim: number | null,
+	lineBendMaxPx: number | null,
+	lineBendCount: number,
+	lambdaEff: number | null,
+	limited: LimitedDto[],
+};
+
+/**  Status notice for one face or manual liquify layer. */
+export type LiquifyNoticeDto = LiquifyNoticeDto_Serialize | LiquifyNoticeDto_Deserialize;
+
+/**  Status notice for one face or manual liquify layer. */
+export type LiquifyNoticeDto_Deserialize = {
+	faceId?: string | null,
+	reason: LiquifyNoticeReasonDto,
+};
+
+/**  Status notice for one face or manual liquify layer. */
+export type LiquifyNoticeDto_Serialize = {
+	faceId: string | null,
+	reason: LiquifyNoticeReasonDto,
+};
+
+/**
+ *  Reason a liquify face layer is disabled/unbound or a manual grid is near its size limit
+ *  (`REQ-R05-15`, `REQ-R05-17`, spec §6.2 `common.liquify.*`).
+ */
+export type LiquifyNoticeReasonDto = "face_profile" | "face_too_small" | "face_cut_by_frame" | "no_landmarks" | "unbound" | "manual_size_warn";
+
+/**
+ *  Post-warp overlay geometry for `LandmarkOverlay.svelte` (`REQ-R05-22`).
+ *  Custom `Debug` omits coordinates (`REQ-R05-26`).
+ */
+export type LiquifyOverlayDto = {
+	faceId: string,
+	controlPoints: ([(number | null), (number | null)])[],
+	ellipsePoints: ([(number | null), (number | null)])[],
+};
+
+/**  Response of `ret_liquify_brush_end`. */
+export type LiquifyStrokeEnded = {
+	layerId: string,
+	paramsVersion: number,
+	sizeWarning: boolean,
+};
+
+/**  Response of `ret_liquify_brush_begin`. */
+export type LiquifyStrokeStarted = {
+	strokeId: string,
 };
 
 /**  Result of loading the file (REQ-U09-03); `reset_fields` are JSON Pointers. */
@@ -2813,6 +3026,20 @@ export type MaskAiOptions_Serialize = {
 	faceRef: FaceRef | null,
 };
 
+/**  Synchronous cache-hit payload of `mask_ai_generate` (`contracts/ipc-seg.md` §1). */
+export type MaskAiReady = {
+	maskId: string,
+	paramsVersion: number,
+	classes: string[],
+	missing: string[],
+	capability: ParsingCapability,
+	lowConfidence: boolean,
+	suggestion: boolean,
+};
+
+/**  Two-form return of `mask_ai_generate`: synchronous on cache hit, `{jobId}` on cache miss. */
+export type MaskAiResult = MaskAiReady | MaskAiStarted;
+
 export type MaskAiStarted = {
 	jobId: JobId,
 };
@@ -2820,7 +3047,7 @@ export type MaskAiStarted = {
 /**  Whether the AI part of a mask can be drawn. */
 export type MaskAiState = "ok" | "ai_pending" | "ai_unavailable";
 
-export type MaskAiTask = "face_parts" | "person";
+export type MaskAiTask = "face_parts" | "person" | "subject" | "sky" | "background";
 
 export type MaskCreated = {
 	maskId: string,
@@ -3700,11 +3927,21 @@ export type SkinMetricsResp = SkinMetricsResp_Serialize | SkinMetricsResp_Deseri
 export type SkinMetricsResp_Deserialize = {
 	trs?: number | null,
 	faces: SkinMetricsDto_Deserialize[],
+	features: FeatureMetricsDto_Deserialize[],
+	liquify: LiquifyMetricsDto_Deserialize[],
+	imageLineBendMaxPx: number | null,
+	imageLineBendCount: number,
+	liquifyNotices: LiquifyNoticeDto_Deserialize[],
 };
 
 export type SkinMetricsResp_Serialize = {
 	trs: number | null,
 	faces: SkinMetricsDto_Serialize[],
+	features: FeatureMetricsDto_Serialize[],
+	liquify: LiquifyMetricsDto_Serialize[],
+	imageLineBendMaxPx: number | null,
+	imageLineBendCount: number,
+	liquifyNotices: LiquifyNoticeDto_Serialize[],
 };
 
 export type SkinModeDto = "highpass" | "freqsep" | "neutral_gray" | "ai";

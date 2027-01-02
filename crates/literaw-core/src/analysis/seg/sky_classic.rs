@@ -27,6 +27,7 @@ use literaw_ai::{
 use rayon::prelude::*;
 use tokio_util::sync::CancellationToken;
 
+use super::check_cancel;
 use crate::{
     analysis::parsing::{alpha_to_u8, global_to_analysis, srgb8_to_oklab},
     mask::refine::{joint_bilateral_multi, joint_bilateral_quarter},
@@ -202,14 +203,6 @@ fn classic_sky_with_oklab(
         confidence,
         MaskSource::Classic,
     ))
-}
-
-fn check_cancel(cancel: &CancellationToken) -> Result<(), ParseError> {
-    if cancel.is_cancelled() {
-        Err(ParseError::Cancelled)
-    } else {
-        Ok(())
-    }
 }
 
 fn empty_plane(w: u32, h: u32) -> MaskPlane {
