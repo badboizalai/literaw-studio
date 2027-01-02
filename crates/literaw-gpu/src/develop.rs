@@ -14,12 +14,13 @@ use crate::adapters::{Api, WARP_ID};
 use crate::heal::{HealGpu, HealPatch, HealRoi};
 use crate::megapass::{CURVE_LUT_LEN, GRADING_PARAMS_SIZE, HSL_PARAMS_SIZE, Look, MegaPass};
 use crate::nodes::color_base::ColorBase;
-use crate::nodes::detail::{Sharpen, SharpenView};
+use crate::nodes::demosaic::{Hq, Markesteijn, Normalize, Rcd, ZoomKernel};
+use crate::nodes::detail::{AtrousDenoise, Sharpen, SharpenView};
 use crate::nodes::effects::{EffectsGpu, EffectsStage};
 use crate::nodes::geometry::Warp;
 use crate::nodes::output::Output;
-use crate::nodes::presence::PresenceGpu;
-use crate::nodes::tone_bilateral::BilateralTone;
+use crate::nodes::presence::{CoefGrid, PresenceGpu};
+use crate::nodes::tone_bilateral::{BilateralGrid, BilateralTone};
 use crate::selftest::{AdapterSummary, SelftestConfig, SelftestError, acquire_adapter, block_on};
 
 /// A `#[repr(C)]` uniform of literaw-core, `N` × 16 bytes.
@@ -50,6 +51,35 @@ const FRAME_TIMEOUT: Duration = Duration::from_secs(10);
 const MAX_SOURCES: usize = 2;
 /// Failed devices in a row before the GPU stays off.
 const MAX_FAILURES: u32 = 3;
+
+/// Resolved pre-N17 GPU stages shared between preview and tiled export.
+#[derive(Clone)]
+pub struct DevelopWorking {
+    /// `ColorBaseParamsGpu`: N05, N06 and N07 in one pass.
+    pub color: Uniform<14>,
+    /// Packed DCP / LrProfile tables for N06.
+    pub dcp: Option<Arc<DcpTables>>,
+    pub tone: Option<ToneStage>,
+    /// N09 LUT.
+    pub curve: Option<Box<[f32; CURVE_LUT_LEN]>>,
+    pub presence: Option<PresenceStage>,
+    /// `SharpenParamsGpu`.
+    pub sharpen: Option<Uniform<2>>,
+    /// `HslParamsGpu`.
+    pub hsl: Option<[u8; HSL_PARAMS_SIZE]>,
+    /// `GradingParamsGpu`.
+    pub grading: Option<[u8; GRADING_PARAMS_SIZE]>,
+    /// N13 without a LUT: skin protection of the colour stack, 0…1.
+    pub color_stack_skin: f32,
+    pub effects: Option<EffectsStage>,
+}
+
+/// Image-wide 3D grids shared across all tiles of one GPU export.
+#[derive(Default)]
+pub struct ExportGrids {
+    pub tone: Option<BilateralGrid>,
+    pub clarity: Option<CoefGrid>,
+}
 
 /// Resolved params of one frame. A `None` stage is neutral and does not run.
 #[derive(Clone)]
@@ -140,11 +170,32 @@ pub(crate) fn failed(e: impl std::fmt::Display) -> DevelopError {
     DevelopError::Failed(e.to_string())
 }
 
+/// Interpolation kernel selected by the shared N04 resolver.
+#[derive(Clone, Copy)]
+pub enum DemosaicKernel<'a, T> {
+    Rcd,
+    Hq,
+    XTrans { header: [u32; 4], taps: &'a [T] },
+}
+
+struct InFlightTile {
+    readback: wgpu::Buffer,
+    submission: Option<wgpu::SubmissionIndex>,
+    rx: std::sync::mpsc::Receiver<Result<(), wgpu::BufferAsyncError>>,
+    rect: [u32; 4],
+    row: u32,
+}
+
 /// The compiled chain of one device.
 pub struct DevelopGpu {
     device: wgpu::Device,
     queue: wgpu::Queue,
     lost: Arc<AtomicBool>,
+    normalize: OnceLock<Normalize>,
+    rcd: OnceLock<Rcd>,
+    hq: OnceLock<Hq>,
+    markesteijn: OnceLock<Markesteijn>,
+    denoise: OnceLock<AtrousDenoise>,
     color: ColorBase,
     tone: OnceLock<BilateralTone>,
     presence: OnceLock<PresenceGpu>,
@@ -182,6 +233,11 @@ impl DevelopGpu {
             })
         });
         Self {
+            normalize: OnceLock::new(),
+            rcd: OnceLock::new(),
+            hq: OnceLock::new(),
+            markesteijn: OnceLock::new(),
+            denoise: OnceLock::new(),
             color: ColorBase::new(&device),
             tone: OnceLock::new(),
             presence: OnceLock::new(),
@@ -222,6 +278,264 @@ impl DevelopGpu {
     #[must_use]
     pub fn device(&self) -> &wgpu::Device {
         &self.device
+    }
+
+    #[must_use]
+    pub fn is_lost(&self) -> bool {
+        self.lost.load(Ordering::Acquire)
+    }
+
+    /// Builds the full-image bilateral tone and clarity grids for tiled export using disjoint
+    /// chunks (bounded VRAM regardless of megapixel count).
+    ///
+    /// # Errors
+    /// Returns an error if a chunk exceeds device limits, memory is exhausted, or the device fails.
+    #[allow(clippy::too_many_lines)]
+    pub fn prepare_export_grids(
+        &mut self,
+        full_size: [u32; 2],
+        working: &DevelopWorking,
+        mut read_tile: impl FnMut([u32; 2], [u32; 2]) -> Result<Vec<[f32; 4]>, DevelopError>,
+    ) -> Result<ExportGrids, DevelopError> {
+        let device = self.device.clone();
+        let queue = self.queue.clone();
+        let lost = Arc::clone(&self.lost);
+        Self::checked(&device, &lost, || {
+            let limits = device.limits();
+            let max_edge = 1024_u32.min(limits.max_texture_dimension_2d);
+            let upload = |rgba: &[[f32; 4]], [w, h]: [u32; 2]| {
+                device.create_texture_with_data(
+                    &queue,
+                    &source_texture_descriptor(
+                        wgpu::Extent3d {
+                            width: w,
+                            height: h,
+                            depth_or_array_layers: 1,
+                        },
+                        wgpu::TextureUsages::TEXTURE_BINDING,
+                    ),
+                    wgpu::util::TextureDataOrder::LayerMajor,
+                    bytemuck::cast_slice(rgba),
+                )
+            };
+
+            let mut tone_grid = None;
+            if let Some(stage) = &working.tone
+                && let Some(radius) = stage.grid_radius
+            {
+                let bilateral = self.tone.get_or_init(|| BilateralTone::new(&device));
+                let builder = bilateral
+                    .begin_grid(&device, full_size, &stage.params, radius)
+                    .map_err(failed)?;
+                for (idx, chunk) in builder.chunks(max_edge).into_iter().enumerate() {
+                    let pixels = read_tile(chunk.src_origin, chunk.src_size)?;
+                    let src = upload(&pixels, chunk.src_size);
+                    let mut enc = device.create_command_encoder(&wgpu::CommandEncoderDescriptor {
+                        label: Some("export tone grid chunk"),
+                    });
+                    let base = self
+                        .color
+                        .encode(
+                            &device,
+                            &mut enc,
+                            &src,
+                            &working.color,
+                            working.dcp.as_deref(),
+                        )
+                        .map_err(failed)?;
+                    builder.splat_chunk(bilateral, &device, &mut enc, &base, chunk);
+                    let sub = queue.submit([enc.finish()]);
+                    if idx % 4 == 3 {
+                        device
+                            .poll(wgpu::PollType::Wait {
+                                submission_index: sub,
+                                timeout: Some(FRAME_TIMEOUT),
+                            })
+                            .map_err(failed)?;
+                    }
+                }
+                let mut enc = device.create_command_encoder(&wgpu::CommandEncoderDescriptor {
+                    label: Some("export tone grid blur"),
+                });
+                let grid = builder.finish(bilateral, &device, &mut enc);
+                let sub = queue.submit([enc.finish()]);
+                device
+                    .poll(wgpu::PollType::Wait {
+                        submission_index: sub,
+                        timeout: Some(FRAME_TIMEOUT),
+                    })
+                    .map_err(failed)?;
+                tone_grid = Some(grid);
+            }
+
+            let mut clarity_grid = None;
+            if let Some(stage) = &working.presence
+                && let Some((radius, eps)) = stage.clarity
+            {
+                #[cfg(feature = "patent-review-filters")]
+                {
+                    let _ = (radius, eps);
+                    return Err(DevelopError::Limit(
+                        "clarity grid unavailable with patent-review-filters",
+                    ));
+                }
+                #[cfg(not(feature = "patent-review-filters"))]
+                {
+                    let presence = self.presence.get_or_init(|| PresenceGpu::new(&device));
+                    let builder = presence
+                        .begin_clarity_grid(&device, full_size, &stage.params, radius, eps)
+                        .map_err(failed)?;
+                    for (idx, chunk) in builder.chunks(max_edge).into_iter().enumerate() {
+                        let pixels = read_tile(chunk.src_origin, chunk.src_size)?;
+                        let src = upload(&pixels, chunk.src_size);
+                        let mut enc =
+                            device.create_command_encoder(&wgpu::CommandEncoderDescriptor {
+                                label: Some("export clarity grid chunk"),
+                            });
+                        let mut x = self
+                            .color
+                            .encode(
+                                &device,
+                                &mut enc,
+                                &src,
+                                &working.color,
+                                working.dcp.as_deref(),
+                            )
+                            .map_err(failed)?;
+                        if let Some(tone_stage) = &working.tone {
+                            let mut params = tone_stage.params;
+                            params[6] = [chunk.src_origin[0], chunk.src_origin[1], 0, 0];
+                            let bilateral = self.tone.get_or_init(|| BilateralTone::new(&device));
+                            x = bilateral
+                                .encode_tile(&device, &mut enc, &x, &params, tone_grid.as_ref())
+                                .map_err(failed)?;
+                        }
+                        if let Some(lut) = working.curve.as_deref() {
+                            self.mega.set_grading(None);
+                            x = self
+                                .mega
+                                .encode(&device, &mut enc, &x, Some(lut), None, None);
+                        }
+                        builder
+                            .splat_chunk(presence, &device, &mut enc, &x, chunk)
+                            .map_err(failed)?;
+                        let sub = queue.submit([enc.finish()]);
+                        if idx % 4 == 3 {
+                            device
+                                .poll(wgpu::PollType::Wait {
+                                    submission_index: sub,
+                                    timeout: Some(FRAME_TIMEOUT),
+                                })
+                                .map_err(failed)?;
+                        }
+                    }
+                    let mut enc = device.create_command_encoder(&wgpu::CommandEncoderDescriptor {
+                        label: Some("export clarity grid blur"),
+                    });
+                    let grid = builder.finish(presence, &device, &mut enc);
+                    let sub = queue.submit([enc.finish()]);
+                    device
+                        .poll(wgpu::PollType::Wait {
+                            submission_index: sub,
+                            timeout: Some(FRAME_TIMEOUT),
+                        })
+                        .map_err(failed)?;
+                    clarity_grid = Some(grid);
+                }
+            }
+
+            Ok(ExportGrids {
+                tone: tone_grid,
+                clarity: clarity_grid,
+            })
+        })
+    }
+
+    /// Encodes N05…N13 (+ optional N16) for one export tile directly into `enc`, reusing
+    /// [`ExportGrids`] built from the full image.
+    ///
+    /// # Errors
+    /// Returns an error if tile dimensions exceed device limits or a GPU node fails.
+    pub fn encode_export_tile(
+        &mut self,
+        enc: &mut wgpu::CommandEncoder,
+        src: &wgpu::Texture,
+        working: &DevelopWorking,
+        roi_origin: [u32; 2],
+        grids: &ExportGrids,
+    ) -> Result<wgpu::Texture, DevelopError> {
+        let device = self.device.clone();
+        let queue = self.queue.clone();
+        let lost = Arc::clone(&self.lost);
+        Self::checked(&device, &lost, || {
+            let limits = device.limits();
+            let px = u64::from(src.width()) * u64::from(src.height());
+            if working.sharpen.is_some() && px * 16 > limits.max_storage_buffer_binding_size {
+                return Err(DevelopError::Limit("storage buffer size"));
+            }
+            let base = self
+                .color
+                .encode(&device, enc, src, &working.color, working.dcp.as_deref())
+                .map_err(failed)?;
+            let mut x = base;
+            if let Some(stage) = &working.tone {
+                let mut params = stage.params;
+                params[6] = [roi_origin[0], roi_origin[1], 0, 0];
+                let bilateral = self.tone.get_or_init(|| BilateralTone::new(&device));
+                x = bilateral
+                    .encode_tile(&device, enc, &x, &params, grids.tone.as_ref())
+                    .map_err(failed)?;
+            }
+            let mut curve = working.curve.as_deref();
+            if working.presence.is_some() || working.sharpen.is_some() {
+                if let Some(lut) = curve.take() {
+                    self.mega.set_grading(None);
+                    x = self.mega.encode(&device, enc, &x, Some(lut), None, None);
+                }
+                if let Some(stage) = &working.presence {
+                    let mut params = stage.params;
+                    params[9] = [roi_origin[0], roi_origin[1], 0, 0];
+                    let presence = self.presence.get_or_init(|| PresenceGpu::new(&device));
+                    x = presence
+                        .encode_tile(&device, enc, &x, &params, None, grids.clarity.as_ref())
+                        .map_err(failed)?;
+                }
+                if let Some(params) = &working.sharpen {
+                    x = self.encode_sharpen(enc, &x, params)?;
+                }
+            }
+            let look = (working.color_stack_skin > 0.0).then_some(Look {
+                first: None,
+                second: None,
+                amount: 0.0,
+                skin_protect: working.color_stack_skin,
+                skin_scope: 1,
+                mask: None,
+            });
+            if curve.is_some()
+                || working.hsl.is_some()
+                || working.grading.is_some()
+                || look.is_some()
+            {
+                self.mega.set_grading(working.grading.as_ref());
+                x = self
+                    .mega
+                    .encode(&device, enc, &x, curve, working.hsl.as_ref(), look.as_ref());
+            }
+            if let Some(stage) = &working.effects {
+                let mut stage = stage.clone();
+                #[allow(clippy::cast_precision_loss)] // Source coordinates fit the f32 uniform.
+                for (axis, origin) in roi_origin.into_iter().enumerate() {
+                    stage.uniform.uv_origin[axis] += origin as f32 * stage.uniform.uv_scale[axis];
+                }
+                let (tex, _) = self
+                    .effects
+                    .get_or_insert_with(|| EffectsGpu::new(&device))
+                    .encode(&device, &queue, enc, &x, &stage);
+                x = tex;
+            }
+            Ok(x)
+        })
     }
 
     /// Renders `frame` of `src`; `taps` also reads back [`Taps`]. Blocks until the GPU is done.
@@ -272,6 +586,333 @@ impl DevelopGpu {
             self.heal
                 .get_or_init(|| HealGpu::new(&self.device))
                 .run(self, roi, bounds)
+        })
+    }
+
+    /// Runs tiled N04N à trous wavelet denoising in-place on `image`, preserving alpha and keeping
+    /// both VRAM and extra host RAM bounded (one band + halo strip).
+    ///
+    /// # Errors
+    /// Returns an error if the device limits are exceeded, memory is short, or the device fails.
+    #[allow(clippy::too_many_lines)]
+    pub fn denoise_tiled<P: bytemuck::Pod>(
+        &self,
+        image: &mut [[f32; 4]],
+        (width, height): (u32, u32),
+        level: u32,
+        halo: u32,
+        params: impl Fn(u32, u32) -> P,
+        cancelled: impl Fn() -> bool,
+    ) -> Result<(), DevelopError> {
+        let (w, h) = (width as usize, height as usize);
+        if w.checked_mul(h) != Some(image.len()) {
+            return Err(DevelopError::Limit("denoise image size"));
+        }
+        if image.is_empty() {
+            return Ok(());
+        }
+        let device = &self.device;
+        let queue = &self.queue;
+        Self::checked(device, &self.lost, || {
+            let limits = device.limits();
+            let max_bind = limits
+                .max_storage_buffer_binding_size
+                .min(limits.max_buffer_size);
+            let decomp = u64::from(6_u32.saturating_sub(level).max(2));
+            let tile_edge = [768_u32, 512, 256]
+                .into_iter()
+                .find(|&t| {
+                    let side = u64::from(t.saturating_add(2 * halo));
+                    side * side * decomp * 8 <= max_bind && side * side * 16 <= max_bind
+                })
+                .ok_or(DevelopError::Limit("denoise storage buffer"))?;
+            let denoise = self
+                .denoise
+                .get_or_init(|| AtrousDenoise::new(device, true));
+
+            let mut prev_bottom: Vec<[f32; 4]> = Vec::new();
+            let mut prev_rows: u32 = 0;
+            let mut band_out: Vec<[f32; 4]> = Vec::new();
+            let mut tile_in: Vec<[f32; 4]> = Vec::new();
+            let mut readback: Option<wgpu::Buffer> = None;
+
+            for y0 in (0..height).step_by(tile_edge as usize) {
+                if cancelled() {
+                    return Err(failed("cancelled"));
+                }
+                let y1 = (y0 + tile_edge).min(height);
+                let band_h = (y1 - y0) as usize;
+                band_out.clear();
+                band_out.try_reserve(w * band_h).map_err(failed)?;
+                band_out.resize(w * band_h, [0.0; 4]);
+
+                for x0 in (0..width).step_by(tile_edge as usize) {
+                    if cancelled() {
+                        return Err(failed("cancelled"));
+                    }
+                    let x1 = (x0 + tile_edge).min(width);
+                    let left = x0.saturating_sub(halo);
+                    let right = (x1 + halo).min(width);
+                    let top = y0.saturating_sub(halo);
+                    let bottom = (y1 + halo).min(height);
+                    let (pw, ph) = (right - left, bottom - top);
+
+                    tile_in.clear();
+                    tile_in
+                        .try_reserve(pw as usize * ph as usize)
+                        .map_err(failed)?;
+                    for py in top..bottom {
+                        let row = if py < y0 {
+                            let idx = (py - (y0 - prev_rows)) as usize;
+                            &prev_bottom[idx * w..(idx + 1) * w]
+                        } else {
+                            &image[py as usize * w..(py as usize + 1) * w]
+                        };
+                        tile_in.extend_from_slice(&row[left as usize..right as usize]);
+                    }
+
+                    let src = device.create_buffer_init(&wgpu::util::BufferInitDescriptor {
+                        label: Some("N04N tile src"),
+                        contents: bytemuck::cast_slice(&tile_in),
+                        usage: wgpu::BufferUsages::STORAGE,
+                    });
+                    let mut enc = device.create_command_encoder(&wgpu::CommandEncoderDescriptor {
+                        label: Some("export N04N"),
+                    });
+                    let out = denoise
+                        .encode(device, &mut enc, &src, (pw, ph), level, &params)
+                        .map_err(failed)?;
+                    let bytes_len = u64::from(pw) * u64::from(ph) * 16;
+                    let rb = readback
+                        .take()
+                        .filter(|b| b.size() >= bytes_len)
+                        .unwrap_or_else(|| {
+                            device.create_buffer(&wgpu::BufferDescriptor {
+                                label: Some("N04N readback"),
+                                size: bytes_len,
+                                usage: wgpu::BufferUsages::COPY_DST | wgpu::BufferUsages::MAP_READ,
+                                mapped_at_creation: false,
+                            })
+                        });
+                    enc.copy_buffer_to_buffer(&out, 0, &rb, 0, bytes_len);
+                    let submission = queue.submit([enc.finish()]);
+                    let (tx, rx) = std::sync::mpsc::channel();
+                    rb.slice(..bytes_len)
+                        .map_async(wgpu::MapMode::Read, move |r| {
+                            let _ = tx.send(r);
+                        });
+                    device
+                        .poll(wgpu::PollType::Wait {
+                            submission_index: submission,
+                            timeout: Some(FRAME_TIMEOUT),
+                        })
+                        .map_err(failed)?;
+                    rx.recv_timeout(FRAME_TIMEOUT)
+                        .map_err(failed)?
+                        .map_err(failed)?;
+                    {
+                        let mapped = rb.slice(..bytes_len).get_mapped_range().map_err(failed)?;
+                        let pixels: &[[f32; 4]] = bytemuck::cast_slice(&mapped);
+                        let dx = (x0 - left) as usize;
+                        let cw = (x1 - x0) as usize;
+                        for y in y0..y1 {
+                            let src_y = (y - top) as usize;
+                            let dst_y = (y - y0) as usize;
+                            let src_row = &pixels[src_y * pw as usize + dx..][..cw];
+                            let dst_row = &mut band_out[dst_y * w + x0 as usize..][..cw];
+                            dst_row.copy_from_slice(src_row);
+                        }
+                    }
+                    rb.unmap();
+                    readback = Some(rb);
+                }
+
+                // Preserve unmodified bottom halo rows before writing denoised band back in-place.
+                if y1 < height && halo > 0 {
+                    let keep = y1.min(halo);
+                    let keep_start = y1 - keep;
+                    let mut next_prev = Vec::new();
+                    next_prev.try_reserve(w * keep as usize).map_err(failed)?;
+                    for py in keep_start..y1 {
+                        let row = if py < y0 {
+                            let idx = (py - (y0 - prev_rows)) as usize;
+                            &prev_bottom[idx * w..(idx + 1) * w]
+                        } else {
+                            &image[py as usize * w..(py as usize + 1) * w]
+                        };
+                        next_prev.extend_from_slice(row);
+                    }
+                    prev_bottom = next_prev;
+                    prev_rows = keep;
+                }
+                image[y0 as usize * w..y1 as usize * w].copy_from_slice(&band_out);
+            }
+            Ok(())
+        })
+    }
+
+    /// Runs the N04 interpolation kernels on haloed tiles. Returns full-precision
+    /// white-balanced RGB for the shared highlight and clip-mask processing.
+    ///
+    /// # Errors
+    /// Returns an error if a tile cannot fit or the device fails.
+    #[allow(clippy::too_many_lines)]
+    pub fn demosaic<P: bytemuck::Pod, A: bytemuck::Pod, T: bytemuck::Pod>(
+        &self,
+        raw: &[u16],
+        size: (u32, u32),
+        kernel: DemosaicKernel<'_, T>,
+        algo: &A,
+        tiles: impl IntoIterator<Item = (P, [u32; 4], u32)>,
+    ) -> Result<Vec<[f32; 3]>, DevelopError> {
+        let device = &self.device;
+        let queue = &self.queue;
+        Self::checked(device, &self.lost, || {
+            let norm = self.normalize.get_or_init(|| Normalize::new(device));
+            let raw = norm.upload(device, queue, raw, size).map_err(failed)?;
+            let mut image = Vec::new();
+            let len = size.0 as usize * size.1 as usize;
+            image.try_reserve_exact(len).map_err(failed)?;
+            image.resize(len, [0.0; 3]);
+            let tables;
+            let kernel = match kernel {
+                DemosaicKernel::Rcd => ZoomKernel::Rcd(self.rcd.get_or_init(|| Rcd::new(device))),
+                DemosaicKernel::Hq => ZoomKernel::Hq(self.hq.get_or_init(|| Hq::new(device))),
+                DemosaicKernel::XTrans { header, taps } => {
+                    let mk = self.markesteijn.get_or_init(|| Markesteijn::new(device));
+                    tables = mk.upload_tables(device, header, taps).map_err(failed)?;
+                    if header[0] == 8 {
+                        ZoomKernel::Markesteijn3(mk, &tables)
+                    } else {
+                        ZoomKernel::Markesteijn1(mk, &tables)
+                    }
+                }
+            };
+            let mut in_flight: Option<InFlightTile> = None;
+            let drain = |pending: InFlightTile,
+                         image: &mut [[f32; 3]]|
+             -> Result<wgpu::Buffer, DevelopError> {
+                let InFlightTile {
+                    readback,
+                    submission,
+                    rx,
+                    rect: [x, y, w, h],
+                    row,
+                } = pending;
+                let need = u64::from(row) * u64::from(h);
+                device
+                    .poll(wgpu::PollType::Wait {
+                        submission_index: submission,
+                        timeout: Some(FRAME_TIMEOUT),
+                    })
+                    .map_err(failed)?;
+                rx.recv_timeout(FRAME_TIMEOUT)
+                    .map_err(failed)?
+                    .map_err(failed)?;
+                {
+                    let bytes = readback.slice(..need).get_mapped_range().map_err(failed)?;
+                    for (dy, src) in bytes.chunks_exact(row as usize).enumerate() {
+                        let start = (y as usize + dy) * size.0 as usize + x as usize;
+                        let rgba: &[[f32; 4]] = bytemuck::cast_slice(&src[..w as usize * 16]);
+                        for (dst, &[r, g, b, _]) in
+                            image[start..][..w as usize].iter_mut().zip(rgba)
+                        {
+                            *dst = [r, g, b];
+                        }
+                    }
+                }
+                readback.unmap();
+                Ok(readback)
+            };
+            let mut spare: Option<wgpu::Buffer> = None;
+            for (params, [x, y, w, h], halo) in tiles {
+                let mut enc = device.create_command_encoder(&wgpu::CommandEncoderDescriptor {
+                    label: Some("export N04"),
+                });
+                let mosaic = norm
+                    .encode(device, &mut enc, &raw, &params)
+                    .map_err(failed)?;
+                let rgb = match kernel {
+                    ZoomKernel::Rcd(shader) => {
+                        shader.encode(device, &mut enc, &mosaic, &params, algo)
+                    }
+                    ZoomKernel::Hq(shader) => {
+                        shader.encode(device, &mut enc, &mosaic, &params, algo)
+                    }
+                    ZoomKernel::Markesteijn1(shader, tables) => {
+                        shader.encode_m1(device, &mut enc, &mosaic, &params, algo, tables)
+                    }
+                    ZoomKernel::Markesteijn3(shader, tables) => {
+                        shader.encode_m3(device, &mut enc, &mosaic, &params, algo, tables)
+                    }
+                }
+                .map_err(failed)?;
+                if w == 0
+                    || h == 0
+                    || x.saturating_add(w) > size.0
+                    || y.saturating_add(h) > size.1
+                    || halo.saturating_add(w) > rgb.width()
+                    || halo.saturating_add(h) > rgb.height()
+                {
+                    return Err(failed("invalid N04 tile"));
+                }
+                let row = (w * 16).next_multiple_of(wgpu::COPY_BYTES_PER_ROW_ALIGNMENT);
+                let need = u64::from(row) * u64::from(h);
+                let readback = spare
+                    .take()
+                    .filter(|buf| buf.size() >= need)
+                    .unwrap_or_else(|| {
+                        device.create_buffer(&wgpu::BufferDescriptor {
+                            label: Some("N04 readback"),
+                            size: need,
+                            usage: wgpu::BufferUsages::MAP_READ | wgpu::BufferUsages::COPY_DST,
+                            mapped_at_creation: false,
+                        })
+                    });
+                enc.copy_texture_to_buffer(
+                    wgpu::TexelCopyTextureInfo {
+                        origin: wgpu::Origin3d {
+                            x: halo,
+                            y: halo,
+                            z: 0,
+                        },
+                        ..rgb.as_image_copy()
+                    },
+                    wgpu::TexelCopyBufferInfo {
+                        buffer: &readback,
+                        layout: wgpu::TexelCopyBufferLayout {
+                            offset: 0,
+                            bytes_per_row: Some(row),
+                            rows_per_image: None,
+                        },
+                    },
+                    wgpu::Extent3d {
+                        width: w,
+                        height: h,
+                        depth_or_array_layers: 1,
+                    },
+                );
+                let submission = queue.submit([enc.finish()]);
+                let (tx, rx) = std::sync::mpsc::channel();
+                readback
+                    .slice(..need)
+                    .map_async(wgpu::MapMode::Read, move |r| {
+                        let _ = tx.send(r);
+                    });
+                if let Some(prev) = in_flight.replace(InFlightTile {
+                    readback,
+                    submission,
+                    rx,
+                    rect: [x, y, w, h],
+                    row,
+                }) {
+                    spare = Some(drain(prev, &mut image)?);
+                }
+            }
+            if let Some(last) = in_flight {
+                let _ = drain(last, &mut image)?;
+            }
+            Ok(image)
         })
     }
 

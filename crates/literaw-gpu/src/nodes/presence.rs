@@ -73,6 +73,112 @@ pub struct CoefGrid {
     step: u32,
 }
 
+/// Incremental builder for a full-image clarity [`CoefGrid`] splatted from disjoint tiles.
+#[cfg(not(feature = "patent-review-filters"))]
+pub struct ClarityGridBuilder {
+    splat_tex: Texture,
+    source: wgpu::Extent3d,
+    size: wgpu::Extent3d,
+    step: u32,
+    words: [u32; 40],
+}
+
+#[cfg(not(feature = "patent-review-filters"))]
+impl ClarityGridBuilder {
+    #[must_use]
+    pub fn chunks(&self, max_edge: u32) -> Vec<crate::nodes::tone_bilateral::GridChunk> {
+        crate::nodes::tone_bilateral::grid_chunks(
+            [self.source.width, self.source.height],
+            self.step,
+            max_edge,
+        )
+    }
+
+    /// Splats one disjoint source tile into its clarity grid cells.
+    ///
+    /// # Errors
+    /// Invalid parameters in `Stage::new`.
+    pub fn splat_chunk(
+        &self,
+        presence: &PresenceGpu,
+        device: &wgpu::Device,
+        enc: &mut wgpu::CommandEncoder,
+        src: &Texture,
+        chunk: crate::nodes::tone_bilateral::GridChunk,
+    ) -> Result<(), PresenceError> {
+        let mut words = self.words;
+        words[ROI..ROI + 4].copy_from_slice(&[
+            chunk.src_origin[0],
+            chunk.src_origin[1],
+            chunk.grid_origin[0],
+            chunk.grid_origin[1],
+        ]);
+        let stage = Stage::new(
+            device,
+            src,
+            words,
+            None,
+            None,
+            DEHAZE,
+            presence.empty_clarity.as_ref().unwrap_or(src),
+        )?;
+        let splat = presence.variant(
+            device,
+            &presence.grids.splat,
+            "splat_clarity",
+            stage.variant,
+        );
+        let av = view(&self.splat_tex);
+        let mut entries = stage.entries();
+        entries[3] = (7, tex(&av));
+        let dispatch_groups = [
+            chunk.grid_count[0].div_ceil(8),
+            chunk.grid_count[1].div_ceil(8),
+            1,
+        ];
+        dispatch(device, enc, splat, dispatch_groups, &entries);
+        Ok(())
+    }
+
+    /// Blurs the accumulated clarity grid along X, Y, Z and returns the finished [`CoefGrid`].
+    #[must_use]
+    pub fn finish(
+        self,
+        presence: &PresenceGpu,
+        device: &wgpu::Device,
+        enc: &mut wgpu::CommandEncoder,
+    ) -> CoefGrid {
+        let grid = grid_texture(device, self.size);
+        let [av, gv] = [&self.splat_tex, &grid].map(view);
+        let cells = [
+            self.size.width,
+            self.size.height,
+            self.size.depth_or_array_layers,
+        ]
+        .map(|n| n.div_ceil(4));
+        for (axis, src, dst) in [
+            ([1_i32, 0, 0, 0], &av, &gv),
+            ([0, 1, 0, 0], &gv, &av),
+            ([0, 0, 1, 0], &av, &gv),
+        ] {
+            filter(
+                device,
+                enc,
+                presence.grids.blur(device),
+                cells,
+                &uniform(device, &axis),
+                src,
+                dst,
+            );
+        }
+        CoefGrid {
+            texture: grid,
+            source: self.source,
+            step: self.step,
+        }
+    }
+}
+
 /// N10 compute pipelines for one device.
 pub struct PresenceGpu {
     module: wgpu::ShaderModule,
@@ -316,6 +422,50 @@ impl PresenceGpu {
             texture: grid,
             source,
             step,
+        })
+    }
+
+    /// Starts a tiled clarity grid build for a full image level without a full-size source texture.
+    ///
+    /// # Errors
+    /// Incorrect uniform size or invalid radius or epsilon.
+    #[cfg(not(feature = "patent-review-filters"))]
+    #[allow(
+        clippy::cast_possible_truncation,
+        clippy::cast_sign_loss,
+        clippy::cast_precision_loss
+    )]
+    pub fn begin_clarity_grid<P: bytemuck::Pod>(
+        &self,
+        device: &wgpu::Device,
+        full_size: [u32; 2],
+        params: &P,
+        radius_px: impl Into<f64>,
+        epsilon: f32,
+    ) -> Result<ClarityGridBuilder, PresenceError> {
+        let radius_px = radius_px.into();
+        if !radius_px.is_finite() || radius_px < 0.0 || !positive(epsilon) {
+            return Err(PresenceError::Parameters);
+        }
+        let mut words = uniform_words(params)?;
+        let step = ((radius_px / 2.0).ceil() as u32).max(GridConsts::MIN_CLARITY_STEP);
+        words[CLARITY_STEP] = (step as f32).to_bits();
+        let source = wgpu::Extent3d {
+            width: full_size[0],
+            height: full_size[1],
+            depth_or_array_layers: 1,
+        };
+        let size = wgpu::Extent3d {
+            width: source.width.div_ceil(step) + 1,
+            height: source.height.div_ceil(step) + 1,
+            depth_or_array_layers: GridConsts::RANGE_VERTICES,
+        };
+        Ok(ClarityGridBuilder {
+            splat_tex: grid_texture(device, size),
+            source,
+            size,
+            step,
+            words,
         })
     }
 

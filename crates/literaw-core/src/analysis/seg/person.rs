@@ -16,6 +16,7 @@ use literaw_ai::{
 };
 use tokio_util::sync::CancellationToken;
 
+use super::check_cancel;
 use crate::{
     analysis::parsing::{
         alpha_to_u8, faceset_hash, global_to_analysis, plane_confidence, scene_quality_factor,
@@ -181,11 +182,4 @@ fn infer_binary_probs(
     }
     // M04 chuẩn hóa tổng kênh sau hợp nhất, nên phải cung cấp cả nền và người.
     Ok(person.into_iter().flat_map(|p| [1.0 - p, p]).collect())
-}
-
-fn check_cancel(cancel: &CancellationToken) -> Result<(), ParseError> {
-    if cancel.is_cancelled() {
-        return Err(ParseError::Cancelled);
-    }
-    Ok(())
 }

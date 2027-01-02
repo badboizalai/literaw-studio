@@ -33,6 +33,10 @@ harness = false
 name = "search"
 harness = false
 
+[[bench]]
+name = "xmp_import"
+harness = false
+
 [dev-dependencies]
 criterion = "0.8"
 jsonschema = "0.67.0"

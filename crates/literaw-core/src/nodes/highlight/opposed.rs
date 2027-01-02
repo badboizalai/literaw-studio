@@ -1,5 +1,7 @@
 //! SPEC-P05 §3 — tái tạo highlight theo sắc độ lan từ các pixel lân cận chưa clip.
 
+use rayon::prelude::*;
+
 use super::super::demosaic::normalize::NormMosaic;
 use super::super::demosaic::{CLIP_FRAC, clip_bits};
 use super::super::exposure::{HL_CONSTS_V1, HlConsts};
@@ -106,28 +108,41 @@ pub(super) fn apply(mosaic: &NormMosaic<'_>, rgb: &mut [[f32; 3]]) {
         clip_bits(mosaic, x as i32 - 1, y as i32 - 1, 3)
     };
 
-    for (i, px) in rgb.iter().enumerate() {
-        let (x, y) = (i % width, i / width);
-        let mean = px.iter().sum::<f32>() / 3.0;
-        let rel = mean / l_min;
-        if (cfg.ring_lo..=1.0).contains(&rel) && mask(x, y) == 0 {
-            let weight = smoothstep(cfg.ring_lo, cfg.ring_hi, rel) / cell_area;
-            let dst = &mut field.cells[(y / scale) * field.width + x / scale];
-            for (acc, v) in dst[..3].iter_mut().zip(px) {
-                *acc += weight * (v / mean);
+    field
+        .cells
+        .par_chunks_mut(field.width)
+        .enumerate()
+        .for_each(|(fy, field_row)| {
+            let y0 = fy * scale;
+            let y1 = (y0 + scale).min(height);
+            for y in y0..y1 {
+                let rgb_row = &rgb[y * width..][..width];
+                for (x, px) in rgb_row.iter().enumerate() {
+                    let mean = px.iter().sum::<f32>() / 3.0;
+                    let rel = mean / l_min;
+                    if (cfg.ring_lo..=1.0).contains(&rel) && mask(x, y) == 0 {
+                        let weight = smoothstep(cfg.ring_lo, cfg.ring_hi, rel) / cell_area;
+                        let dst = &mut field_row[x / scale];
+                        for (acc, v) in dst[..3].iter_mut().zip(px) {
+                            *acc += weight * (v / mean);
+                        }
+                        dst[3] += weight;
+                    }
+                }
             }
-            dst[3] += weight;
-        }
-    }
+        });
     let field = field.push_pull();
 
-    for (i, px) in rgb.iter_mut().enumerate() {
-        let (x, y) = (i % width, i / width);
-        let bits = mask(x, y);
-        if bits != 0 {
-            recover(px, field.sample(x, y, scale), levels, bits);
-        }
-    }
+    rgb.par_chunks_mut(width)
+        .enumerate()
+        .for_each(|(y, rgb_row)| {
+            for (x, px) in rgb_row.iter_mut().enumerate() {
+                let bits = mask(x, y);
+                if bits != 0 {
+                    recover(px, field.sample(x, y, scale), levels, bits);
+                }
+            }
+        });
 }
 
 fn recover(px: &mut [f32; 3], chroma: [f32; 3], levels: [f32; 3], bits: u8) {
