@@ -96,7 +96,7 @@
     {#each visible as panel (panel.id)}
       <div data-panel={panel.id}>
         {#await loadPanel(panel.component) then Panel}
-          <Panel {...panelProps} />
+          <Panel {...panelProps} {level} />
         {/await}
       </div>
     {/each}

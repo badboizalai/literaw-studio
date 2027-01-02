@@ -24,7 +24,7 @@ CHG-0092 duyệt thiết kế. Trên main tại thời điểm duyệt, registry
 | AC-L03-10 | REQ-L03-19 | TC-GOLD-FX-007, TC-INT-FX-002 | Một phần | TC-INT-FX-002 Pass cho grain/vignette trên llvmpipe: `crates/literaw-core/tests/develop_chain.rs` (crop xoay 3°, resize 50%): GPU so CPU ΔE00 p95 0,0000, max 0,9245; tile 128² so full ΔE00 max 0,0000; preview so export SSIM ≥ 0,99995. `crates/literaw-gpu/tests/n16_layout.rs`: layout uniform Rust/WGSL khớp. T-L03-07: TC-INT-FX-002 Pass cho Bloom, Orton, halation và tổ hợp bốn hiệu ứng trên fixture 512 × 256. GPU llvmpipe so CPU ΔE00 mean ≤ 0,0122, p95 = 0,0000; tile 128² so full ΔE00 p99 = 0,0000; preview so export SSIM ≥ 0,999895. `crates/literaw-core/tests/global_passes.rs` kiểm tra cache hit khi đổi ROI, level, quality và miss khi đổi đầu vào N15 L3 hoặc D_V. TC-GOLD-FX-007 và đo trên adapter phần cứng chờ T-L03-08; rollout app chờ T-L03-12/13 |
 | AC-L03-11 | REQ-L03-20 | TC-PERF-FX-001, TC-PERF-FX-002 | Chưa chạy | |
 | AC-L03-12 | REQ-L03-21 | TC-UNIT-FX-011 | Pass | `effects_schema.rs`, `sidecar_load.rs`, `sidecar_snapshot.rs`, test trong `literaw-preset/src/rules.rs` (CHG-0096, CHG-0097) |
-| AC-L03-13 | REQ-L03-23 | TC-E2E-FX-002, TC-UNIT-FX-012 | Chưa chạy | |
+| AC-L03-13 | REQ-L03-23 | TC-E2E-FX-002, TC-UNIT-FX-012 | Một phần | TC-UNIT-FX-012 Pass (2 ca) tại `ui/src/lib/develop/panels/__tests__/effects.test.ts`: catalog RAW/RGB, bốn nhóm và 14 control theo cấp độ, tool-leaf vi/en, anchor, axe trong jsdom, chỉnh phím và reset qua ParamStore/History. TC-E2E-FX-002 tại `ui/e2e/effects/effects.spec.ts` được Playwright nhận diện. Còn chạy với ảnh đã giải mã trên Windows/WebView2 để kiểm tooltip, guide, bố cục +40% và axe trên trình duyệt; NVDA cần kiểm tra thủ công. |
 
 ## 2. Ngân sách
 

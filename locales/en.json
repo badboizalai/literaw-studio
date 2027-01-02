@@ -1988,6 +1988,14 @@
     }
   },
   "effects": {
+    "panel": {
+      "main": {
+        "label": "Effects",
+        "tooltip_short": "Adjust film grain, vignette, glow and halation.",
+        "tooltip_long": "Adjust film grain, post-crop vignette, glow and halation. Set Amount to 0 to disable an effect.",
+        "guide_anchor": "08-hieu-ung-anh-sang-film#hieu-ung"
+      }
+    },
     "grain": {
       "amount": {
         "label": "Film grain – Amount",
@@ -3153,6 +3161,12 @@
     }
   },
   "common": {
+    "effects": {
+      "glow_mode": {
+        "bloom": "Bloom",
+        "orton": "Orton"
+      }
+    },
     "installer": {
       "lang": {
         "title": "Choose installer language"
