@@ -808,7 +808,7 @@ mod matrix {
     use literaw_core::params::{DevelopParams, Effects, GlowMode, SourceKind};
     use literaw_core::pyramid::{LinearImage, PreviewPyramid, downsample2x};
     use literaw_core::tiles::global::GlobalData;
-    use literaw_gpu::adapters::{BLOCKED_SOFTWARE, list_adapters};
+    use literaw_gpu::adapters::{BLOCKED_SOFTWARE, WARP_ID, list_adapters};
     use literaw_gpu::develop::{DevelopGpu, DevelopSource};
     use literaw_gpu::selftest::{SelftestConfig, acquire_adapter};
     use tokio_util::sync::CancellationToken;
@@ -1224,6 +1224,8 @@ mod matrix {
                 )
             })
             .filter(|entry| !entry.backends.is_empty())
+            // The WARP row is always listed but only opens on Windows.
+            .filter(|entry| cfg!(windows) || entry.id != WARP_ID)
             .map(|entry| {
                 let config = SelftestConfig {
                     adapter: entry.id.clone(),

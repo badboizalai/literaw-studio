@@ -5,7 +5,7 @@
 use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard, OnceLock, PoisonError};
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use literaw_color::dcp::DcpTables;
 use wgpu::util::DeviceExt;
@@ -21,7 +21,7 @@ use crate::nodes::geometry::Warp;
 use crate::nodes::output::Output;
 use crate::nodes::presence::{CoefGrid, PresenceGpu};
 use crate::nodes::tone_bilateral::{BilateralGrid, BilateralTone};
-use crate::selftest::{SelftestConfig, SelftestError, acquire_adapter, block_on};
+use crate::selftest::{AdapterSummary, SelftestConfig, SelftestError, acquire_adapter, block_on};
 
 /// A `#[repr(C)]` uniform of literaw-core, `N` × 16 bytes.
 pub type Uniform<const N: usize> = [[u32; 4]; N];
@@ -256,24 +256,22 @@ impl DevelopGpu {
         }
     }
 
-    /// Opens the adapter of `choice`. A software adapter must be chosen by name: the CPU chain is
-    /// the better fallback.
     fn open(choice: &GpuChoice) -> Result<Self, SelftestError> {
-        let (adapter, _) = acquire_adapter(&SelftestConfig {
-            adapter: choice.adapter.clone(),
-            backend: choice.backend,
-            ..SelftestConfig::default()
-        })?;
-        let software = adapter.get_info().device_type == wgpu::DeviceType::Cpu;
-        if software && choice.adapter != WARP_ID && choice.backend != Api::Warp {
-            return Err(SelftestError::GpuUnavailable);
-        }
+        let (adapter, _) = preview_adapter(choice)?;
+        let info = adapter.get_info();
+        tracing::info!(
+            name = %info.name, backend = ?info.backend, kind = ?info.device_type,
+            driver = %info.driver_info, "develop GPU adapter chosen"
+        );
         let (device, queue) = block_on(adapter.request_device(&wgpu::DeviceDescriptor {
             label: Some("develop"),
             required_limits: adapter.limits(),
             ..Default::default()
         }))
-        .map_err(|_| SelftestError::GpuUnavailable)?;
+        .map_err(|err| {
+            tracing::warn!(error = %err, "develop GPU device not created");
+            SelftestError::DeviceLost
+        })?;
         Ok(Self::new(device, queue))
     }
 
@@ -1346,6 +1344,26 @@ pub struct GpuChoice {
     pub backend: Api,
 }
 
+/// The adapter the preview renders on for `choice`. A software adapter must be chosen by name: the
+/// CPU chain is the better fallback.
+///
+/// # Errors
+/// [`SelftestError::GpuUnavailable`] if the preview stays on the CPU.
+pub fn preview_adapter(
+    choice: &GpuChoice,
+) -> Result<(wgpu::Adapter, AdapterSummary), SelftestError> {
+    let (adapter, summary) = acquire_adapter(&SelftestConfig {
+        adapter: choice.adapter.clone(),
+        backend: choice.backend,
+        ..SelftestConfig::default()
+    })?;
+    let software = adapter.get_info().device_type == wgpu::DeviceType::Cpu;
+    if software && choice.adapter != WARP_ID && choice.backend != Api::Warp {
+        return Err(SelftestError::GpuUnavailable);
+    }
+    Ok((adapter, summary))
+}
+
 pub type SharedGpu = Arc<Mutex<DevelopGpu>>;
 
 #[derive(Default)]
@@ -1363,6 +1381,8 @@ struct Slot {
     choice: Option<GpuChoice>,
     failures: u32,
     state: State,
+    /// An adapter exists but did not open, and no caller knows yet.
+    unreported: bool,
 }
 
 /// The device all open images share. It opens in the background; until then, and whenever it fails,
@@ -1394,14 +1414,30 @@ impl DevelopHost {
         let started = std::thread::Builder::new()
             .name("develop-gpu".into())
             .spawn(move || {
-                let state = catch_unwind(|| DevelopGpu::open(&choice))
-                    .ok()
-                    .and_then(Result::ok)
-                    .map_or(State::Off, |gpu| State::Ready(Arc::new(Mutex::new(gpu))));
+                let start = Instant::now();
+                let mut unreported = false;
+                let state = match catch_unwind(|| DevelopGpu::open(&choice)) {
+                    Ok(Ok(gpu)) => {
+                        let ms = start.elapsed().as_millis();
+                        tracing::info!(ms, "develop GPU ready");
+                        State::Ready(Arc::new(Mutex::new(gpu)))
+                    }
+                    Ok(Err(err)) => {
+                        tracing::warn!(error = %err, "develop GPU not opened; rendering on the CPU");
+                        unreported = err != SelftestError::GpuUnavailable;
+                        State::Off
+                    }
+                    Err(_) => {
+                        tracing::warn!("develop GPU open panicked; rendering on the CPU");
+                        unreported = true;
+                        State::Off
+                    }
+                };
                 let mut slot = host.slot();
                 // Another adapter may have been chosen meanwhile.
                 if slot.choice.as_ref() == Some(&choice) && matches!(slot.state, State::Starting) {
                     slot.state = state;
+                    slot.unreported = unreported;
                 }
             });
         if started.is_err() {
@@ -1431,7 +1467,25 @@ impl DevelopHost {
             choice: Some(choice),
             failures: 0,
             state: State::Ready(Arc::new(Mutex::new(gpu))),
+            unreported: false,
         })))
+    }
+
+    /// A host whose adapter did not open (for tests without such hardware).
+    #[must_use]
+    pub fn with_open_failure(choice: GpuChoice) -> Self {
+        Self(Arc::new(Mutex::new(Slot {
+            choice: Some(choice),
+            failures: 0,
+            state: State::Off,
+            unreported: true,
+        })))
+    }
+
+    /// `true` once after an existing adapter did not open.
+    #[must_use]
+    pub fn take_open_failure(&self) -> bool {
+        std::mem::take(&mut self.slot().unreported)
     }
 
     /// `true` once this adapter will not be tried again.
