@@ -32,7 +32,11 @@ pub struct PiiGuard {
 const OUTBOUND: [(&str, &str); 5] = [
     (
         "ip",
-        r"(?i)\b(?:[0-9a-f]{1,4}:){7}[0-9a-f]{1,4}\b|\b(?:[0-9a-f]{1,4}:){1,7}:[0-9a-f]{0,4}",
+        r"(?ix)
+            \b(?:[0-9a-f]{1,4}:){7}[0-9a-f]{1,4}\b
+            | \b(?:[0-9a-f]{1,4}:){1,7}:[0-9a-f]{0,4}
+            | (?:^|[^\w:])::(?:[0-9a-f]{1,4}\b|$|[^\w:])
+        ",
     ),
     ("mac", r"(?i)\b(?:[0-9a-f]{2}[:-]){5}[0-9a-f]{2}\b"),
     ("machine_guid", r"(?i)machine_?guid"),
@@ -116,22 +120,32 @@ impl PiiGuard {
     /// runtime value. Run it on a copy of the minidump.
     pub fn scrub_minidump(&self, bytes: &mut [u8]) {
         // Patterns bucketed by first byte, so the dump is walked once.
-        let mut by_first: [Vec<Vec<u8>>; 256] = std::array::from_fn(|_| Vec::new());
+        let mut by_first: [Vec<(Vec<u8>, bool)>; 256] = std::array::from_fn(|_| Vec::new());
         for (_, value) in &self.sensitive {
             let utf16 = value.encode_utf16().flat_map(u16::to_le_bytes).collect();
-            for pattern in [value.as_bytes().to_vec(), utf16] {
-                by_first[usize::from(pattern[0].to_ascii_lowercase())].push(pattern);
+            for (pattern, is_utf16) in [(value.as_bytes().to_vec(), false), (utf16, true)] {
+                by_first[usize::from(pattern[0].to_ascii_lowercase())].push((pattern, is_utf16));
             }
         }
         // Bytes before `end` belong to a match. Filling trails the search, so an overlapping
         // value still matches the original bytes.
         let mut end = 0;
         for i in 0..bytes.len() {
-            for pattern in &by_first[usize::from(bytes[i].to_ascii_lowercase())] {
-                if bytes
-                    .get(i..i + pattern.len())
-                    .is_some_and(|w| w.eq_ignore_ascii_case(pattern))
-                {
+            for (pattern, is_utf16) in &by_first[usize::from(bytes[i].to_ascii_lowercase())] {
+                let Some(candidate) = bytes.get(i..i + pattern.len()) else {
+                    continue;
+                };
+                let matches = if *is_utf16 {
+                    candidate
+                        .chunks_exact(2)
+                        .zip(pattern.chunks_exact(2))
+                        .all(|(a, b)| {
+                            a == b || (a[1] == 0 && b[1] == 0 && a[0].eq_ignore_ascii_case(&b[0]))
+                        })
+                } else {
+                    candidate.eq_ignore_ascii_case(pattern)
+                };
+                if matches {
                     end = end.max(i + pattern.len());
                 }
             }

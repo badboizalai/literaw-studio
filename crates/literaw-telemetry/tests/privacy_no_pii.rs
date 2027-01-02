@@ -115,6 +115,25 @@ fn guard_accepts_30_clean_reports_with_numeric_versions() {
     }
 }
 
+// TC-UNIT-TEL-005
+#[test]
+fn guard_blocks_ipv6_with_leading_compression() {
+    let guard = guard();
+    for log in ["peer [::1]:443", "peer=::abcd:1234", "peer ::"] {
+        assert!(
+            matches!(
+                guard.check(&report(log, "32.0.15.6636")),
+                GuardVerdict::Blocked { .. }
+            ),
+            "guard allowed {log}"
+        );
+    }
+    assert!(matches!(
+        guard.check(&report("literaw_core::decode", "32.0.15.6636")),
+        GuardVerdict::Clean
+    ));
+}
+
 fn redacted_groups() -> impl Strategy<Value = (&'static str, &'static str)> {
     prop::sample::select(
         corpus()
@@ -244,6 +263,23 @@ fn runtime_values_are_case_insensitive_overlap_safe_and_at_least_3_chars() {
     let mut dump = utf16le("\u{141}AN");
     guard.scrub_minidump(&mut dump);
     assert_eq!(dump, b"******");
+}
+
+// TC-UNIT-TEL-005
+#[test]
+fn minidump_only_folds_ascii_characters_in_utf16() {
+    let guard = PiiGuard::new(RuntimeSensitive {
+        username: Some("Łan".into()),
+        ..Default::default()
+    });
+    // š and Ł differ by the ASCII case bit in the low byte of their UTF-16 code unit.
+    let lookalike = utf16le("šan");
+    let mut dump = lookalike.clone();
+    dump.push(0xa5); // The real value starts at an odd offset.
+    dump.extend(utf16le("ŁAN"));
+    guard.scrub_minidump(&mut dump);
+    assert_eq!(&dump[..lookalike.len()], lookalike);
+    assert_eq!(&dump[lookalike.len()..], b"\xa5******");
 }
 
 // TC-UNIT-TEL-005
