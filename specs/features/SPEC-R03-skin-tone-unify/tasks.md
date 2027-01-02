@@ -119,7 +119,7 @@ Routing SDD §7.2: toán màu/WGSL = Sonnet high (Opus nếu fail 2 lần); IPC/
 - **Test trước:** TC-E2E-SKIN-071 (bàn phím, aria, anchor, tooltip vi/en, nhãn trung tính và preset chưa qua gate bị ẩn)
 - **DoD:**
   - [ ] `pnpm i18n:check` xanh; bàn phím đủ; Content ký duyệt văn bản
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #796)
 
 ## T-R03-11 — Golden + benchmark + riêng tư
 - **Refs:** REQ-R03-10, REQ-R03-19, REQ-R03-23, AC-R03-07, AC-R03-12, AC-R03-15

@@ -109,6 +109,10 @@ fn mount_thumbnails(app: &tauri::App, library: &Library) {
 }
 
 fn maybe_run_child_mode() {
+    let mut args = std::env::args_os().skip(1);
+    if args.next().is_some_and(|arg| arg == "--smoke-test") {
+        std::process::exit(literaw_app::smoke::run(args.next().as_deref()));
+    }
     // Run the isolated thumbnail decoder child before logging or Tauri start (ADR-014, DEC-018).
     if std::env::args_os()
         .nth(1)
@@ -352,6 +356,10 @@ fn memory_ledger(s: &Settings) -> (Arc<AtomicLedger>, Arc<MemoryNodeCache>) {
 fn wire_settings(app: &tauri::App, ai: &Arc<AiState>, pool: &Arc<Mutex<CpuPool>>) {
     literaw_app::i18n::install(app);
     let store = app.state::<Arc<SettingsStore>>().inner();
+    app.manage(literaw_app::privacy::PrivacyState::open(
+        Arc::clone(store),
+        literaw_app::privacy::SENTRY_DSN,
+    ));
     start_gpu_detection(app, store.get());
     let library = app.state::<Library>().inner().clone();
     let thumbs = app

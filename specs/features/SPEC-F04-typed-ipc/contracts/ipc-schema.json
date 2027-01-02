@@ -186,6 +186,14 @@
     },
     {
       "args": [
+        "sessionId",
+        "opts"
+      ],
+      "name": "ctx_apply",
+      "returns": true
+    },
+    {
+      "args": [
         "imageId"
       ],
       "name": "ctx_get",
@@ -1146,6 +1154,20 @@
         "packId"
       ],
       "name": "preset_uninstall_pack",
+      "returns": true
+    },
+    {
+      "args": [],
+      "name": "priv_get_consent",
+      "returns": true
+    },
+    {
+      "args": [
+        "telemetry",
+        "crash",
+        "source"
+      ],
+      "name": "priv_set_consent",
       "returns": true
     },
     {

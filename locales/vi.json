@@ -1631,21 +1631,93 @@
       },
       "even_tone": {
         "label": "Đều màu da",
-        "tooltip_short": "Làm màu da đều, bớt loang đỏ vàng.",
-        "tooltip_long": "Làm đồng nhất màu theo tần số thấp, giữ độ sáng. Khi nào dùng: Da loang, đỏ má, cổ và mặt khác màu. Giá trị thường dùng: Lượng 40–70. Lưu ý: Làm quá mất sắc hồng tự nhiên.",
-        "guide_anchor": "06-retouch-da#lam-min-da"
+        "tooltip_short": "Giảm loang đỏ vàng giữa các vùng da mà vẫn giữ độ sáng khối mặt.",
+        "tooltip_long": "Cân bằng sắc độ cục bộ và chênh màu giữa trán, má, mũi, cằm mà không đổi độ sáng mặt. Khi nào dùng: Da loang màu, khác màu mặt và cổ. Giá trị thường dùng: Lượng 40–70.",
+        "guide_anchor": "06-retouch-da#deu-mau-da"
+      },
+      "even_amount": {
+        "label": "Mức đều màu da",
+        "tooltip_short": "Chỉnh mức làm đều sắc độ da từ 0 đến 100, giữ nguyên độ sáng.",
+        "tooltip_long": "Điều chỉnh mức giảm loang sắc độ và chênh màu giữa các vùng trên da mặt. Mũi tên đổi 1 điểm, giữ Shift đổi 10 điểm. Giá trị thường dùng: 30–70.",
+        "guide_anchor": "06-retouch-da#deu-mau-da"
+      },
+      "even_keep_flush": {
+        "label": "Giữ ửng hồng",
+        "tooltip_short": "Giữ lại sắc ửng hồng tự nhiên trên gò má khi làm đều màu da.",
+        "tooltip_long": "Từ 0 đến 100 (mặc định 40). Tăng để bảo toàn sắc ửng hồng vùng gò má; giảm nếu muốn giảm bớt đỏ má mạnh.",
+        "guide_anchor": "06-retouch-da#deu-mau-da"
+      },
+      "even_body_match": {
+        "label": "Khớp da cổ và thân",
+        "tooltip_short": "Đưa màu da cổ và thân gần với da mặt khi có mặt nạ đáng tin cậy.",
+        "tooltip_long": "Từ 0 đến 100 (mặc định 0). Dịch sắc độ và độ sáng trong giới hạn an toàn cho vùng cổ và thân gần cằm, giảm dần theo khoảng cách. Bỏ qua nếu thiếu mặt nạ cổ hoặc thân.",
+        "guide_anchor": "06-retouch-da#deu-mau-da"
+      },
+      "redness": {
+        "label": "Khử đỏ da",
+        "tooltip_short": "Giảm mảng đỏ lan tỏa và mạch máu mảnh trên da, giữ độ sáng.",
+        "tooltip_long": "Giảm phần đỏ dư cục bộ trên vùng da mặt mà không ảnh hưởng môi hay nền ảnh. Giá trị thường dùng: 20–60; giữ lại một phần sắc đỏ cho tự nhiên.",
+        "guide_anchor": "06-retouch-da#khu-do"
+      },
+      "redness_amount": {
+        "label": "Mức khử đỏ da",
+        "tooltip_short": "Chỉnh mức giảm đỏ lan tỏa và mạch máu mảnh từ 0 đến 100.",
+        "tooltip_long": "Giảm đỏ dư có giới hạn để không làm xám da, giữ nguyên độ sáng vùng da. Mũi tên đổi 1 điểm, giữ Shift đổi 10 điểm. Giá trị thường dùng: 20–60.",
+        "guide_anchor": "06-retouch-da#khu-do"
+      },
+      "redness_keep_flush": {
+        "label": "Giữ ửng hồng (khử đỏ)",
+        "tooltip_short": "Giữ sắc ửng hồng gò má khi giảm đỏ trên các vùng da khác.",
+        "tooltip_long": "Từ 0 đến 100 (mặc định 40). Giúp giảm đỏ ở mũi, cằm hay má ngoài mà vẫn giữ nét hồng hào trên gò má.",
+        "guide_anchor": "06-retouch-da#khu-do"
+      },
+      "tone_preset": {
+        "label": "Tông da",
+        "tooltip_short": "Chọn tông da tương đối theo sở thích thẩm mỹ; mặc định giữ tông gốc.",
+        "tooltip_long": "Biến đổi tương đối theo màu da gốc với trần an toàn. Mọi tông da là lựa chọn thẩm mỹ, không phải thước đo sắc đẹp. Chỉ hiển thị các tông đã qua kiểm định.",
+        "guide_anchor": "06-retouch-da#tong-da"
+      },
+      "tone_keep": {
+        "label": "Giữ tông da gốc",
+        "tooltip_short": "Giữ nguyên tông da ban đầu, không đổi sáng hay sắc độ.",
+        "tooltip_long": "Mặc định của phần Tông da. Không thay đổi màu da và giữ nguyên bản sắc tông da gốc của người được chụp.",
+        "guide_anchor": "06-retouch-da#tong-da"
       },
       "cool_white": {
-        "label": "Da trắng lạnh",
-        "tooltip_short": "Làm da trắng sáng hơi lạnh kiểu Douyin.",
-        "tooltip_long": "Tăng sáng và lệch màu về hồng-xanh lạnh. Khi nào dùng: Beauty, pre-wedding phong cách Trung. Giá trị thường dùng: Lượng 20–40. Lưu ý: Làm quá thành da xám xanh, nhìn bệnh.",
-        "guide_anchor": "06-retouch-da#lam-min-da"
+        "label": "Da sáng lạnh",
+        "tooltip_short": "Tăng sáng nhẹ và thiên sắc lạnh tương đối trên vùng da.",
+        "tooltip_long": "Nâng sáng nhẹ, lệch sắc về hướng lạnh và giảm nhẹ độ bão hòa theo tông da gốc (tên gốc: 冷白皮 / cool-fair). Đây là lựa chọn thẩm mỹ, không phải thước đo sắc đẹp. Giá trị thường dùng: 20–40.",
+        "guide_anchor": "06-retouch-da#tong-da"
       },
       "warm_white": {
-        "label": "Da trắng ấm",
-        "tooltip_short": "Làm da sáng, ấm hồng kiểu Hàn.",
-        "tooltip_long": "Tăng sáng và giữ sắc hồng đào. Khi nào dùng: Chân dung Hàn, kỷ yếu, áo dài. Giá trị thường dùng: Lượng 20–40. Lưu ý: Làm quá mất đường nét khuôn mặt.",
-        "guide_anchor": "06-retouch-da#lam-min-da"
+        "label": "Da sáng ấm",
+        "tooltip_short": "Tăng sáng nhẹ và giữ sắc ấm hồng tương đối trên vùng da.",
+        "tooltip_long": "Nâng sáng nhẹ, dịch nhẹ về sắc ấm hồng và giảm rất nhẹ độ bão hòa theo tông da gốc (tên gốc: 暖白皮 / warm-fair). Đây là lựa chọn thẩm mỹ, không phải thước đo sắc đẹp. Giá trị thường dùng: 20–40.",
+        "guide_anchor": "06-retouch-da#tong-da"
+      },
+      "tone_cream": {
+        "label": "Da kem",
+        "tooltip_short": "Tông sáng mềm, dịu vùng sáng mạnh và giảm nhẹ độ bão hòa.",
+        "tooltip_long": "Nâng sáng nhẹ, dịch ấm nhẹ, giảm nhẹ độ bão hòa và làm dịu vùng sáng mạnh trên da (tên gốc: 奶油肌 / cream). Đây là lựa chọn thẩm mỹ, không phải thước đo sắc đẹp. Giá trị thường dùng: 20–50.",
+        "guide_anchor": "06-retouch-da#tong-da"
+      },
+      "tone_honey": {
+        "label": "Da mật ong",
+        "tooltip_short": "Da ấm khỏe kiểu mật ong, không làm sáng da.",
+        "tooltip_long": "Giữ độ sáng thấp nhẹ, dịch sang sắc ấm và tăng nhẹ độ bão hòa theo tông da gốc (tên gốc: 蜜糖肌 / honey). Đây là lựa chọn thẩm mỹ, không phải thước đo sắc đẹp. Giá trị thường dùng: 20–50.",
+        "guide_anchor": "06-retouch-da#tong-da"
+      },
+      "tone_amount": {
+        "label": "Mức tông da",
+        "tooltip_short": "Chỉnh cường độ tông da đã chọn từ 0 đến 100.",
+        "tooltip_long": "Từ 0 đến 100. Hệ thống tự giữ trần an toàn về sắc độ, độ sáng và chênh màu mặt–cổ. Mũi tên đổi 1 điểm, giữ Shift đổi 10 điểm.",
+        "guide_anchor": "06-retouch-da#tong-da"
+      },
+      "tone_apply_to": {
+        "label": "Phạm vi tông da",
+        "tooltip_short": "Áp tông da cho mặt cùng cổ/thân hoặc chỉ riêng da mặt.",
+        "tooltip_long": "Mặc định áp cho mặt và cổ/thân để tránh lệch màu mặt–cổ. Nếu thiếu mặt nạ thân đáng tin cậy hoặc ảnh có nhiều mặt, hệ thống chỉ áp trên da mặt.",
+        "guide_anchor": "06-retouch-da#tong-da"
       },
       "neutral_db": {
         "label": "Dodge & Burn xám trung tính",
@@ -4666,6 +4738,7 @@
       "paste_settings": "Dán thiết lập",
       "preset_apply": "Áp preset {preset_id} ({amount}%)",
       "preset_amount": "Mức độ preset {preset_id} ({amount}%)",
+      "context_apply": "Áp ngữ cảnh",
       "mask_add": "Thêm mask",
       "mask_edit": "Chỉnh mask",
       "mask_delete": "Xóa mask",
@@ -4881,7 +4954,11 @@
     },
     "retouch": {
       "heal_target": "Điểm đích {x} %, {y} %",
-      "heal_source": "Nguồn mẫu {x} %, {y} %"
+      "heal_source": "Nguồn mẫu {x} %, {y} %",
+      "tone_all_skin": "Mặt và cổ/thân",
+      "tone_face_only": "Chỉ da mặt",
+      "info_body_mask_unavailable": "Không có mặt nạ thân hoặc cổ đáng tin cậy. Chỉ áp trên da mặt.",
+      "info_ctx_blocked": "Ngữ cảnh hiện tại chặn tự động áp tông da."
     },
     "guard": {
       "severity": {

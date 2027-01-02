@@ -23,12 +23,12 @@ use literaw_core::nodes::demosaic::pad::Cfa;
 use literaw_core::nodes::demosaic::{CfaKind, DemosaicNode, DemosaicSource};
 use literaw_core::nodes::denoise::noise_model::estimate_l0_noise;
 use literaw_core::nodes::exposure::ExposureResolved;
-use literaw_core::nodes::wb::WbResolved;
+use literaw_core::nodes::wb::{self, WbResolved};
 use literaw_core::optics::autoca::{AutoTcaCache, estimate_tca_seed};
 use literaw_core::optics::resolve::ImageLens;
 use literaw_core::optics::{ExifLensQuery, TcaModel};
 use literaw_core::params::{
-    ChangeSource, Crop, DevelopParams, Exposure, ParamChange, ParamStore, SourceKind, WbMode,
+    ChangeSource, Crop, DevelopParams, Exposure, ParamChange, ParamStore, SourceKind, Wb, WbMode,
 };
 use literaw_core::pyramid::PreviewPyramid;
 use literaw_core::pyramid::build::{build_from_mosaic, build_from_mosaic_with_vignette};
@@ -1481,6 +1481,12 @@ impl Renderer {
                 );
             }
         }
+        session.set_as_shot_wb(wb::resolve(
+            &Wb::default(),
+            active_color.wb_as_shot,
+            &active_color.model,
+            None,
+        ));
         previews.wb.publish(
             id,
             WbFrame {

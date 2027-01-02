@@ -968,6 +968,13 @@ export const commands = {
 	 */
 	ctxSetForImages: (imageIds: string[], contextId: ContextId | null, options?: InvokeOptions) => typedError<ContextSelectionResult_Serialize[], IpcError_Serialize>(__TAURI_INVOKE("ctx_set_for_images", { imageIds, contextId }, options)),
 	/**
+	 * Applies the context of the session in one undoable step; `null` when nothing changed.
+	 * 
+	 * # Errors
+	 * `E_NOT_FOUND` if the session is not open, else see [`apply`](super::apply::apply).
+	 */
+	ctxApply: (sessionId: string, opts: ApplyContextOpts_Deserialize, options?: InvokeOptions) => typedError<number | null, IpcError_Serialize>(__TAURI_INVOKE("ctx_apply", { sessionId, opts }, options)),
+	/**
 	 * Lists presets matching the optional filter criteria (REQ-L01-17).
 	 * A selected profile ranks that filtered list (REQ-L04-12).
 	 * 
@@ -1147,6 +1154,21 @@ export const commands = {
 	 * As for [`create_bundle`].
 	 */
 	appDiagnosticsCreate: (destDir: string, includeMinidump: boolean, options?: InvokeOptions) => typedError<string, IpcError_Serialize>(__TAURI_INVOKE("app_diagnostics_create", { destDir, includeMinidump }, options)),
+	/**
+	 * Returns effective consent status, destination availability, Air-gapped state and prompt flag.
+	 * 
+	 * # Errors
+	 * Returns `E_UNKNOWN` if an unexpected panic is caught at the IPC boundary.
+	 */
+	privGetConsent: (options?: InvokeOptions) => typedError<ConsentStatus_Serialize, IpcError_Serialize>(__TAURI_INVOKE("priv_get_consent", undefined, options)),
+	/**
+	 * Records a consent decision, writes the local consent log and emits `settings://changed`.
+	 * 
+	 * # Errors
+	 * Returns `E_INVALID_ARG` if an unavailable purpose is enabled, or `E_PERMISSION`/`E_UNKNOWN`
+	 * if persisting the consent log or settings fails.
+	 */
+	privSetConsent: (telemetry: boolean, crash: boolean, source: ConsentOrigin, options?: InvokeOptions) => typedError<ConsentSaved, IpcError_Serialize>(__TAURI_INVOKE("priv_set_consent", { telemetry, crash, source }, options)),
 };
 
 /** Events */
@@ -1525,6 +1547,18 @@ export type ApplyAutoResult_Serialize = {
 	toneNotices?: ToneNoticeDto[],
 };
 
+export type ApplyContextOpts = ApplyContextOpts_Serialize | ApplyContextOpts_Deserialize;
+
+export type ApplyContextOpts_Deserialize = {
+	withPreset?: boolean,
+	withRetouch?: boolean,
+};
+
+export type ApplyContextOpts_Serialize = {
+	withPreset: boolean,
+	withRetouch: boolean,
+};
+
 export type ApplyReport = ApplyReport_Serialize | ApplyReport_Deserialize;
 
 export type ApplyReport_Deserialize = {
@@ -1759,6 +1793,39 @@ export type ComponentAdded = {
 };
 
 export type ConflictChoice = "rename" | "skip" | "overwrite";
+
+/**  UI-initiated origin of a consent decision (excludes internal `policy_major_reset`). */
+export type ConsentOrigin = "first_run_dialog" | "settings";
+
+/**  Result returned by `priv_set_consent` (SPEC-D06 §7). */
+export type ConsentSaved = {
+	consentVersion: string,
+};
+
+/**  Snapshot returned by `priv_get_consent` (SPEC-D06 §7). */
+export type ConsentStatus = ConsentStatus_Serialize | ConsentStatus_Deserialize;
+
+/**  Snapshot returned by `priv_get_consent` (SPEC-D06 §7). */
+export type ConsentStatus_Deserialize = {
+	telemetry: boolean,
+	crash: boolean,
+	telemetryAvailable: boolean,
+	crashAvailable: boolean,
+	airGapped: boolean,
+	needsPrompt: boolean,
+	consentVersion?: string | null,
+};
+
+/**  Snapshot returned by `priv_get_consent` (SPEC-D06 §7). */
+export type ConsentStatus_Serialize = {
+	telemetry: boolean,
+	crash: boolean,
+	telemetryAvailable: boolean,
+	crashAvailable: boolean,
+	airGapped: boolean,
+	needsPrompt: boolean,
+	consentVersion: string | null,
+};
 
 /**  Canonical Context Profile identifier (`CONTEXT_IDS`). IPC uses `Option<ContextId>` for `none`. */
 export type ContextId = string;

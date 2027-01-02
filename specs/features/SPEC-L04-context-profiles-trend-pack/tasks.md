@@ -51,7 +51,7 @@ flowchart LR
 - **Routing:** model=sonnet · effort=high · agent=implementer-rust
 - **Test trước:** TC-INT-CTX-002, TC-INT-CTX-003, TC-GOLD-CTX-001; patch rỗng, lỗi trước commit, Undo, áp liên tiếp, WB hiệu dụng, pixel đã lưu khi đổi dữ liệu.
 - **DoD:** Một entry nếu có đổi; bản thân thao tác chọn và đổi phiên bản danh mục giữ nguyên pixel đã chỉnh.
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #803)
 
 ## T-L04-05 — Profile tùy chỉnh (hoãn sau v1)
 - **Refs:** REQ-L04-11, AC-L04-05
