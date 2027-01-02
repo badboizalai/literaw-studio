@@ -18,7 +18,7 @@ status: Active
 - **Routing:** model=haiku · effort=low · agent=implementer-rust (HCL)
 - **Test trước:** TC-INT-INFRA-001 (validate root bootstrap)
 - **DoD:** DoD chung (đầu tệp).
-- **Trạng thái:** Todo
+- **Trạng thái:** In progress (HCL đã viết; chưa chạy terraform/tflint/trivy, thiếu `.terraform.lock.hcl` — xem verification.md)
 
 ## T-D05-02 — Spike provider Cloudflare v5 (timebox 0,5 ngày, không merge)
 - **Refs:** REQ-D05-05, REQ-D05-07, plan §6
