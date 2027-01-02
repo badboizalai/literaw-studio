@@ -2143,3 +2143,343 @@ fn exp_start_production_renders_skin_sidecar_across_tiles_and_refuses_missing_an
     assert!((480..544).any(|x| green(&manual, x) > green(&before, x)));
     assert_eq!(green(&manual, 950), green(&before, 950));
 }
+
+// TC-GOLD-BLM-002, TC-GOLD-SKIN-041, TC-INT-PIPE-010 (T-R02-15): R02 blemish + dark_circle
+// in a closed sidecar export across the 512 px tile boundary when RetouchAnalysisStore has
+// analysis, and refuse with E_INVALID_ARG when analysis is absent.
+#[test]
+#[allow(clippy::too_many_lines)]
+fn exp_start_production_renders_r02_sidecar_across_tiles_and_refuses_missing_analysis() {
+    use std::collections::BTreeMap;
+
+    use literaw_ai::{
+        face::{
+            Affine2, AnalysisSpace, Face, FaceId, FaceQuality, FaceSet, FaceTimings, Keypoints6,
+            LANDMARK_COUNT, Point3N, PointN, Pose, RectN,
+            regions::{SKIN_PATCH_LEFT, SKIN_PATCH_RIGHT},
+        },
+        parsing::{Capability, FaceMasks, MaskClass, MaskPlane, MaskSet, MaskSource},
+        runtime::{Precision, ProviderClass},
+    };
+    use literaw_app::ipc::retouch_faces::RetouchAnalysisStore;
+    use literaw_core::{
+        compare::SourceFrame,
+        geom::GeomMap,
+        graph::develop::FeatureAnalysis,
+        mask::{coord::RenderRegion, stroke::GuideSource},
+        params::{Geometry, mask::MaskError},
+    };
+
+    struct NoGuide;
+    impl GuideSource for NoGuide {
+        fn oklab(&self, _: RenderRegion) -> Result<Vec<[f32; 3]>, MaskError> {
+            Ok(Vec::new())
+        }
+    }
+
+    let tmp = tempfile::tempdir().unwrap();
+    let raw = tmp.path().join("photo_r02.DNG");
+    let dims = (1152_u32, 160_u32);
+    write_dng(&raw, dims);
+    // Inject a dark blemish spot across x = 512 and dark under-eye circles into the DNG strip.
+    let mut dng_bytes = fs::read(&raw).unwrap();
+    let count = usize::from(u16::from_le_bytes(dng_bytes[8..10].try_into().unwrap()));
+    let strip = dng_bytes[10..]
+        .chunks_exact(12)
+        .take(count)
+        .find(|f| f[..2] == 273u16.to_le_bytes())
+        .map(|f| u32::from_le_bytes(f[8..12].try_into().unwrap()) as usize)
+        .unwrap();
+    for y in 0..dims.1 {
+        for x in 0..dims.0 {
+            let fx = f64::from(x);
+            let fy = f64::from(y);
+            let mut v = 18_000.0 + 900.0 * (fx * 0.05).sin() * (fy * 0.05).cos();
+            let ds = (fx - 512.0).hypot(fy - 80.0);
+            v -= 7000.0 * (-0.5 * (ds / 4.0).powi(2)).exp();
+            let ue_l = ((fx - 450.0) / 18.0).hypot((fy - 64.0) / 9.0);
+            let ue_r = ((fx - 574.0) / 18.0).hypot((fy - 64.0) / 9.0);
+            v -= 6000.0 * (-0.5 * ue_l.powi(2)).exp().max((-0.5 * ue_r.powi(2)).exp());
+            #[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)]
+            let code = v.round().clamp(1000.0, 60_000.0) as u16;
+            let i = strip + ((y * dims.0 + x) as usize) * 2;
+            dng_bytes[i..i + 2].copy_from_slice(&code.to_le_bytes());
+        }
+    }
+    fs::write(&raw, &dng_bytes).unwrap();
+    let app = production_app(tmp.path());
+    let id = app.index_image(&raw);
+
+    let mut lm1 = Box::new(
+        [Point3N {
+            x: 0.0,
+            y: 0.0,
+            z: 0.0,
+        }; LANDMARK_COUNT],
+    );
+    let set_patch = |lm: &mut [Point3N; LANDMARK_COUNT], ids: &[u16], x0: f32, x1: f32| {
+        let corners = [
+            (x0 / 1152.0, 92.0 / 160.0),
+            (x1 / 1152.0, 92.0 / 160.0),
+            (x1 / 1152.0, 128.0 / 160.0),
+            (x0 / 1152.0, 128.0 / 160.0),
+        ];
+        for (idx, &i) in ids.iter().enumerate() {
+            let (x, y) = corners[idx.min(corners.len() - 1)];
+            lm[usize::from(i)] = Point3N { x, y, z: 0.0 };
+        }
+    };
+    set_patch(&mut lm1, SKIN_PATCH_LEFT, 420.0, 476.0);
+    set_patch(&mut lm1, SKIN_PATCH_RIGHT, 548.0, 604.0);
+
+    let make_face =
+        |fid: u64, x0: f32, fw: f32, landmarks: Option<Box<[Point3N; LANDMARK_COUNT]>>| Face {
+            face_id: FaceId(fid),
+            bbox: RectN {
+                x: x0 / 1152.0,
+                y: 16.0 / 160.0,
+                w: fw / 1152.0,
+                h: 128.0 / 160.0,
+            },
+            score: 1.0,
+            presence: Some(1.0),
+            keypoints: Keypoints6([PointN { x: 0.0, y: 0.0 }; 6]),
+            landmarks,
+            iod_px: fw / 2.0,
+            face_w_px: fw,
+            face_h_px: 128.0,
+            pose: Pose {
+                yaw_deg: 0.0,
+                pitch_deg: 0.0,
+                roll_deg: 0.0,
+            },
+            quality: FaceQuality::default(),
+            roi_passes: 1,
+        };
+    let faces = Arc::new(FaceSet {
+        faces: vec![
+            make_face(1, 384.0, 256.0, Some(lm1)),
+            make_face(2, 864.0, 200.0, None),
+        ],
+        space: AnalysisSpace {
+            width_px_full: 1152,
+            height_px_full: 160,
+            orientation: 1,
+            lens_profile_hash: [0; 32],
+        },
+        rejected_count: 0,
+        models: vec!["fixture@1".into()],
+        precision: Precision::Fp32,
+        provider_class: ProviderClass::Cpu,
+        impl_version: 1,
+        timings_ms: FaceTimings::default(),
+    });
+    let make_plane = |data: Vec<u8>| {
+        MaskPlane::new(
+            1152,
+            160,
+            Affine2 {
+                m: [[1.0 / 1152.0, 0.0, 0.0], [0.0, 1.0 / 160.0, 0.0]],
+            },
+            data.into(),
+            1.0,
+            MaskSource::Polygon,
+        )
+    };
+    let mut f1 = vec![0u8; 1152 * 160];
+    let mut f1_ue_l = vec![0u8; 1152 * 160];
+    let mut f1_ue_r = vec![0u8; 1152 * 160];
+    let mut f2 = vec![0u8; 1152 * 160];
+    let mut owner = vec![255u8; 1152 * 160];
+    for y in 20..140 {
+        for x in 400..624 {
+            let i = y * 1152 + x;
+            f1[i] = 255;
+            owner[i] = 0;
+        }
+        for x in 880..1048 {
+            let i = y * 1152 + x;
+            f2[i] = 255;
+            owner[i] = 1;
+        }
+    }
+    for y in 52..76 {
+        for x in 424..476 {
+            f1_ue_l[y * 1152 + x] = 255;
+        }
+        for x in 548..600 {
+            f1_ue_r[y * 1152 + x] = 255;
+        }
+    }
+    let coords = Arc::new(GeomMap::of_image(
+        &Geometry::default(),
+        &SourceFrame {
+            size: dims,
+            exif: 1,
+            focal_35mm: None,
+        },
+        None,
+    ));
+    let analysis = Arc::new(FeatureAnalysis {
+        key: *blake3::hash(b"export-job-r02-15").as_bytes(),
+        source_size_l0: [1152, 160],
+        coords,
+        guide: Arc::new(NoGuide),
+        masks: Arc::new(MaskSet {
+            capability: Capability::Reduced,
+            faceset_hash: [17; 32],
+            mask_w: 1152,
+            mask_h: 160,
+            global: BTreeMap::default(),
+            faces: vec![
+                FaceMasks {
+                    face_id: FaceId(1),
+                    planes: [
+                        (MaskClass::FaceSkin, make_plane(f1)),
+                        (MaskClass::UnderEyeL, make_plane(f1_ue_l)),
+                        (MaskClass::UnderEyeR, make_plane(f1_ue_r)),
+                    ]
+                    .into(),
+                },
+                FaceMasks {
+                    face_id: FaceId(2),
+                    planes: [(MaskClass::FaceSkin, make_plane(f2))].into(),
+                },
+            ],
+            face_owner: Some(make_plane(owner)),
+            models: Vec::new(),
+            impl_version: 1,
+        }),
+        faces: Vec::new(),
+    });
+    app.app
+        .state::<RetouchAnalysisStore>()
+        .set(&id, faces, analysis);
+
+    let export = |name: &str, layers: Value| {
+        let doc = json!({
+            "schema_version": SIDECAR_SCHEMA_VERSION,
+            "source": {
+                "filename": "photo_r02.DNG", "size": fs::metadata(&raw).unwrap().len(),
+                "fast_hash": "fixture", "kind": "raw"
+            },
+            "params": {"denoise": {"chroma": 0}, "sharpen": {"amount": 0}},
+            "retouch": {"layers": layers}
+        });
+        fs::write(sidecar_path(&raw), doc.to_string()).unwrap();
+        let out = tmp.path().join(name);
+        (
+            export_png(&app, &json!([id]), &out),
+            out.join("photo_r02.png"),
+        )
+    };
+    let read_png = |path: &Path| {
+        let mut reader = png::Decoder::new(BufReader::new(File::open(path).unwrap()))
+            .read_info()
+            .unwrap();
+        let mut pixels = vec![0; reader.output_buffer_size().unwrap()];
+        reader.next_frame(&mut pixels).unwrap();
+        pixels
+    };
+
+    let (summary, base_path) = export("baseline", json!([]));
+    assert_eq!(summary["ok"], 1, "{summary}");
+    let before = read_png(&base_path);
+
+    let layers = json!([
+        {
+            "id": "r_blem",
+            "type": "blemish",
+            "enabled": true,
+            "opacity": 100,
+            "face_ref": {"faceId": "0000000000000001", "bboxNorm": [0.3333, 0.1, 0.2222, 0.8]},
+            "ai": {
+                "task": "face_parts",
+                "classes": ["face_skin", "protect"],
+                "model": "fixture@1",
+                "capability": "lite"
+            },
+            "params": {
+                "amount": 100,
+                "sensitivity": 50,
+                "keep_moles": true,
+                "keep_freckles": true,
+                "spots": [
+                    {
+                        "id": "000000000001",
+                        "x": 512.5 / 1152.0, "y": 80.5 / 160.0, "r": 0.025,
+                        "kind": "acne", "selected": true,
+                        "src": {"x": 560.5 / 1152.0, "y": 80.5 / 160.0}
+                    },
+                    {
+                        "id": "000000000002",
+                        "x": 440.5 / 1152.0, "y": 80.5 / 160.0, "r": 0.01,
+                        "kind": "freckle_field", "selected": false
+                    }
+                ]
+            }
+        },
+        {
+            "id": "r_dc",
+            "type": "dark_circle",
+            "enabled": true,
+            "opacity": 100,
+            "face_ref": {"faceId": "0000000000000001", "bboxNorm": [0.3333, 0.1, 0.2222, 0.8]},
+            "ai": {
+                "task": "face_parts",
+                "classes": ["under_eye_l", "under_eye_r"],
+                "model": "fixture@1",
+                "capability": "lite"
+            },
+            "params": {"amount": 80}
+        }
+    ]);
+    let (summary, r02_path) = export("r02", layers.clone());
+    assert_eq!(summary["ok"], 1, "{summary}");
+    let after = read_png(&r02_path);
+
+    let px = |pixels: &[u8], x: usize, y: usize| {
+        let i = (y * 1152 + x) * 3;
+        [pixels[i], pixels[i + 1], pixels[i + 2]]
+    };
+    // Spot crossing x = 512 changed; under-eye (450, 64) brightened; unselected freckle and Face 2 unchanged.
+    assert!(
+        (506..519).any(|x| px(&after, x, 80) != px(&before, x, 80)),
+        "blemish spot across x=512 tile seam must change"
+    );
+    assert!(
+        px(&after, 450, 64)[1] > px(&before, 450, 64)[1],
+        "under-eye dark circle must brighten"
+    );
+    for (c, (a, b)) in px(&after, 440, 80)
+        .into_iter()
+        .zip(px(&before, 440, 80))
+        .enumerate()
+    {
+        assert!(
+            a.abs_diff(b) <= 1,
+            "unselected freckle channel {c} diff > 1 LSB: {a} vs {b}"
+        );
+    }
+    for x in [900, 950, 1000] {
+        for (c, (a, b)) in px(&after, x, 80)
+            .into_iter()
+            .zip(px(&before, x, 80))
+            .enumerate()
+        {
+            assert!(
+                a.abs_diff(b) <= 1,
+                "Face 2 at x={x} channel {c} diff > 1 LSB: {a} vs {b}"
+            );
+        }
+    }
+
+    // Removing analysis must refuse R02 layers with E_INVALID_ARG.
+    app.app.state::<RetouchAnalysisStore>().remove(&id);
+    let (summary, _) = export("missing-analysis", layers);
+    assert_eq!(
+        summary["failed"],
+        json!([{"imageId": id, "code": "E_INVALID_ARG"}]),
+        "{summary}"
+    );
+}
