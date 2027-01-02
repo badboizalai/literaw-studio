@@ -305,7 +305,10 @@ impl MaskSource for FeatureAnalysisMaskSource<'_> {
         let Some(analysis) = self.analysis else {
             return Ok(None);
         };
-        if !matches!(ai.task.as_str(), "face_parts" | "person" | "person_seg") {
+        if !matches!(
+            ai.task.as_str(),
+            "face_parts" | "person" | "person_seg" | "subject" | "sky"
+        ) {
             return Ok(None);
         }
         let face = parse_face_id(face_ref);
