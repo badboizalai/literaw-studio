@@ -86,8 +86,8 @@ Ngoài spec: T-L01-01 → 02; T-L01-03, T-L03-01 → 04; T-L01-06, T-F04-06 → 
 - **Routing:** model=sonnet · effort=medium · agent=implementer-ui
 - **Test trước:** TC-E2E-XMP-001 (Vitest component + Playwright E2E)
 - **DoD:**
-  - [ ] Test xanh; `pnpm i18n:check` và ngân sách JS xanh; axe sạch
-- **Trạng thái:** Todo
+  - [x] Test xanh; `pnpm i18n:check` và ngân sách JS xanh; axe sạch
+- **Trạng thái:** Done (PR #0)
 
 ## T-L02-07 — Golden có điều kiện NFR-036 (script tải tham chiếu, ΔE theo nhóm, skip license)
 - **Refs:** REQ-L02-17, AC-L02-08, BLK-005

@@ -7,17 +7,27 @@
 </script>
 
 <script lang="ts">
-  import { convertFileSrc } from "@tauri-apps/api/core";
+  import { convertFileSrc, invoke } from "@tauri-apps/api/core";
   import { listen } from "@tauri-apps/api/event";
+  import type { Component } from "svelte";
   import { untrack } from "svelte";
   import { help } from "../help/help.action";
   import { has, locale, t, tTool } from "../i18n";
-  import { commands, events, type PresetAmountState_Serialize, type PresetGroup, type PresetSummary_Serialize } from "../ipc/bindings";
+  import {
+    commands,
+    events,
+    type BatchImportResult_Serialize,
+    type DuplicatePolicy,
+    type ImportReport_Serialize,
+    type PresetAmountState_Serialize,
+    type PresetGroup,
+    type PresetSummary_Serialize,
+  } from "../ipc/bindings";
   import { LiteRawError, normalizeError, throttleLatest, unwrap } from "../ipc/client";
   import { dialogs } from "../shell/hosts/DialogHost.svelte";
   import { showIpcError } from "../shell/hosts/showIpcError";
   import { toasts } from "../shell/hosts/ToastHost.svelte";
-  import { PACK_FILE, presetDropZone } from "./drop";
+  import { importXmpBatch, PACK_FILE, PRESET_FILE, presetDropZone, XMP_FILE } from "./drop";
   import { defaultGroups } from "./groups";
   import PresetCard from "./PresetCard.svelte";
   import SavePresetDialog from "./SavePresetDialog.svelte";
@@ -33,6 +43,17 @@
   let groups = $state.raw<PresetGroup[]>([]);
   let version = $state(0);
   let saving = $state(false);
+  let ReportDialog = $state.raw<Component<{
+    report?: ImportReport_Serialize;
+    batch?: BatchImportResult_Serialize;
+    fileName?: string;
+    onclose: () => void;
+  }>>();
+  let importReport = $state.raw<{
+    report?: ImportReport_Serialize;
+    batch?: BatchImportResult_Serialize;
+    fileName?: string;
+  } | null>(null);
   let root: HTMLElement;
   const uid = $props.id();
 
@@ -180,11 +201,110 @@
     }
   }
 
+  async function showImportReport(data: {
+    report?: ImportReport_Serialize;
+    batch?: BatchImportResult_Serialize;
+    fileName?: string;
+  }) {
+    if (!ReportDialog) {
+      const mod = await import("./ImportReportDialog.svelte");
+      ReportDialog = mod.default;
+    }
+    importReport = data;
+  }
+
+  async function askDuplicatePolicy(): Promise<DuplicatePolicy> {
+    const replace = await dialogs.confirm({
+      titleKey: "common.xmp_import.report.duplicate_title",
+      bodyKey: "common.xmp_import.report.duplicate_body",
+      primaryKey: "common.xmp_import.report.replace",
+      cancelKey: "common.xmp_import.report.keep_both",
+    });
+    return replace ? "replace" : "keep_both";
+  }
+
+  function baseName(path: string) {
+    return path.split(/[\\/]/).pop() ?? path;
+  }
+
+  async function importSingleXmp(path: string) {
+    try {
+      let res = await unwrap(commands.presetImportXmp(path, "ask"));
+      if (res.status === "duplicate") {
+        const policy = await askDuplicatePolicy();
+        res = await unwrap(commands.presetImportXmp(path, policy));
+      }
+      await load();
+      await showImportReport({ report: res.report, fileName: baseName(path) });
+    } catch (e) {
+      report(e);
+    }
+  }
+
+  async function importBatchXmp(paths: string[]) {
+    try {
+      const policy = await askDuplicatePolicy();
+      const result = await importXmpBatch(paths, policy, () => {}, () => {});
+      await load();
+      await showImportReport({ batch: result });
+    } catch (e) {
+      report(e);
+    }
+  }
+
+  async function dispatchPaths(paths: string[], isDirectory = false) {
+    if (!paths.length) return;
+    if (isDirectory) {
+      await importBatchXmp(paths);
+      return;
+    }
+    const packs = paths.filter((p) => PACK_FILE.test(p));
+    const jsonPresets = paths.filter((p) => PRESET_FILE.test(p));
+    const xmps = paths.filter((p) => XMP_FILE.test(p));
+    for (const p of packs) await install(p);
+    for (const p of jsonPresets) {
+      try {
+        await unwrap(commands.presetImportFile(p));
+        await load();
+      } catch (e) {
+        report(e);
+      }
+    }
+    if (xmps.length === 1) await importSingleXmp(xmps[0]);
+    else if (xmps.length > 1) await importBatchXmp(xmps);
+  }
+
+  async function pickImportFiles() {
+    try {
+      const picked = await invoke<string | string[] | null>("plugin:dialog|open", {
+        options: { multiple: true, directory: false },
+      });
+      if (!picked) return;
+      const paths = Array.isArray(picked) ? picked : [picked];
+      await dispatchPaths(paths, false);
+    } catch (e) {
+      report(e);
+    }
+  }
+
+  async function pickImportFolder() {
+    try {
+      const picked = await invoke<string | string[] | null>("plugin:dialog|open", {
+        options: { multiple: false, directory: true },
+      });
+      if (!picked) return;
+      const paths = Array.isArray(picked) ? picked : [picked];
+      await dispatchPaths(paths, true);
+    } catch (e) {
+      report(e);
+    }
+  }
+
   // Tauri delivers file drops as this event, with paths; the DOM never sees them.
   $effect(() => {
     const stop = listen<{ paths: string[]; position: { x: number; y: number } }>("tauri://drag-drop", ({ payload }) => {
       if (presetDropZone(payload) !== root) return;
-      void install(payload.paths.find((p) => PACK_FILE.test(p))!);
+      void dispatchPaths(payload.paths, false);
     });
     stop.catch(console.warn);
     return () => void stop.then((unlisten) => unlisten()).catch(console.warn);
@@ -244,6 +364,12 @@
   <button type="button" data-help-key="preset.save.name" use:help={"preset.save.name"} onclick={() => (saving = true)}>
     {t("common.button.save")}
   </button>
+  <button type="button" data-help-key="preset.import.xmp" use:help={"preset.import.xmp"} onclick={() => void pickImportFiles()}>
+    {tTool("preset.import.xmp", "label")}
+  </button>
+  <button type="button" data-help-key="preset.import.xmp" use:help={"preset.import.xmp"} onclick={() => void pickImportFolder()}>
+    {t("common.xmp_import.report.folder")}
+  </button>
   <p>{tTool("preset.pack.install", "tooltip_short")}</p>
   {#if presets.length}
     <ul
@@ -290,6 +416,14 @@
 </div>
 {#if saving}
   <SavePresetDialog {sessionId} onsaved={() => void load().catch(report)} onclose={() => (saving = false)} />
+{/if}
+{#if importReport && ReportDialog}
+  <ReportDialog
+    report={importReport.report}
+    batch={importReport.batch}
+    fileName={importReport.fileName}
+    onclose={() => (importReport = null)}
+  />
 {/if}
 
 <style>

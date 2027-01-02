@@ -63,9 +63,10 @@ Choose a profile in **Shooting context**, or enable **Auto-detect context**. Sug
 > **Note:** built-in tones are starting points based on trend research; always verify on your actual photo.
 
 ## Importing .xmp presets and LUTs {#nhap-xmp-lut}
-1. Choose **Presets > Import**, then select an `.xmp` file (Lightroom/Camera Raw) or a folder.
-2. For `.cube` LUTs: **Colour profile > LUT > Import**.
-3. Some Adobe-specific settings may not map; the app reports any skipped items.
+1. Choose **Presets > Import .xmp preset** to pick one or more `.xmp` files (Lightroom/Camera Raw), or **Import .xmp folder** for a whole folder; you can also drag and drop `.xmp` files directly onto the preset list.
+2. If a preset with the same name already exists, LiteRAW asks whether to **Replace** it or **Keep both**. Imported presets show the **Imported from .xmp** badge on the preset card.
+3. **Reading the import report:** the report dialog summarises counts and groups settings into four tabs: **Mapped** (direct equivalents), **Approximated** (scales that differ slightly between Lightroom and LiteRAW, such as tone sliders or HSL hue centres), **Unsupported** (Adobe-specific items such as Camera Profiles, proprietary Look tables, and local masks), and **Other** (unknown, clamped, invalid, or informational items). Use **Copy report** to copy a plain-text summary without file paths.
+4. For `.cube` LUTs: **Colour profile > LUT > Import**.
 
 ## Saving your own preset {#luu-preset}
 1. Finish editing a photo, then choose **Presets > Save current settings**.
