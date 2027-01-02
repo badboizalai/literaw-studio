@@ -29,7 +29,8 @@ fn layer_rank(kind: &str) -> u8 {
         "eye_enhance" => 1,
         "teeth_whiten" => 2,
         "lip_color" => 3,
-        "liquify_face" | "liquify_manual" => 4,
+        "liquify_face" => 4,
+        "liquify_manual" => 5,
         _ => 0,
     }
 }
@@ -345,6 +346,7 @@ impl EditSession {
             metrics: self.skin_metrics_of(params_version),
             scale_fallback: false,
             feature_notices,
+            liquify_notices: Vec::new(),
         })
     }
 }
