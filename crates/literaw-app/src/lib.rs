@@ -20,4 +20,5 @@ pub mod session;
 pub mod shell;
 pub mod smoke;
 pub mod storage;
+pub mod update;
 pub mod webview_check;
