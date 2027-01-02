@@ -20,11 +20,21 @@ locale_status: draft
 Each mask has **Feather** and **Density**, plus **Add/Subtract** and **Invert** (Ctrl+I) controls.
 
 ## Quick AI masks {#mask-ai}
-1. Click **Mask > Select Subject**. Wait 1–2 seconds.
-2. If the selection misses or includes areas, use **Add** (brush) or **Subtract** (hold Alt).
+LiteRAW provides four one-click mask buttons that run entirely on your device (no photos leave your machine):
+- **Select subject (AI):** prioritises the main person with the on-device AI segmenter; when no person is present, uses a local focus-and-contrast algorithm and marks the result as a **Suggestion** (applied only on demand).
+- **Select sky:** uses a local classic colour, texture, and edge-aware algorithm, so it works even when the person segmenter is unavailable.
+- **Select background (AI):** inverts the subject mask to edit the background; inherits the **Suggestion** label when no person is detected.
+- **Select all people (AI):** segments everyone in the photo into one combined mask (enabled only when the approved person segmenter is available).
+
+1. Click the desired mask button in the **Mask** panel and wait for the status indicator to finish.
+2. If the selection misses or includes areas, use **Add** (brush) or **Subtract** (hold Alt) to refine edges.
 3. Adjust sliders such as Exposure and Texture; they affect only the masked area. Press `O` to show the red overlay.
-4. To edit the background, click **Invert** or **Select Background (AI)**.
-**Note:** tangled hair and crowded photos can produce rough edges; inspect at 100%.
+**Note:** night scenes, fog, dense foliage, tangled hair, or crowded photos may need manual touch-ups at 100%.
+
+## AI mask lifecycle and regeneration {#mask-ai-tao-lai}
+- The `.literaw.json` sidecar stores only a lightweight AI mask reference; computed mask planes are cached locally.
+- When you reopen a photo with an empty cache or after an algorithm/model update, the app regenerates the mask in the background while **preserving** all manual brush strokes, refinements, and slider edits, and notifies you once if the version changed.
+- Cancelling a new mask job leaves no empty mask or History entry. When the person segmenter is unavailable, **Select sky** remains fully usable.
 
 ## Mask recipes {#cong-thuc-mask}
 A mask combines a base component with up to 15 additional components in order from top to bottom:

@@ -19,11 +19,21 @@ keywords: [mask, chủ thể, bầu trời, gradient, cọ, luminosity]
 Mỗi mask có **Độ mềm**, **Mật độ**, nút **Thêm/Trừ**, **Đảo ngược** (Ctrl+I).
 
 ## Mask AI nhanh {#mask-ai}
-1. Bấm **Mask > Chọn chủ thể**. Chờ 1–2 giây.
-2. Nếu thiếu/thừa, dùng **Thêm** (cọ) hoặc **Trừ** (giữ Alt).
+LiteRAW hỗ trợ bốn nút tạo mask nhanh ngay trên máy (không gửi ảnh ra mạng):
+- **Chọn chủ thể (AI):** ưu tiên tách người chính bằng mô hình AI; nếu ảnh không có người, dùng thuật toán độ nét/tương phản cổ điển và gắn nhãn **Gợi ý** (chỉ áp khi bạn chủ động bấm).
+- **Chọn bầu trời:** dùng thuật toán cổ điển cục bộ theo biên trời, màu Oklab và kết cấu, hoạt động ngay cả khi mô hình tách người chưa khả dụng.
+- **Chọn nền (AI):** đảo mask chủ thể để chỉnh phần nền; kế thừa nhãn **Gợi ý** khi ảnh không có người.
+- **Chọn mọi người (AI):** tách toàn bộ người trong ảnh vào một mask chung (chỉ mở khi mô hình tách người đã qua duyệt khả dụng).
+
+1. Bấm nút mask mong muốn trong panel **Mask** và chờ trạng thái hoàn tất.
+2. Nếu thiếu hoặc thừa vùng chọn, dùng **Thêm** (cọ) hoặc **Trừ** (giữ Alt) để tinh chỉnh mép.
 3. Chỉnh các thanh (Phơi sáng, Kết cấu...) chỉ ảnh hưởng vùng mask. Bấm `O` để xem lớp phủ đỏ.
-4. Muốn chỉnh nền: bấm **Đảo ngược** hoặc **Chọn nền (AI)**.
-**Lưu ý:** tóc rối, ảnh đông người có thể sai mép; kiểm tra ở 100%.
+**Lưu ý:** cảnh đêm, sương mù, tán cây dày, tóc rối hoặc ảnh đông người có thể cần tinh chỉnh thêm ở 100%.
+
+## Vòng đời và tạo lại mask AI {#mask-ai-tao-lai}
+- File sidecar `.literaw.json` chỉ lưu tham chiếu mask AI (không lưu ảnh mask lớn); dữ liệu mask được đệm cục bộ trên máy.
+- Khi mở lại ảnh mà bộ đệm trống hoặc phiên bản thuật toán/mô hình đã cập nhật, ứng dụng tự tính lại ở nền và **giữ nguyên** mọi nét cọ, tinh chỉnh biên và thanh kéo của bạn; thông báo cập nhật chỉ hiện một lần.
+- Nếu bạn hủy khi đang tạo mask mới, không có mask rỗng nào được ghi vào ảnh hay Lịch sử. Nếu mô hình tách người chưa khả dụng, **Chọn bầu trời** vẫn hoạt động bình thường.
 
 ## Công thức mask {#cong-thuc-mask}
 Một mask gồm thành phần gốc và tối đa 15 thành phần kết hợp theo thứ tự từ trên xuống:
