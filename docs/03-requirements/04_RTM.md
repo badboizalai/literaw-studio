@@ -202,7 +202,7 @@
 | FR-184 | Kích hoạt license | US-109 | TC-INT-LIC-*, TC-E2E-LIC-* | MVP |
 | FR-185 | Kích hoạt offline | US-110 | TC-INT-LIC-*, TC-E2E-LIC-* | MVP |
 | FR-186 | Quản lý thiết bị | US-110 | TC-INT-LIC-*, TC-E2E-LIC-* | MVP |
-| FR-187 | Chống giả mạo nhẹ | US-109 | TC-INT-LIC-*, TC-E2E-LIC-* | MVP |
+| FR-187 | Chống giả mạo nhẹ | US-109 | TC-UNIT-LIC-*, TC-INT-LIC-*, TC-E2E-LIC-* | MVP |
 | FR-188 | Kiểm tra cập nhật | US-111 | TC-INT-UPD-*, TC-E2E-UPD-* | MVP |
 | FR-189 | Tải & cài cập nhật | US-112 | TC-INT-UPD-*, TC-E2E-UPD-* | v1 |
 | FR-190 | Rollback phiên bản | US-112 | TC-INT-UPD-*, TC-E2E-UPD-* | v1 |

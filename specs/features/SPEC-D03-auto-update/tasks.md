@@ -27,7 +27,7 @@ status: Active
 - **Routing:** model=sonnet · effort=medium · agent=implementer-rust
 - **Test trước:** TC-INT-UPD-015 (`tools/update-mock/check-coverage.mjs` đối chiếu kịch bản ↔ test) và unit test cho `Range` / cắt 40 %
 - **DoD:** DoD chung + các test ở mục "Test trước" xanh; `cargo deny check` xanh.
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #801)
 
 ## T-D03-03 — `check.rs` + `keys.rs` + `state.rs`: request, bucket, quyết định cập nhật
 - **Refs:** REQ-D03-03, REQ-D03-04, REQ-D03-05, REQ-D03-06, REQ-D03-07, REQ-D03-16, AC-D03-03, AC-D03-04, AC-D03-10, `contracts/update_types.rs`
@@ -57,7 +57,7 @@ status: Active
 - **Routing:** model=haiku · effort=low · agent=implementer-ui
 - **Test trước:** TC-INT-UPD-014 (phần schema và promote `--dry-run`, chạy offline)
 - **DoD:** DoD chung + các test ở mục "Test trước" xanh.
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #809)
 
 ## T-D03-06 — Lịch kiểm tra + cổng `net::update` (auto_check/Air-gapped) + IPC trạng thái
 - **Refs:** REQ-D03-01, REQ-D03-02, REQ-D03-11, AC-D03-01, AC-D03-02, AC-D03-07

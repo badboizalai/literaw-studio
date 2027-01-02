@@ -9,9 +9,9 @@ date:
 ## 1. Ma trận AC
 | AC | REQ | Test (TC) | Kết quả | Bằng chứng (link CI/artifact) |
 |---|---|---|---|---|
-| AC-D04-01 | REQ-D04-01, -02 | TC-UNIT-LIC-001, TC-UNIT-LIC-002 | Chưa chạy | |
-| AC-D04-02 | REQ-D04-02, -03 | TC-UNIT-LIC-003, TC-UNIT-LIC-004 | Chưa chạy | |
-| AC-D04-03 | REQ-D04-04 | TC-UNIT-LIC-005 | Chưa chạy | |
+| AC-D04-01 | REQ-D04-01, -02 | TC-UNIT-LIC-001, TC-UNIT-LIC-002 | Đạt (khóa test) | `crates/literaw-license/tests/vectors.rs`: RFC 8032 TEST 1–3, V1 trả đúng `Claims`, V2 `wrong_major`. Khóa thật `k1`/`k2` chưa có: bản release chưa nhận license nào cho tới buổi ký khóa (plan §5). |
+| AC-D04-02 | REQ-D04-02, -03 | TC-UNIT-LIC-003, TC-UNIT-LIC-004 | Một phần | `crates/literaw-license/tests/tamper.rs` (10 000 ca lật bit, V3, V6–V9) và test trong `src/jcs.rs` đạt. Phần "giữ nguyên trạng thái trước đó" chờ T-D04-04 và T-D04-06, `revoked` chờ T-D04-05. |
+| AC-D04-03 | REQ-D04-04 | TC-UNIT-LIC-005 | Một phần | `crates/literaw-license/tests/schema.rs`: đúng 8 trường, `verify` khớp schema, quét PII đạt. Phần `license-issuer` từ chối `--name`/`--email` chờ T-D04-03. |
 | AC-D04-04 | REQ-D04-05, -06 | TC-UNIT-LIC-006, TC-INT-LIC-001 | Chưa chạy | |
 | AC-D04-05 | REQ-D04-07, -08 | TC-UNIT-LIC-007, TC-INT-LIC-002 | Chưa chạy | |
 | AC-D04-06 | REQ-D04-09 | TC-INT-LIC-003, TC-PERF-LIC-001 | Chưa chạy | |
@@ -21,7 +21,7 @@ date:
 | AC-D04-10 | REQ-D04-15, -19 | TC-INT-LIC-007 | Chưa chạy | |
 | AC-D04-11 | REQ-D04-17, -18 | TC-INT-LIC-008, TC-UNIT-LIC-010 | Chưa chạy | |
 | AC-D04-12 | REQ-D04-20 | TC-INT-LIC-009 | Chưa chạy | |
-| AC-D04-13 | REQ-D04-21, -22 | TC-INT-LIC-010, TC-UNIT-LIC-011 | Chưa chạy | |
+| AC-D04-13 | REQ-D04-21, -22 | TC-INT-LIC-010, TC-UNIT-LIC-011 | Chưa chạy | TC-INT-LIC-010: `tools/tests/scan-artifacts.test.sh`, chạy trong job CI `secrets` (chưa có kết quả). TC-UNIT-LIC-011 thuộc task khác. |
 | AC-D04-14 | REQ-D04-23 | TC-E2E-LIC-001 | Chưa chạy | |
 
 **TC mới đề xuất bổ sung `docs/08-qa`:** TC-UNIT-LIC-001…011, TC-INT-LIC-001…010, TC-E2E-LIC-001, TC-PERF-LIC-001…002 (khớp tiền tố RTM `TC-INT-LIC-*`, `TC-E2E-LIC-*`). TC-INT-UPD-009 theo DEC-140: dùng offline vô thời hạn, không grace.

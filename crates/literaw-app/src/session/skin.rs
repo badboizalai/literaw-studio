@@ -5,7 +5,7 @@
 //! History, autosave and the render follow the usual path.
 
 use std::collections::{BTreeMap, BTreeSet};
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
 use std::sync::mpsc::{Receiver, Sender, channel};
 use std::sync::{Arc, Mutex, MutexGuard, OnceLock, PoisonError, Weak};
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
@@ -34,6 +34,7 @@ use super::edit_session::EditSession;
 
 mod features;
 mod liquify;
+mod production;
 mod tone;
 use crate::ipc::error::{ErrorCode, IpcError};
 use crate::ipc::retouch_blemish::{BlemishPlanes, Detection, fill_metrics};
@@ -52,6 +53,8 @@ pub use liquify::{
     face_ineligible_reason,
 };
 pub(crate) use liquify::{LiquifyLayerKind, liquify_kind};
+pub(super) use production::install_retouch;
+pub(crate) use production::{RetouchReady, SessionRetouch};
 pub(crate) use tone::tone_kind;
 use tone::{plan_auto_tone, tone_requested, upsert_auto_layer, write_auto_tone};
 
@@ -130,9 +133,6 @@ pub struct SkinPlane {
 }
 
 /// What the analysis side of a session knows about skin.
-///
-/// shortcut: nothing installs one yet, so `ret_apply_auto` answers `E_INVALID_STATE` and no
-/// metrics come; T-R01-14 installs it with the A04 masks and `SkinNode::measure_face`.
 pub trait SkinBackend: Send + Sync {
     /// `None` if the face has no face-skin plane.
     fn face_skin(&self, face: &Face) -> Option<SkinPlane>;
@@ -238,9 +238,11 @@ struct Measured {
 /// Per-session skin & retouch state.
 #[derive(Default)]
 pub(crate) struct SkinState {
+    production: OnceLock<production::RetouchRegistration>,
     pub(super) backend: OnceLock<Installed>,
     /// `paramsVersion` measured last and its metrics.
     metrics: Mutex<Measured>,
+    measurement_revision: AtomicU32,
     observe: AtomicBool,
     /// Latest R02 detection.
     pub(crate) detection: Mutex<Option<Arc<Detection>>>,
@@ -260,6 +262,7 @@ impl SkinState {
 
     /// The params changed. Runs under the store lock.
     pub(crate) fn changed(&self) {
+        self.measurement_revision.fetch_add(1, Ordering::AcqRel);
         if let Some((_, wake)) = self.backend.get() {
             // The worker only ends with the session.
             let _ = wake.send(());
@@ -277,9 +280,10 @@ fn measure(session: &Weak<EditSession>, backend: &dyn SkinBackend, wake: &Receiv
         if session.closed.is_cancelled() {
             return;
         }
-        let (params, version) = {
+        let (params, version, revision) = {
             let store = session.store();
-            (store.get().clone(), store.rev())
+            let revision = session.skin.measurement_revision.load(Ordering::Acquire);
+            (store.get().clone(), store.rev(), revision)
         };
         let mut metrics = backend.measure(&params);
         fill_metrics(&mut metrics, backend, &params);
@@ -309,14 +313,22 @@ fn measure(session: &Weak<EditSession>, backend: &dyn SkinBackend, wake: &Receiv
             &liquify,
             image_liquify.image_line_bend_count,
         );
-        *session.skin.metrics() = Measured {
-            version,
-            skin: metrics,
-            features,
-            liquify,
-            image_liquify,
-            liquify_notices,
-        };
+        {
+            let mut measured = session.skin.metrics();
+            if session.closed.is_cancelled()
+                || session.skin.measurement_revision.load(Ordering::Acquire) != revision
+            {
+                continue;
+            }
+            *measured = Measured {
+                version,
+                skin: metrics,
+                features,
+                liquify,
+                image_liquify,
+                liquify_notices,
+            };
+        }
         session.refresh_guard(version, &inputs);
     }
 }

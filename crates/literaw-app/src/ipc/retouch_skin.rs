@@ -418,17 +418,41 @@ pub async fn ret_apply_auto(
     context_id: Option<String>,
     skin_tone: Option<SkinToneArg>,
 ) -> Result<ApplyAutoResult, IpcError> {
+    ret_apply_auto_for(
+        &app,
+        &sessions,
+        &session_id,
+        level,
+        face_ids.as_deref(),
+        context_id.as_deref(),
+        skin_tone,
+    )
+    .await
+}
+
+/// Shared handler for the desktop and the mock-runtime integration test.
+///
+/// # Errors
+/// See `ret_apply_auto`.
+pub async fn ret_apply_auto_for<R: tauri::Runtime>(
+    app: &tauri::AppHandle<R>,
+    sessions: &SessionRegistry,
+    session_id: &str,
+    level: SkinLevel,
+    face_ids: Option<&[String]>,
+    context_id: Option<&str>,
+    skin_tone: Option<SkinToneArg>,
+) -> Result<ApplyAutoResult, IpcError> {
     ipc_guard("ret_apply_auto", || async {
         let skin_tone = skin_tone.map(SkinToneArg::parse).transpose()?;
-        let session = sessions.get(&session_id)?;
+        let session = sessions.get(session_id)?;
         let faces = app
             .try_state::<Arc<FaceIpcState>>()
             .ok_or_else(|| IpcError::new(ErrorCode::InvalidState))?
-            .require_faces(&session_id)?;
+            .require_faces(session_id)?;
         // The profile's caps hold the level the user picked (REQ-R06-20); without a profile the
         // level itself is the only cap.
         let context = context_id
-            .as_deref()
             .and_then(canonical_id)
             .map(|id| resolve_context(Some(id)))
             .or_else(|| Some(session.guard_context()).filter(|c| c.id != "none"))
@@ -436,7 +460,7 @@ pub async fn ret_apply_auto(
         session.retouch_apply_auto_with_tone(
             &faces.faces,
             level,
-            face_ids.as_deref(),
+            face_ids,
             None,
             &context,
             skin_tone,
