@@ -80,8 +80,8 @@ pub struct PresenceGpu {
     apply: [OnceLock<ComputePipeline>; 16],
     /// `ell` by slider bits.
     ell: [OnceLock<ComputePipeline>; 16],
-    gauss_h: ComputePipeline,
-    gauss_v: ComputePipeline,
+    gauss_h: OnceLock<ComputePipeline>,
+    gauss_v: OnceLock<ComputePipeline>,
     empty_clarity: Option<Texture>,
     #[cfg(not(feature = "patent-review-filters"))]
     grids: DefaultGrids,
@@ -91,9 +91,9 @@ pub struct PresenceGpu {
 
 #[cfg(not(feature = "patent-review-filters"))]
 struct DefaultGrids {
-    veil: [ComputePipeline; 3],
+    veil: OnceLock<[ComputePipeline; 3]>,
     splat: [OnceLock<ComputePipeline>; 2],
-    blur: ComputePipeline,
+    blur: OnceLock<ComputePipeline>,
 }
 
 #[cfg(feature = "patent-review-filters")]
@@ -117,7 +117,6 @@ const SKIN_PROTECT: usize = 8;
 impl PresenceGpu {
     #[must_use]
     pub fn new(device: &wgpu::Device) -> Self {
-        let compute = |src| pipeline(device, &shader(device, src), "main", &[]);
         Self {
             module: shader(
                 device,
@@ -135,8 +134,8 @@ impl PresenceGpu {
             ),
             apply: Default::default(),
             ell: Default::default(),
-            gauss_h: compute(include_str!("../../shaders/presence/gauss_h.wgsl")),
-            gauss_v: compute(include_str!("../../shaders/presence/gauss_v.wgsl")),
+            gauss_h: OnceLock::new(),
+            gauss_v: OnceLock::new(),
             #[cfg(feature = "patent-review-filters")]
             empty_clarity: None,
             #[cfg(not(feature = "patent-review-filters"))]
@@ -144,7 +143,7 @@ impl PresenceGpu {
             #[cfg(feature = "patent-review-filters")]
             guided: Guided::new(device),
             #[cfg(not(feature = "patent-review-filters"))]
-            grids: DefaultGrids::new(device),
+            grids: DefaultGrids::new(),
         }
     }
 
@@ -193,7 +192,7 @@ impl PresenceGpu {
         let [luma, raw, veil] =
             [l3_size, size, size].map(|size| texture(device, size, TextureFormat::Rg32Float));
         let [input, luma, raw, output] = [src, &luma, &raw, &veil].map(view);
-        for (pipeline, (size, input, output)) in self.grids.veil.iter().zip([
+        for (pipeline, (size, input, output)) in self.grids.veil(device).iter().zip([
             (l3_size, &input, &luma),
             (size, &luma, &raw),
             (size, &raw, &output),
@@ -431,8 +430,24 @@ impl PresenceGpu {
             self.encode_ell(device, enc, &stage, &ell);
             let bands = view(&texture(device, size, TextureFormat::Rg32Float));
             let (row, square) = (groups(size, 256, 1), groups(size, 16, 16));
-            filter(device, enc, &self.gauss_h, row, &kernel, &ell, &bands);
-            filter(device, enc, &self.gauss_v, square, &kernel, &bands, &ell);
+            let gauss_h = self.gauss_h.get_or_init(|| {
+                pipeline(
+                    device,
+                    &shader(device, include_str!("../../shaders/presence/gauss_h.wgsl")),
+                    "main",
+                    &[],
+                )
+            });
+            let gauss_v = self.gauss_v.get_or_init(|| {
+                pipeline(
+                    device,
+                    &shader(device, include_str!("../../shaders/presence/gauss_v.wgsl")),
+                    "main",
+                    &[],
+                )
+            });
+            filter(device, enc, gauss_h, row, &kernel, &ell, &bands);
+            filter(device, enc, gauss_v, square, &kernel, &bands, &ell);
             ell
         };
         let out = texture(device, size, TextureFormat::Rgba16Float);
@@ -485,18 +500,30 @@ impl PresenceGpu {
 
 #[cfg(not(feature = "patent-review-filters"))]
 impl DefaultGrids {
-    fn new(device: &wgpu::Device) -> Self {
-        let veil = shader(device, VEIL_SHADER);
-        let blur = shader(
-            device,
-            include_str!("../../shaders/tone/bilateral_blur.wgsl"),
-        );
+    fn new() -> Self {
         Self {
-            veil: ["downsample", "percentile", "smooth_veil"]
-                .map(|entry| pipeline(device, &veil, entry, &[])),
+            veil: OnceLock::new(),
             splat: Default::default(),
-            blur: pipeline(device, &blur, "main", &[]),
+            blur: OnceLock::new(),
         }
+    }
+
+    fn veil(&self, device: &wgpu::Device) -> &[ComputePipeline; 3] {
+        self.veil.get_or_init(|| {
+            let veil = shader(device, VEIL_SHADER);
+            ["downsample", "percentile", "smooth_veil"]
+                .map(|entry| pipeline(device, &veil, entry, &[]))
+        })
+    }
+
+    fn blur(&self, device: &wgpu::Device) -> &ComputePipeline {
+        self.blur.get_or_init(|| {
+            let blur = shader(
+                device,
+                include_str!("../../shaders/tone/bilateral_blur.wgsl"),
+            );
+            pipeline(device, &blur, "main", &[])
+        })
     }
 
     fn encode_clarity(
@@ -527,7 +554,7 @@ impl DefaultGrids {
             filter(
                 device,
                 enc,
-                &self.blur,
+                self.blur(device),
                 cells,
                 &uniform(device, &axis),
                 src,

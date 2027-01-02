@@ -1,0 +1,57 @@
+{
+  "$schema": "https://literaw.app/schema/preset/1.json",
+  "schema_version": 1,
+  "id": "vn_src_02",
+  "version": "1.0.0",
+  "name": {
+    "vi": "Sáng trong",
+    "en": "Bright clear"
+  },
+  "description": {
+    "vi": "Tông sáng trong, kéo nhẹ vùng tối và giảm độ bão hòa.",
+    "en": "Bright clean look with lifted shadows and restrained saturation."
+  },
+  "category": "portrait",
+  "tags": [
+    "airy"
+  ],
+  "context": [
+    "beauty_ad",
+    "fashion"
+  ],
+  "avoid_context": [
+    "night_neon"
+  ],
+  "provenance": {
+    "source": "research",
+    "urls": [
+      "https://hoanghamobile.com/tin-tuc/chinh-anh-lightroom/"
+    ],
+    "collected": "2026-12-16",
+    "derived_from": "vn-src-02",
+    "verified_from_source": true,
+    "unsourced_fields": [],
+    "dropped_fields": [],
+    "confidence": "medium",
+    "curator": "trend_curator",
+    "experimental": true
+  },
+  "amount_default": 80,
+  "groups": [
+    "tone",
+    "color"
+  ],
+  "params_schema_version": 2,
+  "params": {
+    "exposure": {
+      "ev": 0.35
+    },
+    "saturation": -8,
+    "tone": {
+      "contrast": -25,
+      "highlights": -40,
+      "shadows": 50
+    }
+  },
+  "skin_protect": 70
+}

@@ -1863,6 +1863,128 @@
         "tooltip_long": "Kéo giãn cổ theo trục dọc. Khi nào dùng: Cổ ngắn do tư thế. Giá trị thường dùng: Lượng 3–8%. Lưu ý: Quá nhiều trông như hươu cao cổ.",
         "guide_anchor": "07-tao-dang-khuon-mat-va-co-the#dang-nguoi"
       }
+    },
+    "guard": {
+      "g01": {
+        "label": "Da mất kết cấu",
+        "tooltip_short": "Giữ lại một phần kết cấu tự nhiên của da.",
+        "tooltip_long": "G-01 cảnh báo khi độ tin cậy kết cấu thấp hoặc mức làm mịn vượt ngưỡng ngữ cảnh. Giảm làm mịn hoặc tăng giữ kết cấu; ngưỡng phụ thuộc mức và ngữ cảnh.",
+        "guide_anchor": "09-preset-va-ngu-canh#canh-bao-lam-dep"
+      },
+      "g02": {
+        "label": "Kết cấu da quá thấp",
+        "tooltip_short": "Khôi phục kết cấu da tự nhiên.",
+        "tooltip_long": "G-02 cảnh báo khi độ tin cậy kết cấu da dưới 0,15 và thay cảnh báo G-01 trên cùng mặt. Giảm làm mịn hoặc dùng Khôi phục kết cấu.",
+        "guide_anchor": "09-preset-va-ngu-canh#canh-bao-lam-dep"
+      },
+      "g03": {
+        "label": "Mắt chỉnh quá nhiều",
+        "tooltip_short": "Kiểm tra mức thay đổi kích thước mắt.",
+        "tooltip_long": "G-03 cảnh báo khi mức phóng mắt vượt ngưỡng ngữ cảnh; mức đỏ xuất hiện trên 12%. Giảm phóng mắt về ngưỡng được nêu trong cảnh báo.",
+        "guide_anchor": "09-preset-va-ngu-canh#canh-bao-lam-dep"
+      },
+      "g04": {
+        "label": "Hình dạng mặt đổi nhiều",
+        "tooltip_short": "Giữ đường nét khuôn mặt tự nhiên.",
+        "tooltip_long": "G-04 cảnh báo khi thay đổi hàm, mũi, miệng hoặc độ dịch chuyển vượt ngưỡng. Giảm chỉnh hình dạng về ngưỡng của ngữ cảnh.",
+        "guide_anchor": "09-preset-va-ngu-canh#canh-bao-lam-dep"
+      },
+      "g05": {
+        "label": "Màu da chênh lệch",
+        "tooltip_short": "So sánh độ sáng da mặt và cổ.",
+        "tooltip_long": "G-05 cảnh báo khi da mặt sáng lên quá ngưỡng hoặc độ lệch màu mặt–cổ tăng rõ. Giảm mức làm sáng da đến dưới ngưỡng hiển thị.",
+        "guide_anchor": "09-preset-va-ngu-canh#canh-bao-lam-dep"
+      },
+      "g06": {
+        "label": "Màu da lệch trục",
+        "tooltip_short": "Kiểm tra cân bằng trắng và màu da.",
+        "tooltip_long": "G-06 cảnh báo khi màu da lệch hơn 12° khỏi đường da trên vectorscope. Kiểm tra cân bằng trắng; luật này bỏ qua preset màu chủ động và ngữ cảnh đèn neon.",
+        "guide_anchor": "09-preset-va-ngu-canh#canh-bao-lam-dep"
+      },
+      "g07": {
+        "label": "Ảnh doanh nghiệp",
+        "tooltip_short": "Giữ ảnh doanh nghiệp chân thực.",
+        "tooltip_long": "G-07 cảnh báo trong ngữ cảnh doanh nghiệp khi mức retouch đạt từ 2 hoặc liquify làm thay đổi hình dạng. Giảm mức chỉnh sửa để giữ nét nhận diện.",
+        "guide_anchor": "09-preset-va-ngu-canh#canh-bao-lam-dep"
+      },
+      "g08": {
+        "label": "Đường nền bị cong",
+        "tooltip_short": "Kiểm tra đường thẳng phía sau chủ thể.",
+        "tooltip_long": "G-08 cảnh báo khi liquify làm cong đường thẳng trong nền. Giảm biến dạng gần đường nền hoặc bật giữ đường thẳng.",
+        "guide_anchor": "09-preset-va-ngu-canh#canh-bao-lam-dep"
+      },
+      "g09": {
+        "label": "Cân nhắc công bố chỉnh sửa",
+        "tooltip_short": "Kiểm tra yêu cầu công bố tại nơi sử dụng.",
+        "tooltip_long": "G-09 nhắc kiểm tra quy định công bố ảnh chỉnh sửa trong một số ngữ cảnh quảng cáo hoặc thời trang. Đây là thông tin tham khảo, không phải kết luận pháp lý.",
+        "guide_anchor": "09-preset-va-ngu-canh#canh-bao-lam-dep"
+      },
+      "g10": {
+        "label": "Đồng bộ retouch hàng loạt",
+        "tooltip_short": "Kiểm tra sự đồng nhất khuôn mặt trong lô.",
+        "tooltip_long": "G-10 xuất hiện khi đồng bộ thực sự thay đổi retouch của ít nhất 10 ảnh kỷ yếu đủ điều kiện, sau khi áp giới hạn. Hãy xem báo cáo lô và cân nhắc giảm mức đồng bộ.",
+        "guide_anchor": "09-preset-va-ngu-canh#canh-bao-lam-dep"
+      },
+      "g11": {
+        "label": "Hạt film trong ảnh hồ sơ",
+        "tooltip_short": "Cân nhắc giảm hạt film.",
+        "tooltip_long": "G-11 cảnh báo khi lượng hạt film vượt 10 trong ngữ cảnh doanh nghiệp. Giảm hạt để ảnh hồ sơ giữ vẻ rõ và chân thực.",
+        "guide_anchor": "09-preset-va-ngu-canh#canh-bao-lam-dep"
+      },
+      "g12": {
+        "label": "Làm sáng mắt hoặc răng",
+        "tooltip_short": "Giữ độ sáng mắt và răng tự nhiên.",
+        "tooltip_long": "G-12 cảnh báo khi răng hoặc tròng trắng mắt vượt độ sáng L* 90, hoặc tương phản mống mắt xuống dưới 0,9. Giảm làm trắng răng hoặc tăng sáng mắt.",
+        "guide_anchor": "09-preset-va-ngu-canh#canh-bao-lam-dep"
+      },
+      "g13": {
+        "label": "Đường nét nhận diện đổi",
+        "tooltip_short": "Giữ đặc điểm nhận diện khuôn mặt.",
+        "tooltip_long": "G-13 cảnh báo khi độ lệch nhận diện, bất đối xứng hoặc giới hạn danh tính vượt ngưỡng theo mức. Giảm chỉnh hình dạng về ngưỡng hiển thị.",
+        "guide_anchor": "09-preset-va-ngu-canh#canh-bao-lam-dep"
+      },
+      "natural": {
+        "label": "Về mức tự nhiên",
+        "tooltip_short": "Đưa chỉnh sửa về mức tự nhiên.",
+        "tooltip_long": "Áp mặc định retouch của ngữ cảnh hiện tại trong một bước lịch sử. Xem trước thay đổi trước khi xác nhận.",
+        "guide_anchor": "09-preset-va-ngu-canh#canh-bao-lam-dep"
+      },
+      "restore_texture": {
+        "label": "Khôi phục kết cấu",
+        "tooltip_short": "Tăng giữ lại kết cấu da.",
+        "tooltip_long": "Tăng tham số giữ kết cấu da thêm 15 điểm, tối đa 100. Thao tác có thể lặp lại và được lưu thành một bước lịch sử.",
+        "guide_anchor": "09-preset-va-ngu-canh#canh-bao-lam-dep"
+      },
+      "reduce_to_limit": {
+        "label": "Giảm về ngưỡng",
+        "tooltip_short": "Giảm tham số đang vượt ngưỡng.",
+        "tooltip_long": "Giảm phần chỉnh sửa liên quan đến luật đang báo đến ngưỡng cho phép. Thay đổi được xem trước và áp trong một bước lịch sử.",
+        "guide_anchor": "09-preset-va-ngu-canh#canh-bao-lam-dep"
+      },
+      "protect_lines": {
+        "label": "Giữ đường thẳng",
+        "tooltip_short": "Bảo vệ các đường thẳng trong nền.",
+        "tooltip_long": "Bật giữ đường thẳng khi chỉnh hình dạng để hạn chế đường nền bị cong. Xem trước thay đổi trước khi áp dụng.",
+        "guide_anchor": "09-preset-va-ngu-canh#canh-bao-lam-dep"
+      },
+      "why": {
+        "label": "Tại sao?",
+        "tooltip_short": "Mở giải thích về cảnh báo này.",
+        "tooltip_long": "Mở mục hướng dẫn giải thích điều kiện, số đo và cách xử lý cảnh báo này.",
+        "guide_anchor": "09-preset-va-ngu-canh#canh-bao-lam-dep"
+      },
+      "dismiss": {
+        "label": "Bỏ qua",
+        "tooltip_short": "Ẩn cảnh báo này trong phiên.",
+        "tooltip_long": "Ẩn cảnh báo này cho ảnh hiện tại đến khi phiên chỉnh sửa kết thúc. Thao tác không thay đổi ảnh hoặc sidecar.",
+        "guide_anchor": "09-preset-va-ngu-canh#canh-bao-lam-dep"
+      },
+      "apply_full": {
+        "label": "Áp đủ mức",
+        "tooltip_short": "Áp các giá trị đầy đủ đã yêu cầu.",
+        "tooltip_long": "Áp các giá trị đầy đủ trong báo cáo giới hạn còn hiệu lực cho ảnh hiện tại, thành một bước lịch sử.",
+        "guide_anchor": "09-preset-va-ngu-canh#canh-bao-lam-dep"
+      }
     }
   },
   "effects": {
@@ -2144,6 +2266,248 @@
         "tooltip_short": "Dùng lại preset Lightroom/ACR của bạn.",
         "tooltip_long": "Đọc file .xmp và chuyển thanh chỉnh tương ứng. Khi nào dùng: Bạn đã có bộ preset mua hoặc tự làm. Giá trị thường dùng: Nhập cả thư mục. Lưu ý: Một số mục đặc biệt của Adobe có thể không tương thích.",
         "guide_anchor": "09-preset-va-ngu-canh#preset"
+      }
+    },
+    "builtin": {
+      "cn_ccd_01": {
+        "label": "Máy số đời cũ",
+        "tooltip_short": "Tông máy ảnh số cổ điển có tương phản mạnh, hạt và tối góc.",
+        "tooltip_long": "Tông máy ảnh số cổ điển có tương phản mạnh, hạt và tối góc. Hợp với: Đêm / neon, Đường phố. Mức mặc định 80%, bảo vệ da 40%.",
+        "guide_anchor": "09-preset-va-ngu-canh#goi-preset"
+      },
+      "cn_dianyinggan_01": {
+        "label": "Điện ảnh",
+        "tooltip_short": "Tông điện ảnh tách vùng tối xanh ngọc và vùng sáng cam ấm.",
+        "tooltip_long": "Tông điện ảnh tách vùng tối xanh ngọc và vùng sáng cam ấm. Hợp với: Pre-wedding / ảnh viện, Thời trang editorial, Du lịch. Mức mặc định 80%, bảo vệ da 60%.",
+        "guide_anchor": "09-preset-va-ngu-canh#goi-preset"
+      },
+      "cn_duobaan_01": {
+        "label": "Rực rỡ",
+        "tooltip_short": "Tông màu tươi rực, tăng độ rực màu kèm bảo vệ da cao.",
+        "tooltip_long": "Tông màu tươi rực, tăng độ rực màu kèm bảo vệ da cao. Hợp với: Thời trang editorial, Món ăn. Mức mặc định 70%, bảo vệ da 70%.",
+        "guide_anchor": "09-preset-va-ngu-canh#goi-preset"
+      },
+      "cn_fashi_01": {
+        "label": "Pháp lãng mạn",
+        "tooltip_short": "Tông be kem nhẹ nhàng, tương phản mềm và hạt film tinh tế.",
+        "tooltip_long": "Tông be kem nhẹ nhàng, tương phản mềm và hạt film tinh tế. Hợp với: Pre-wedding / ảnh viện, Thời trang editorial. Mức mặc định 80%, bảo vệ da 70%.",
+        "guide_anchor": "09-preset-va-ngu-canh#goi-preset"
+      },
+      "cn_film_01": {
+        "label": "Film đời thường",
+        "tooltip_short": "Chất film đời thường nâng nhẹ điểm đen, hạt vừa và màu dịu.",
+        "tooltip_long": "Chất film đời thường nâng nhẹ điểm đen, hạt vừa và màu dịu. Hợp với: Đường phố, Du lịch, Chân dung nam. Mức mặc định 80%, bảo vệ da 60%.",
+        "guide_anchor": "09-preset-va-ngu-canh#goi-preset"
+      },
+      "cn_heijin_01": {
+        "label": "Đen vàng đêm",
+        "tooltip_short": "Tông đêm tương phản mạnh, nhấn sắc vàng ấm và nền tối sâu.",
+        "tooltip_long": "Tông đêm tương phản mạnh, nhấn sắc vàng ấm và nền tối sâu. Hợp với: Đêm / neon. Mức mặc định 80%, bảo vệ da 40%.",
+        "guide_anchor": "09-preset-va-ngu-canh#goi-preset"
+      },
+      "cn_hongkong_01": {
+        "label": "Phố cảng đêm retro",
+        "tooltip_short": "Tông đêm tương phản cao, vùng tối xanh ngọc và hạt film đậm.",
+        "tooltip_long": "Tông đêm tương phản cao, vùng tối xanh ngọc và hạt film đậm. Hợp với: Đêm / neon, Thời trang editorial. Mức mặc định 80%, bảo vệ da 50%.",
+        "guide_anchor": "09-preset-va-ngu-canh#goi-preset"
+      },
+      "cn_lengbai_01": {
+        "label": "Da sáng lạnh trong",
+        "tooltip_short": "Tông sáng lạnh trong trẻo kèm tùy chọn chỉnh tông da lạnh qua R03.",
+        "tooltip_long": "Tông sáng lạnh trong trẻo kèm tùy chọn chỉnh tông da lạnh qua R03. Hợp với: Quảng cáo mỹ phẩm. Mức mặc định 80%, bảo vệ da 90%. Hỗ trợ tùy chọn chỉnh tông da (tắt mặc định).",
+        "guide_anchor": "09-preset-va-ngu-canh#goi-preset"
+      },
+      "cn_meilade_01": {
+        "label": "Caramel ấm",
+        "tooltip_short": "Tông nâu caramel ấm áp, giảm xanh nền cho món ăn và thời trang.",
+        "tooltip_long": "Tông nâu caramel ấm áp, giảm xanh nền cho món ăn và thời trang. Hợp với: Món ăn, Thời trang editorial. Mức mặc định 80%, bảo vệ da 70%.",
+        "guide_anchor": "09-preset-va-ngu-canh#goi-preset"
+      },
+      "cn_modi_01": {
+        "label": "Xám dịu trầm",
+        "tooltip_short": "Tông xám dịu giảm bão hòa, nâng điểm đen cho ảnh tối giản.",
+        "tooltip_long": "Tông xám dịu giảm bão hòa, nâng điểm đen cho ảnh tối giản. Hợp với: Thời trang editorial, Sản phẩm. Mức mặc định 80%, bảo vệ da 70%.",
+        "guide_anchor": "09-preset-va-ngu-canh#goi-preset"
+      },
+      "cn_naiyouji_01": {
+        "label": "Da kem ấm",
+        "tooltip_short": "Tông kem ấm mịn dịu kèm tùy chọn chỉnh tông da kem qua R03.",
+        "tooltip_long": "Tông kem ấm mịn dịu kèm tùy chọn chỉnh tông da kem qua R03. Hợp với: Quảng cáo mỹ phẩm, Cưới. Mức mặc định 80%, bảo vệ da 90%. Hỗ trợ tùy chọn chỉnh tông da (tắt mặc định).",
+        "guide_anchor": "09-preset-va-ngu-canh#goi-preset"
+      },
+      "cn_nhat_01": {
+        "label": "Nhật thanh mát",
+        "tooltip_short": "Tông sáng thanh mát, xanh lá nghiêng lục lam cho ngoại cảnh ngày.",
+        "tooltip_long": "Tông sáng thanh mát, xanh lá nghiêng lục lam cho ngoại cảnh ngày. Hợp với: Du lịch, Kỷ yếu / tốt nghiệp. Mức mặc định 80%, bảo vệ da 60%.",
+        "guide_anchor": "09-preset-va-ngu-canh#goi-preset"
+      },
+      "cn_qingcheng_01": {
+        "label": "Xanh cam",
+        "tooltip_short": "Tách mảng vùng tối xanh lam và vùng sáng ấm cho phố và du lịch.",
+        "tooltip_long": "Tách mảng vùng tối xanh lam và vùng sáng ấm cho phố và du lịch. Hợp với: Đường phố, Du lịch, Chân dung nam. Mức mặc định 80%, bảo vệ da 80%.",
+        "guide_anchor": "09-preset-va-ngu-canh#goi-preset"
+      },
+      "cn_qinglenggan_01": {
+        "label": "Thanh lạnh",
+        "tooltip_short": "Tông xanh xám mát dịu, giảm bão hòa cho chân dung nghệ thuật.",
+        "tooltip_long": "Tông xanh xám mát dịu, giảm bão hòa cho chân dung nghệ thuật. Hợp với: Thời trang editorial, Du lịch. Mức mặc định 80%, bảo vệ da 70%.",
+        "guide_anchor": "09-preset-va-ngu-canh#goi-preset"
+      },
+      "cn_senxi_01": {
+        "label": "Rừng xanh dịu",
+        "tooltip_short": "Tông xanh lá dịu sáng, mở vùng tối cho ảnh công viên và du lịch.",
+        "tooltip_long": "Tông xanh lá dịu sáng, mở vùng tối cho ảnh công viên và du lịch. Hợp với: Du lịch. Mức mặc định 80%, bảo vệ da 60%.",
+        "guide_anchor": "09-preset-va-ngu-canh#goi-preset"
+      },
+      "cn_xinzhongshi_01": {
+        "label": "Tân cổ điển Á Đông",
+        "tooltip_short": "Tông trầm nhã nhặn, tôn sắc đỏ và lụa cho trang phục truyền thống.",
+        "tooltip_long": "Tông trầm nhã nhặn, tôn sắc đỏ và lụa cho trang phục truyền thống. Hợp với: Áo dài / đồ truyền thống. Mức mặc định 80%, bảo vệ da 70%.",
+        "guide_anchor": "09-preset-va-ngu-canh#goi-preset"
+      },
+      "int_trung_tinh_01": {
+        "label": "Trung tính chuẩn màu",
+        "tooltip_short": "Giữ màu trung thực và tương phản chuẩn cho ảnh hồ sơ và sản phẩm.",
+        "tooltip_long": "Giữ màu trung thực và tương phản chuẩn cho ảnh hồ sơ và sản phẩm. Hợp với: Doanh nghiệp / CCCD, Sản phẩm. Mức mặc định 100%, bảo vệ da 80%.",
+        "guide_anchor": "09-preset-va-ngu-canh#goi-preset"
+      },
+      "int_tu_nhien_01": {
+        "label": "Tự nhiên sạch",
+        "tooltip_short": "Chỉnh sáng và cân bằng tông nhẹ, không hạt, không LUT.",
+        "tooltip_long": "Chỉnh sáng và cân bằng tông nhẹ, không hạt, không LUT. Hợp với: Doanh nghiệp / CCCD, Sản phẩm, Món ăn, Sơ sinh, Người lớn tuổi. Mức mặc định 100%, bảo vệ da 80%.",
+        "guide_anchor": "09-preset-va-ngu-canh#goi-preset"
+      },
+      "vn_cam_dao_01": {
+        "label": "Cam đào",
+        "tooltip_short": "Tông cam đào ấm áp, rạng rỡ cho nắng chiều và ảnh cưới.",
+        "tooltip_long": "Tông cam đào ấm áp, rạng rỡ cho nắng chiều và ảnh cưới. Hợp với: Pre-wedding / ảnh viện, Cưới, Du lịch. Mức mặc định 80%, bảo vệ da 70%.",
+        "guide_anchor": "09-preset-va-ngu-canh#goi-preset"
+      },
+      "vn_cuoi_phongsu_01": {
+        "label": "Cưới phóng sự",
+        "tooltip_short": "Màu trung thực, tương phản nhẹ, bảo vệ da cao cho phóng sự cưới.",
+        "tooltip_long": "Màu trung thực, tương phản nhẹ, bảo vệ da cao cho phóng sự cưới. Hợp với: Cưới. Mức mặc định 80%, bảo vệ da 90%.",
+        "guide_anchor": "09-preset-va-ngu-canh#goi-preset"
+      },
+      "vn_film_am_01": {
+        "label": "Film ấm cổ điển",
+        "tooltip_short": "Chất film ấm cổ điển có hạt nhẹ và quầng sáng dịu.",
+        "tooltip_long": "Chất film ấm cổ điển có hạt nhẹ và quầng sáng dịu. Hợp với: Đường phố, Du lịch, Cưới. Mức mặc định 80%, bảo vệ da 70%.",
+        "guide_anchor": "09-preset-va-ngu-canh#goi-preset"
+      },
+      "vn_han_01": {
+        "label": "Hàn pastel",
+        "tooltip_short": "Tông pastel sáng trong, dịu nhẹ cho kỷ yếu và ảnh viện.",
+        "tooltip_long": "Tông pastel sáng trong, dịu nhẹ cho kỷ yếu và ảnh viện. Hợp với: Kỷ yếu / tốt nghiệp, Pre-wedding / ảnh viện. Mức mặc định 80%, bảo vệ da 70%.",
+        "guide_anchor": "09-preset-va-ngu-canh#goi-preset"
+      },
+      "vn_hong_01": {
+        "label": "Hồng dịu",
+        "tooltip_short": "Tông hồng pastel nhẹ nhàng, giữ da mềm tự nhiên.",
+        "tooltip_long": "Tông hồng pastel nhẹ nhàng, giữ da mềm tự nhiên. Hợp với: Kỷ yếu / tốt nghiệp, Cưới, Sơ sinh. Mức mặc định 80%, bảo vệ da 70%.",
+        "guide_anchor": "09-preset-va-ngu-canh#goi-preset"
+      },
+      "vn_kem_01": {
+        "label": "Tone kem",
+        "tooltip_short": "Tông kem sáng ấm, tương phản dịu cho chân dung và cưới.",
+        "tooltip_long": "Tông kem sáng ấm, tương phản dịu cho chân dung và cưới. Hợp với: Pre-wedding / ảnh viện, Kỷ yếu / tốt nghiệp, Cưới, Sơ sinh. Mức mặc định 80%, bảo vệ da 70%.",
+        "guide_anchor": "09-preset-va-ngu-canh#goi-preset"
+      },
+      "vn_nau_tay_01": {
+        "label": "Nâu cổ điển",
+        "tooltip_short": "Tông nâu trầm hoài cổ có hạt film, hợp áo dài và kỷ yếu.",
+        "tooltip_long": "Tông nâu trầm hoài cổ có hạt film, hợp áo dài và kỷ yếu. Hợp với: Áo dài / đồ truyền thống, Kỷ yếu / tốt nghiệp. Mức mặc định 80%, bảo vệ da 60%.",
+        "guide_anchor": "09-preset-va-ngu-canh#goi-preset"
+      },
+      "vn_nhat_01": {
+        "label": "Nhật trong trẻo",
+        "tooltip_short": "Tông sáng trong trẻo, vùng sáng dịu, hợp du lịch và kỷ yếu.",
+        "tooltip_long": "Tông sáng trong trẻo, vùng sáng dịu, hợp du lịch và kỷ yếu. Hợp với: Du lịch, Kỷ yếu / tốt nghiệp, Đường phố. Mức mặc định 80%, bảo vệ da 60%.",
+        "guide_anchor": "09-preset-va-ngu-canh#goi-preset"
+      },
+      "vn_src_01": {
+        "label": "Cam hoài niệm",
+        "tooltip_short": "Tông cam ấm hoài niệm, tăng độ rực màu cho cảnh du lịch.",
+        "tooltip_long": "Tông cam ấm hoài niệm, tăng độ rực màu cho cảnh du lịch. Hợp với: Du lịch. Mức mặc định 80%, bảo vệ da 60%.",
+        "guide_anchor": "09-preset-va-ngu-canh#goi-preset"
+      },
+      "vn_src_02": {
+        "label": "Sáng trong",
+        "tooltip_short": "Tông sáng trong, kéo nhẹ vùng tối và giảm độ bão hòa.",
+        "tooltip_long": "Tông sáng trong, kéo nhẹ vùng tối và giảm độ bão hòa. Hợp với: Quảng cáo mỹ phẩm, Thời trang editorial. Mức mặc định 80%, bảo vệ da 70%.",
+        "guide_anchor": "09-preset-va-ngu-canh#goi-preset"
+      },
+      "vn_src_03": {
+        "label": "Cổ điển ấm",
+        "tooltip_short": "Tông ấm cổ điển kèm hạt film dịu, hợp chân dung lưu niệm.",
+        "tooltip_long": "Tông ấm cổ điển kèm hạt film dịu, hợp chân dung lưu niệm. Hợp với: Người lớn tuổi, Du lịch. Mức mặc định 80%, bảo vệ da 60%.",
+        "guide_anchor": "09-preset-va-ngu-canh#goi-preset"
+      },
+      "vn_src_04": {
+        "label": "Pastel dịu",
+        "tooltip_short": "Tông pastel mát dịu, tương phản mềm cho ảnh ngoài trời.",
+        "tooltip_long": "Tông pastel mát dịu, tương phản mềm cho ảnh ngoài trời. Hợp với: Kỷ yếu / tốt nghiệp, Du lịch. Mức mặc định 80%, bảo vệ da 60%.",
+        "guide_anchor": "09-preset-va-ngu-canh#goi-preset"
+      },
+      "vn_src_05": {
+        "label": "Biển mát",
+        "tooltip_short": "Tông xanh biển mát mẻ, làm nổi bật nền trời và nước.",
+        "tooltip_long": "Tông xanh biển mát mẻ, làm nổi bật nền trời và nước. Hợp với: Du lịch. Mức mặc định 80%, bảo vệ da 60%.",
+        "guide_anchor": "09-preset-va-ngu-canh#goi-preset"
+      },
+      "vn_src_06": {
+        "label": "Nắng khỏe khoắn",
+        "tooltip_short": "Tông nắng ấm khỏe khoắn, tương phản rõ, giữ nguyên tông da gốc.",
+        "tooltip_long": "Tông nắng ấm khỏe khoắn, tương phản rõ, giữ nguyên tông da gốc. Hợp với: Chân dung nam, Du lịch. Mức mặc định 80%, bảo vệ da 60%.",
+        "guide_anchor": "09-preset-va-ngu-canh#goi-preset"
+      },
+      "vn_src_07": {
+        "label": "Trà sữa",
+        "tooltip_short": "Tông be ấm dịu mắt, hợp ảnh món ăn, quán cà phê và thời trang.",
+        "tooltip_long": "Tông be ấm dịu mắt, hợp ảnh món ăn, quán cà phê và thời trang. Hợp với: Món ăn, Thời trang editorial. Mức mặc định 80%, bảo vệ da 60%.",
+        "guide_anchor": "09-preset-va-ngu-canh#goi-preset"
+      },
+      "vn_src_08": {
+        "label": "Film hoài cổ",
+        "tooltip_short": "Tông film hoài cổ ấm nhẹ, mở vùng tối và thêm hạt vừa phải.",
+        "tooltip_long": "Tông film hoài cổ ấm nhẹ, mở vùng tối và thêm hạt vừa phải. Hợp với: Đường phố, Du lịch. Mức mặc định 80%, bảo vệ da 60%.",
+        "guide_anchor": "09-preset-va-ngu-canh#goi-preset"
+      },
+      "vn_src_09": {
+        "label": "Đen trắng",
+        "tooltip_short": "Ảnh đơn sắc đen trắng, tương phản rõ, không thêm hạt.",
+        "tooltip_long": "Ảnh đơn sắc đen trắng, tương phản rõ, không thêm hạt. Hợp với: Đường phố, Người lớn tuổi, Doanh nghiệp / CCCD, Chân dung nam. Mức mặc định 80%, bảo vệ da 80%.",
+        "guide_anchor": "09-preset-va-ngu-canh#goi-preset"
+      },
+      "vn_src_10": {
+        "label": "Tím lilac",
+        "tooltip_short": "Tông tím pastel lạnh nhẹ, tạo điểm nhấn cho thời trang và áo dài.",
+        "tooltip_long": "Tông tím pastel lạnh nhẹ, tạo điểm nhấn cho thời trang và áo dài. Hợp với: Thời trang editorial, Áo dài / đồ truyền thống. Mức mặc định 80%, bảo vệ da 60%.",
+        "guide_anchor": "09-preset-va-ngu-canh#goi-preset"
+      },
+      "vn_src_11": {
+        "label": "Trong nhà sáng hồng",
+        "tooltip_short": "Tông sáng dịu trong nhà, nén vùng sáng mạnh cho ảnh kỷ yếu.",
+        "tooltip_long": "Tông sáng dịu trong nhà, nén vùng sáng mạnh cho ảnh kỷ yếu. Hợp với: Kỷ yếu / tốt nghiệp. Mức mặc định 80%, bảo vệ da 70%.",
+        "guide_anchor": "09-preset-va-ngu-canh#goi-preset"
+      },
+      "vn_tet_aodai_01": {
+        "label": "Tết áo dài",
+        "tooltip_short": "Tông ấm rực nhẹ, tôn sắc đỏ vàng áo dài mà vẫn giữ da tự nhiên.",
+        "tooltip_long": "Tông ấm rực nhẹ, tôn sắc đỏ vàng áo dài mà vẫn giữ da tự nhiên. Hợp với: Áo dài / đồ truyền thống. Mức mặc định 80%, bảo vệ da 70%.",
+        "guide_anchor": "09-preset-va-ngu-canh#goi-preset"
+      },
+      "vn_trong_lanh_01": {
+        "label": "Trong lạnh",
+        "tooltip_short": "Tông sáng mát trong trẻo kèm tùy chọn chỉnh tông da lạnh.",
+        "tooltip_long": "Tông sáng mát trong trẻo kèm tùy chọn chỉnh tông da lạnh. Hợp với: Quảng cáo mỹ phẩm, Pre-wedding / ảnh viện. Mức mặc định 80%, bảo vệ da 80%. Hỗ trợ tùy chọn chỉnh tông da (tắt mặc định).",
+        "guide_anchor": "09-preset-va-ngu-canh#goi-preset"
+      },
+      "vn_xanh_reu_01": {
+        "label": "Xanh rêu",
+        "tooltip_short": "Tông xanh rêu dịu mát, tách mảng cây cối cho ảnh du lịch.",
+        "tooltip_long": "Tông xanh rêu dịu mát, tách mảng cây cối cho ảnh du lịch. Hợp với: Du lịch. Mức mặc định 80%, bảo vệ da 70%.",
+        "guide_anchor": "09-preset-va-ngu-canh#goi-preset"
       }
     }
   },
@@ -3080,7 +3444,20 @@
       "preset_strong": "Preset trên 130% có thể đổi màu da rõ rệt.",
       "gpu_unavailable": "Không tìm thấy GPU phù hợp. Ứng dụng chạy bằng CPU, sẽ chậm hơn.",
       "low_memory": "Bộ nhớ sắp hết. Hãy đóng bớt ảnh hoặc giảm chất lượng xem trước.",
-      "uncalibrated": "Màn hình chưa hiệu chuẩn; màu có thể khác khi in."
+      "uncalibrated": "Màn hình chưa hiệu chuẩn; màu có thể khác khi in.",
+      "guard_g01": "Da đang hơi nhựa — hãy giữ lại một ít kết cấu.",
+      "guard_g02": "Da đã mất kết cấu tự nhiên.",
+      "guard_g03": "Mắt phóng quá {x}% — có thể trông không tự nhiên.",
+      "guard_g04": "{part} đang được chỉnh quá nhiều.",
+      "guard_g05": "Mặt sáng hơn cổ hoặc tay rõ rệt.",
+      "guard_g06": "Màu da lệch khỏi đường da — kiểm tra cân bằng trắng.",
+      "guard_g07": "Ảnh doanh nghiệp nên giữ nét chân thực.",
+      "guard_g08": "Đường thẳng nền đang bị cong.",
+      "guard_g09": "Hãy kiểm tra yêu cầu công bố ảnh chỉnh sửa tại nơi sử dụng.",
+      "guard_g10": "Mỗi người một khuôn mặt — hãy cân nhắc giảm đồng bộ.",
+      "guard_g11": "Hạt film cao có thể không phù hợp ảnh hồ sơ.",
+      "guard_g12": "Mắt hoặc răng đang sáng quá mức tự nhiên.",
+      "guard_g13": "Đặc điểm nhận diện khuôn mặt đang thay đổi nhiều."
     },
     "error": {
       "unknown": "Có lỗi xảy ra. Bạn thử lại hoặc gửi báo cáo lỗi.",
@@ -4013,6 +4390,23 @@
         "product": "Sản phẩm",
         "night": "Ban đêm",
         "traditional": "Truyền thống"
+      },
+      "tag": {
+        "warm": "Ấm áp",
+        "pastel": "Pastel",
+        "airy": "Trong trẻo",
+        "grain": "Hạt film",
+        "skin_tone": "Tông da",
+        "green": "Xanh lá",
+        "pink": "Hồng dịu",
+        "natural": "Tự nhiên",
+        "blue": "Xanh biển",
+        "bw": "Đen trắng",
+        "intentional_cast": "Ám màu chủ đích",
+        "muted": "Trầm dịu",
+        "lut": "Phân màu",
+        "cool": "Mát lạnh",
+        "vivid": "Rực rỡ"
       }
     },
     "history": {
@@ -4023,7 +4417,12 @@
       "mask_edit": "Chỉnh mask",
       "mask_delete": "Xóa mask",
       "retouch_apply": "Áp dụng retouch",
-      "skin_retouch": "Chỉnh da"
+      "skin_retouch": "Chỉnh da",
+      "guard_natural": "Về mức tự nhiên",
+      "guard_restore_texture": "Khôi phục kết cấu",
+      "guard_reduce_to_limit": "Giảm về ngưỡng",
+      "guard_protect_lines": "Giữ đường thẳng",
+      "guard_apply_full": "Áp đủ mức"
     },
     "mask": {
       "stroke_budget_warn": "Dữ liệu nét cọ đã gần giới hạn (1,5/2 MiB). Hãy dùng Gộp nét để giải phóng.",
@@ -4210,6 +4609,36 @@
     "retouch": {
       "heal_target": "Điểm đích {x} %, {y} %",
       "heal_source": "Nguồn mẫu {x} %, {y} %"
+    },
+    "guard": {
+      "severity": {
+        "info": "Thông tin",
+        "yellow": "Ranh giới",
+        "red": "Quá tay"
+      },
+      "meter": {
+        "skin": "Da",
+        "shape": "Hình dạng",
+        "color": "Màu",
+        "features": "Mắt và răng",
+        "natural": "Tự nhiên",
+        "borderline": "Gần ngưỡng",
+        "overdone": "Quá tay",
+        "unavailable": "Chưa có số đo"
+      },
+      "limit": {
+        "notice": "Một số tham số đã được giới hạn.",
+        "reason_level_cap": "Giới hạn theo mức retouch.",
+        "reason_context_cap": "Giới hạn theo ngữ cảnh.",
+        "reason_liquify_cap": "Giới hạn theo mức chỉnh hình."
+      },
+      "info_context_invalid": "Ngữ cảnh không hợp lệ; đã dùng giới hạn an toàn.",
+      "part": {
+        "jaw": "Hàm",
+        "nose": "Mũi",
+        "mouth": "Miệng",
+        "face": "Khuôn mặt"
+      }
     }
   }
 }

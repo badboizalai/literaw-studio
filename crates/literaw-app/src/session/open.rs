@@ -6,7 +6,7 @@ use std::io::Read as _;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU32, AtomicU64, AtomicUsize, Ordering};
 use std::sync::mpsc::{Receiver, channel};
-use std::sync::{Arc, Mutex, MutexGuard, OnceLock, PoisonError, Weak};
+use std::sync::{Arc, LazyLock, Mutex, MutexGuard, OnceLock, PoisonError, Weak};
 use std::thread;
 use std::time::{Duration, Instant};
 
@@ -24,8 +24,9 @@ use literaw_core::nodes::demosaic::{CfaKind, DemosaicNode, DemosaicSource};
 use literaw_core::nodes::denoise::noise_model::estimate_l0_noise;
 use literaw_core::nodes::exposure::ExposureResolved;
 use literaw_core::nodes::wb::WbResolved;
-use literaw_core::optics::ExifLensQuery;
+use literaw_core::optics::autoca::{AutoTcaCache, estimate_tca_seed};
 use literaw_core::optics::resolve::ImageLens;
+use literaw_core::optics::{ExifLensQuery, TcaModel};
 use literaw_core::params::{
     ChangeSource, Crop, DevelopParams, Exposure, ParamChange, ParamStore, SourceKind, WbMode,
 };
@@ -70,6 +71,16 @@ use crate::library::prefetch::ImageMetaView;
 
 /// Highest DRT/tone constant set this build renders (REQ-P13-43).
 pub(crate) const PROCESS_VERSION: u32 = 1;
+
+/// Auto TCA of one RAW, estimated once per process for preview and export (REQ-P10-06).
+pub(crate) fn auto_tca(fast_hash: &str, estimate: impl FnOnce() -> TcaModel) -> TcaModel {
+    static CACHE: LazyLock<Mutex<AutoTcaCache>> = LazyLock::new(Mutex::default);
+    CACHE
+        .lock()
+        .unwrap_or_else(PoisonError::into_inner)
+        .get_or_estimate(*blake3::hash(fast_hash.as_bytes()).as_bytes(), estimate)
+        .clone()
+}
 
 /// What the caller knows about the image being opened.
 pub struct OpenRequest<'a> {
@@ -261,6 +272,7 @@ where
     let id = request.session_id.clone();
     let exif = request.source.orientation.unwrap_or(1);
     let embedded_jpeg_url = format!("literaw://preview/{}/{EMBEDDED_EDGE}", request.image_id);
+    let fast_hash = request.source.fast_hash.clone();
     let opened = open_session(sessions, writer, request, on_params, on_state, on_history)?;
     let session = sessions.get(&id)?;
     let closed = session.closed.clone();
@@ -269,7 +281,10 @@ where
     let gate = Arc::clone(sessions.gate());
     thread::Builder::new()
         .name("develop-render".into())
-        .spawn(move || load_and_render(&thread_id, &session, &closed, exif, &gate, load))
+        .spawn(move || {
+            let source = (exif, fast_hash.as_str());
+            load_and_render(&thread_id, &session, &closed, source, &gate, load);
+        })
         .map_err(|e| {
             tracing::error!(error = %e, "render thread not started");
             sessions.close(&id);
@@ -287,7 +302,7 @@ fn load_and_render<D, R, E, F>(
     id: &str,
     session: &Weak<EditSession>,
     closed: &CancellationToken,
-    exif: u8,
+    (exif, fast_hash): (u8, &str),
     gate: &PriorityGate,
     load: ImageLoad<D, R, E, F>,
 ) where
@@ -362,7 +377,11 @@ fn load_and_render<D, R, E, F>(
     let geom_map = |params: &DevelopParams, level: u8| {
         let size = pyramid.dims(level);
         let source = SourceFrame { size, ..source };
-        GeomMap::of_image(&params.geometry, &source, lens.resolve(&params.lens, size))
+        // Always the decoded seed (L1, no N02), whichever level is rendered.
+        let lens = lens.resolve_with_auto_tca(&params.lens, size, || {
+            auto_tca(fast_hash, || estimate_tca_seed(&pyramid))
+        });
+        GeomMap::of_image(&params.geometry, &source, lens)
     };
     // Preset thumbnails wait while a frame renders (REQ-P11-24).
     let mut render = |pyramid: &PreviewPyramid, frame: &FrameJob<'_>| {
@@ -700,6 +719,7 @@ pub struct OpenImageResp {
 /// # Errors
 /// `E_NOT_FOUND` for an unknown id or a missing file; as [`open_image`]. A file that cannot be
 /// decoded opens, and `dev://open-failed` follows.
+#[allow(clippy::too_many_lines)] // session setup, GPU warmup, and decode/render wiring
 pub fn open_library_image(
     sessions: &SessionRegistry,
     library: &Library,
@@ -740,27 +760,22 @@ pub fn open_library_image(
         display_profile: None,
         adapter: AdapterClass::Cpu,
     };
-    let mut renderer = Renderer {
-        held: Held {
-            id: id.clone(),
-            previews: previews.clone(),
-        },
-        sessions: sessions.clone(),
-        queue: previews.connect(&id, channel),
+    let mut renderer = Renderer::new(
+        id.clone(),
+        image_id.clone(),
+        sessions.clone(),
+        previews,
+        channel,
         ctx,
-        chain: Arc::default(),
-        vignette_seed: None,
-        demosaic: None,
-        settled: None,
-        auto_wb: None,
-        lut_missing: LutMissingGate::new(),
-        ai_reported: false,
-    };
+    );
     let chain = Arc::clone(&renderer.chain);
     let path = image.path.clone();
     let cache = Arc::clone(&previews.cache);
     let [on_params, on_state, on_history, on_render_state, on_failed] =
         std::array::from_fn(|_| Arc::clone(&previews.emit));
+    // Start opening the GPU device in parallel with RAW decoding so the first frames do not wait
+    // on shader compilation.
+    let _ = previews.gpu.get(&previews.gpu_choice());
     let opened = open_image(
         sessions,
         writer,
@@ -1011,6 +1026,7 @@ fn vignette_seed<'a>(
 /// that happens to the image.
 struct Renderer {
     held: Held,
+    image_id: String,
     sessions: SessionRegistry,
     queue: Arc<FrameQueue>,
     ctx: RenderCtx,
@@ -1020,6 +1036,8 @@ struct Renderer {
     settled: Option<SettledSeed>,
     /// The last Auto WB estimate of the image, for `dev_wb_info`.
     auto_wb: Option<WbResolved>,
+    /// Last installed retouch analysis revision `(analysis.key, faces_ptr)`.
+    retouch_analysis_key: Option<([u8; 32], usize)>,
     lut_missing: LutMissingGate,
     /// `ai_unavailable` is reported once per session.
     ai_reported: bool,
@@ -1038,6 +1056,35 @@ impl Drop for Held {
 }
 
 impl Renderer {
+    fn new(
+        id: String,
+        image_id: String,
+        sessions: SessionRegistry,
+        previews: &Previews,
+        channel: Channel<Bin>,
+        ctx: RenderCtx,
+    ) -> Self {
+        let queue = previews.connect(&id, channel);
+        Self {
+            held: Held {
+                id,
+                previews: previews.clone(),
+            },
+            image_id,
+            sessions,
+            queue,
+            ctx,
+            chain: Arc::default(),
+            vignette_seed: None,
+            demosaic: None,
+            settled: None,
+            auto_wb: None,
+            retouch_analysis_key: None,
+            lut_missing: LutMissingGate::new(),
+            ai_reported: false,
+        }
+    }
+
     #[allow(clippy::too_many_lines)] // Keep per-frame state, rendering and publication together.
     fn render(
         &mut self,
@@ -1094,10 +1141,16 @@ impl Renderer {
             self.vignette_seed = None;
             None
         };
+        // Auto WB, the selected renderer, and its sampling taps use the same profile.
+        let profile = (self.held.previews.profile_loader)(&job.params.profile.id);
+        executor.set_profile_loader(Some(Arc::new(move |_| profile.clone())));
+        let active_color = executor
+            .effective_color_source(job.params)?
+            .unwrap_or_else(|| ColorBaseSource::clone(&chain.color));
         if auto_wb {
             // Always from the half-size levels, which export measures too.
             let levels = fast.map_or(pyramid, |seed| &*seed.pyramid);
-            let auto = seed_auto_wb(&self.ctx, &chain.color, Some(&vignette), || {
+            let auto = seed_auto_wb(&self.ctx, &active_color, Some(&vignette), || {
                 Ok::<_, ExecError>(levels)
             })?;
             executor.set_auto_wb(Some(auto));
@@ -1128,6 +1181,16 @@ impl Renderer {
                 reason: DegradeReason::AiUnavailable,
                 path: None,
             }));
+        }
+        if let Some(retouch) = self.held.previews.retouch_analysis.get(&self.image_id) {
+            let key = (retouch.analysis.key, Arc::as_ptr(&retouch.faces) as usize);
+            if self.retouch_analysis_key != Some(key) {
+                executor.set_feature_analysis((*retouch.analysis).clone());
+                executor.set_face_set(Arc::clone(&retouch.faces));
+                self.retouch_analysis_key = Some(key);
+            }
+        } else if self.retouch_analysis_key.take().is_some() {
+            executor.clear_retouch_analysis();
         }
         let look = self.lut_missing.resolve_and_emit(
             req.session,
@@ -1163,7 +1226,14 @@ impl Renderer {
             .map_err(|_| ExecError::Cancelled)?;
         // Settled frames show the params of the session; interactive ones may be a preset preview.
         if need_taps {
-            self.publish(chain, &session, job, gpu_taps, corrected.as_ref());
+            self.publish(
+                chain,
+                &active_color,
+                &session,
+                job,
+                gpu_taps,
+                corrected.as_ref(),
+            );
         }
         self.queue.push(OwnedFrame {
             generation: job.generation,
@@ -1267,6 +1337,7 @@ impl Renderer {
     fn publish(
         &self,
         chain: &Chain,
+        active_color: &ColorBaseSource,
         session: &EditSession,
         job: &FrameJob<'_>,
         gpu_taps: Option<Taps>,
@@ -1283,7 +1354,7 @@ impl Renderer {
             ev: 0.0,
             ..job.params.exposure.clone()
         };
-        let base_gain = ExposureResolved::from_params(&base, chain.color.base_ev).gain;
+        let base_gain = ExposureResolved::from_params(&base, active_color.base_ev).gain;
         if let Some(taps) = gpu_taps {
             previews.samples.publish(
                 id,
@@ -1295,7 +1366,7 @@ impl Renderer {
                 },
             );
             let total_gain =
-                ExposureResolved::from_params(&job.params.exposure, chain.color.base_ev).gain;
+                ExposureResolved::from_params(&job.params.exposure, active_color.base_ev).gain;
             let scale = if total_gain > 0.0 {
                 base_gain / total_gain
             } else {
@@ -1340,8 +1411,8 @@ impl Renderer {
             WbFrame {
                 pyramid: Arc::clone(pyramid),
                 src_size: pyramid.dims(0),
-                model: chain.color.model,
-                as_shot: chain.color.wb_as_shot,
+                model: active_color.model,
+                as_shot: active_color.wb_as_shot,
                 auto: self.auto_wb,
             },
         );

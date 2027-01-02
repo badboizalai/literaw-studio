@@ -9,17 +9,17 @@ date:
 ## 1. Ma trận AC
 | AC | REQ | Test (TC) | Kết quả | Bằng chứng |
 |---|---|---|---|---|
-| AC-L02-01 | REQ-L02-01, REQ-L02-02 | TC-UNIT-PRESET-013, TC-UNIT-PRESET-014, TC-UNIT-XMP-001 | Chưa chạy | |
-| AC-L02-02 | REQ-L02-03, REQ-L02-04 | TC-UNIT-XMP-002, TC-UNIT-XMP-003 | Chưa chạy | |
+| AC-L02-01 | REQ-L02-01, REQ-L02-02 | TC-UNIT-PRESET-013, TC-UNIT-PRESET-014, TC-UNIT-XMP-001 | Chưa chạy | T-L02-01 chuẩn bị 25 ca từ chối trong `testdata/xmp/hostile/`, gồm XXE `file:///` và billion laughs. Chưa chạy qua parser. |
+| AC-L02-02 | REQ-L02-03, REQ-L02-04 | TC-UNIT-XMP-002, TC-UNIT-XMP-003 | Đạt một phần | `TC-UNIT-XMP-002` đạt (`crates/literaw-preset/tests/xmp_map.rs`: 4/4 test xanh, so khớp 1-1 `contracts/xmp-map.md` ↔ `resources/xmp/xmp_map.toml`, kiểm `params_schema()` + `rule_of != Never` + `wb.relative.*`, báo dòng lỗi khi target sai). `TC-UNIT-XMP-003` chờ T-L02-04. |
 | AC-L02-03 | REQ-L02-05, REQ-L02-06 | TC-UNIT-PRESET-007, TC-UNIT-PRESET-008, TC-UNIT-XMP-004 | Chưa chạy | |
 | AC-L02-04 | REQ-L02-07 | TC-UNIT-PRESET-009 | Chưa chạy | |
 | AC-L02-05 | REQ-L02-08, REQ-L02-09 | TC-UNIT-PRESET-010, TC-UNIT-PRESET-011 | Chưa chạy | |
 | AC-L02-06 | REQ-L02-10…13 | TC-UNIT-PRESET-012, TC-UNIT-XMP-005 | Chưa chạy | |
-| AC-L02-07 | REQ-L02-14…16 | TC-INT-XMP-001, TC-UNIT-XMP-006 | Chưa chạy | |
+| AC-L02-07 | REQ-L02-14…16 | TC-INT-XMP-001, TC-UNIT-XMP-006 | Chưa chạy | TC-INT-XMP-001 chờ bộ R1 do QA/Imaging xuất từ Lightroom/ACR có giấy phép. |
 | AC-L02-08 | REQ-L02-17 | TC-GOLD-XMP-001 | Chưa chạy (BLK-005) | |
-| AC-L02-09 | REQ-L02-18 | TC-UNIT-XMP-007 | Chưa chạy | |
+| AC-L02-09 | REQ-L02-18 | TC-UNIT-XMP-007 | Đạt một phần | `crates/literaw-preset/tests/xmp_map.rs` (`clean_room_sources_transform_log_and_resources_hygiene`) + lệnh Node trong `testdata/xmp/README.md` đạt: `xmp_map.toml` có nguồn clean-room hợp lệ, mọi transform số ≠ `id` có dòng nhật ký §4, `Cargo.lock` và `resources/` sạch, 25 tệp từ chối có nguồn. Còn chờ manifest R1 và xác nhận Legal. |
 | AC-L02-10 | REQ-L02-19, 20, 21, 24 | TC-E2E-XMP-001, TC-INT-XMP-002 | Chưa chạy | |
-| AC-L02-11 | REQ-L02-22 | TC-UNIT-PRESET-015, TC-E2E-XMP-002 | Chưa chạy (v1) | |
+| AC-L02-11 | REQ-L02-22 | TC-UNIT-PRESET-015, TC-E2E-XMP-002 | Hoãn sau v1 (FR-121, CHG-0107) | |
 | AC-L02-12 | REQ-L02-23 | TC-PERF-XMP-001 | Chưa chạy | |
 
 ## 2. Ngân sách
@@ -28,21 +28,24 @@ date:
 | 1 tệp ≤ 64 KiB | ≤ 20 ms p95 | | | |
 | Lô 100 tệp | ≤ 3 s | | | |
 | Coverage XMP-SET | mean ≥ 90 %, min ≥ 75 % | | | |
-| ΔE00 vs tham chiếu | mean ≤ 3 | | | |
+| ΔE00 vs tham chiếu | mean ≤ 3 (NFR-036, DEC-094) | | | |
 | Fuzz | 1 h sạch, RSS ≤ 64 MB | | | |
 
 ## 3. Golden
-- `golden/xmp/` (có điều kiện license) — người duyệt Imaging: ___ · Legal: ___
+- `testdata/golden/xmp/` (có điều kiện Legal duyệt BLK-005) — người duyệt Imaging: ___ · Legal: ___
 
 ## 4. i18n / Tooltip / Guide / A11y
-- [ ] `preset.import.*` vi/en  - [ ] tooltip  - [ ] guide `#nhap-xmp`  - [ ] dialog bàn phím/NVDA
+- [ ] `common.xmp_import.*` + `preset.import.{xmp,badge_xmp}` vi/en (`locale.schema.json`)  - [ ] tooltip  - [ ] guide `#nhap-xmp-lut`  - [ ] dialog bàn phím/NVDA
 
 ## 5. Hiến chương
-- [ ] Điều 9 clean-room: Legal ký nhật ký nguồn  - [ ] Điều 12: fuzz sạch
+- [ ] Điều 9 clean-room: Legal ký nhật ký nguồn R1/R2  - [ ] Điều 12: fuzz `xmp_parse` sạch
 
 ## 6. Vấn đề tồn đọng & ngoại lệ
-- BLK-005 / Q6: ___
-- DEC đề xuất L-12 (không hỗ trợ bảng nhị phân), L-13 (Sharpness 1:1): ___
+- **BLK-005 (Q6):** Chờ xác nhận bằng văn bản của Legal về dùng bản xuất Lightroom tự render cho `TC-GOLD-XMP-001`; khi chưa có, test `skipped(license)` và dùng đánh giá thị giác nội bộ, không chặn v1.
+- **Hiệu chỉnh REA-02 (Q4):** Đo thực nghiệm `tint_table`, `IncrementalTemperature` (`−3·v`) và `GrainFrequency` (`100 − v`), ghi vào `contracts/clean-room-sources.md` §4 và `testdata/rea/*.csv`.
+- **CHG cộng thêm SPEC-F04:** Cần CHG thêm `JobKind::PresetImportXmp` (`"preset.import_xmp"`) vào `REQ-F04-21` trước T-L02-05.
+- **Đồng bộ tài liệu sau triển khai (T-L02-10):** `06_DATA_MODEL_FORMATS.md` §4 (PV2012, Sharpness 1:1, `look.bw`), `02_UNIT_TEST_PLAN.md` (`TC-UNIT-PRESET-012`), `04_IMPLEMENTATION_PLAN.md` (`IMP-IO-009`).
+- **Hoãn sau v1 (CHG-0107):** `FR-121` xuất `.xmp` (`REQ-L02-22`, `AC-L02-11`, `T-L02-09`), mask cục bộ (Q5), trộn kênh B&W `GrayMixer*` (Q8), kiểu tối góc Paint Overlay (Q9).
 
 ## 7. Ký duyệt
 QA: ___  Tech Lead: ___  Legal: ___  PM: ___

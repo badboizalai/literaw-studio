@@ -223,7 +223,7 @@ pub async fn exp_resume_after_error(
 /// Built-in and user export presets (REQ-P12-24).
 ///
 /// # Errors
-/// `E_UNKNOWN` without `APPDATA`; `E_PRESET_INVALID` for a malformed built-in; I/O errors.
+/// `E_UNKNOWN` if the app paths cannot be resolved; `E_PRESET_INVALID` for a malformed built-in; I/O errors.
 #[tauri::command]
 pub fn exp_preset_list() -> Result<Vec<PresetEntry>, IpcError> {
     presets::list(&preset_dir()?)
@@ -357,7 +357,7 @@ pub async fn look_import_lut_bytes(
 /// Lists LUTs in the library.
 ///
 /// # Errors
-/// `E_UNKNOWN` without `APPDATA`; I/O errors.
+/// `E_UNKNOWN` if the app paths cannot be resolved; I/O errors.
 #[tauri::command]
 pub fn look_list() -> Result<Vec<LutRecord>, IpcError> {
     look::list(&lut_library()?)
@@ -394,8 +394,8 @@ pub(crate) async fn blocking<T: Send + 'static>(
 
 /// `%APPDATA%/LiteRAW/luts` (SPEC-P08 REQ-P08-13; survives uninstall like presets).
 pub(crate) fn lut_dir() -> Result<PathBuf, IpcError> {
-    let appdata = std::env::var_os("APPDATA").ok_or_else(|| IpcError::new(ErrorCode::Unknown))?;
-    Ok(PathBuf::from(appdata).join("LiteRAW").join("luts"))
+    let paths = crate::paths::AppPaths::current().map_err(|_| IpcError::new(ErrorCode::Unknown))?;
+    Ok(paths.config().join("luts"))
 }
 
 pub(crate) fn lut_library() -> Result<LutLibrary, IpcError> {
@@ -404,8 +404,6 @@ pub(crate) fn lut_library() -> Result<LutLibrary, IpcError> {
 
 /// `%APPDATA%/LiteRAW/export-presets` (DEC-132; survives uninstall).
 fn preset_dir() -> Result<PathBuf, IpcError> {
-    let appdata = std::env::var_os("APPDATA").ok_or_else(|| IpcError::new(ErrorCode::Unknown))?;
-    Ok(PathBuf::from(appdata)
-        .join("LiteRAW")
-        .join("export-presets"))
+    let paths = crate::paths::AppPaths::current().map_err(|_| IpcError::new(ErrorCode::Unknown))?;
+    Ok(paths.config().join("export-presets"))
 }

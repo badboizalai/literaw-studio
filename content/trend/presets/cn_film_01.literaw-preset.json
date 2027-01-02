@@ -1,0 +1,116 @@
+{
+  "$schema": "https://literaw.app/schema/preset/1.json",
+  "schema_version": 1,
+  "id": "cn_film_01",
+  "version": "1.0.0",
+  "name": {
+    "vi": "Film đời thường",
+    "en": "Everyday film"
+  },
+  "description": {
+    "vi": "Chất film đời thường nâng nhẹ điểm đen, hạt vừa và màu dịu.",
+    "en": "Everyday film look with lifted blacks, balanced grain, and soft color."
+  },
+  "category": "film",
+  "tags": [
+    "grain"
+  ],
+  "context": [
+    "street",
+    "travel",
+    "mens"
+  ],
+  "avoid_context": [
+    "product"
+  ],
+  "provenance": {
+    "source": "research",
+    "urls": [
+      "https://www.zhihu.com/tardis/jm/art/2056746333017526727"
+    ],
+    "collected": "2026-12-16",
+    "derived_from": "cn-film-01",
+    "verified_from_source": false,
+    "unsourced_fields": [],
+    "dropped_fields": [],
+    "confidence": "high",
+    "curator": "trend_curator",
+    "experimental": true
+  },
+  "amount_default": 80,
+  "groups": [
+    "tone",
+    "color",
+    "effects",
+    "wb"
+  ],
+  "params_schema_version": 2,
+  "params": {
+    "curve": {
+      "rgb": [
+        [
+          0.0,
+          0.0784
+        ],
+        [
+          0.251,
+          0.2588
+        ],
+        [
+          0.7529,
+          0.7765
+        ],
+        [
+          1.0,
+          0.9647
+        ]
+      ]
+    },
+    "effects": {
+      "grain": {
+        "amount": 25
+      }
+    },
+    "exposure": {
+      "ev": 0.1
+    },
+    "grading": {
+      "balance": 0,
+      "highlights": {
+        "h": 45,
+        "s": 10
+      },
+      "shadows": {
+        "h": 190,
+        "s": 10
+      }
+    },
+    "hsl": {
+      "green": {
+        "h": 10,
+        "s": -20
+      },
+      "orange": {
+        "h": 2,
+        "s": -5
+      }
+    },
+    "presence": {
+      "clarity": -5
+    },
+    "tone": {
+      "blacks": 20,
+      "contrast": -10,
+      "highlights": -25,
+      "shadows": 15,
+      "whites": -5
+    },
+    "wb": {
+      "relative": {
+        "temp_mired_delta": -6.0,
+        "tint_delta": 2
+      }
+    }
+  },
+  "skin_protect": 60
+}

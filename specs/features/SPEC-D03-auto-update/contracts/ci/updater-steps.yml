@@ -1,6 +1,8 @@
-# DRAFT — SPEC-D03 contract (REQ-D03-21, -22, -23, -24). Three parts:
-#  (A) steps appended to job `build` of release.yml AFTER the D02 Authenticode steps (order: Authenticode → .sig).
-#  (B) job `publish` (needs build + verify-signatures from SPEC-D02).
+# SPEC-D03 contract (Approved, CHG-0108; REQ-D03-21, -22, -23, -24). Three parts:
+#  (A) steps appended to job `build` (windows-2022) of release.yml AFTER D02 Authenticode signing
+#      and BEFORE D01 write-checksums.ps1 (order: Authenticode -> .sig -> latest.json -> SHA256SUMS).
+#  (B) job `publish` (needs build + verify-signatures from SPEC-D02; downloads artifact `installer-build`;
+#      preserves the existing `models` job in release.yml).
 #  (C) workflows update-promote.yml (manual) and update-e2e.yml (nightly), shown commented.
 # Toolchain from rust-toolchain.toml; never a floating toolchain action.
 
@@ -12,10 +14,13 @@
     TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
     TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
   run: |
-    $exe = Get-ChildItem dist/*_x64-setup*.exe | Where-Object { $_.Name -notmatch 'offline' } | Select-Object -First 1
-    pnpm tauri signer sign $exe.FullName
-    minisign -Vm $exe.FullName -x "$($exe.FullName).sig" -p packaging/updater-pubkeys/current.pub
+    $version = $env:GITHUB_REF_NAME.Substring(1)
+    $exe = "dist/LiteRAW-Studio_${version}_x64-setup.exe"
+    if (-not (Test-Path $exe)) { throw "Missing standard setup: $exe" }
+    pnpm tauri signer sign $exe
+    minisign -Vm $exe -x "${exe}.sig" -p packaging/updater-pubkeys/current.pub
 - name: latest.json (schema-validated)
+  if: startsWith(github.ref, 'refs/tags/')
   shell: pwsh
   run: node scripts/gen-latest-json.mjs --tag "${{ github.ref_name }}" --dist dist/ --changelog CHANGELOG.md --schema packaging/update-manifest.schema.json --out dist/latest.json
 
@@ -23,13 +28,13 @@
 publish:
   needs: [build, verify-signatures]
   if: startsWith(github.ref, 'refs/tags/') && !inputs.dry_run
-  runs-on: ubuntu-latest
+  runs-on: ubuntu-24.04
   environment: production
   permissions: { contents: write }
   steps:
-    - uses: actions/checkout@v4
-    - uses: actions/download-artifact@v4
-      with: { name: release, path: dist }
+    - uses: actions/checkout@v7
+    - uses: actions/download-artifact@v8
+      with: { name: installer-build, path: dist }
     - name: Upload installers to R2 dl/v<version>/ (immutable)
       env:
         AWS_ACCESS_KEY_ID: ${{ secrets.R2_PUBLISH_ACCESS_KEY_ID }}
@@ -68,10 +73,10 @@ publish:
 # permissions: { contents: read }
 # jobs:
 #   promote:
-#     runs-on: ubuntu-latest
+#     runs-on: ubuntu-24.04
 #     environment: production            # required reviewer
 #     steps:
-#       - uses: actions/checkout@v4
+#       - uses: actions/checkout@v7
 #       - run: node scripts/promote-manifest.mjs --channel "${{ inputs.channel }}" --action "${{ inputs.action }}" --rollout "${{ inputs.rollout_percent }}" --version "${{ inputs.version }}" --actor "$GITHUB_ACTOR" --run "$GITHUB_RUN_ID"
 #         env: { CF_API_TOKEN: "${{ secrets.CF_PUBLISH_TOKEN }}" }
 
@@ -83,7 +88,7 @@ publish:
 #   e2e:
 #     runs-on: windows-latest
 #     steps:
-#       - uses: actions/checkout@v4
+#       - uses: actions/checkout@v7
 #       - run: rustup show active-toolchain
 #       - run: pnpm tauri signer generate --ci -w "$env:RUNNER_TEMP\test.key"      # test key, never committed
 #       - run: ./tools/installer-e2e/update-build-pair.ps1 -From 0.0.1-test -To 0.0.2-test -Env test -Key "$env:RUNNER_TEMP\test.key"

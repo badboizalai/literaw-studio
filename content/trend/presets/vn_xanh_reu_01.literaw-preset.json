@@ -1,0 +1,113 @@
+{
+  "$schema": "https://literaw.app/schema/preset/1.json",
+  "schema_version": 1,
+  "id": "vn_xanh_reu_01",
+  "version": "1.0.0",
+  "name": {
+    "vi": "Xanh rêu",
+    "en": "Moss mint"
+  },
+  "description": {
+    "vi": "Tông xanh rêu dịu mát, tách mảng cây cối cho ảnh du lịch.",
+    "en": "Muted moss and mint green tone tailored for outdoor travel."
+  },
+  "category": "travel",
+  "tags": [
+    "green"
+  ],
+  "context": [
+    "travel"
+  ],
+  "avoid_context": [
+    "food"
+  ],
+  "provenance": {
+    "source": "research",
+    "urls": [],
+    "collected": "2026-12-16",
+    "derived_from": "vn-xanh-reu-01",
+    "verified_from_source": false,
+    "unsourced_fields": [],
+    "dropped_fields": [],
+    "confidence": "medium",
+    "curator": "trend_curator",
+    "experimental": true
+  },
+  "amount_default": 80,
+  "groups": [
+    "tone",
+    "color",
+    "effects",
+    "wb"
+  ],
+  "params_schema_version": 2,
+  "params": {
+    "curve": {
+      "rgb": [
+        [
+          0.0,
+          0.0392
+        ],
+        [
+          0.251,
+          0.2667
+        ],
+        [
+          0.7529,
+          0.7765
+        ],
+        [
+          1.0,
+          0.9882
+        ]
+      ]
+    },
+    "effects": {
+      "grain": {
+        "amount": 8
+      }
+    },
+    "exposure": {
+      "ev": 0.0
+    },
+    "grading": {
+      "balance": 0,
+      "highlights": {
+        "h": 70,
+        "s": 6
+      },
+      "shadows": {
+        "h": 160,
+        "s": 10
+      }
+    },
+    "hsl": {
+      "aqua": {
+        "s": -15
+      },
+      "green": {
+        "h": -10,
+        "l": -5,
+        "s": -25
+      },
+      "orange": {
+        "l": 8,
+        "s": -5
+      }
+    },
+    "tone": {
+      "blacks": 10,
+      "contrast": -10,
+      "highlights": -25,
+      "shadows": 15,
+      "whites": 0
+    },
+    "wb": {
+      "relative": {
+        "temp_mired_delta": 6.0,
+        "tint_delta": -4
+      }
+    }
+  },
+  "skin_protect": 70
+}

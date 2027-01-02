@@ -1,0 +1,62 @@
+{
+  "$schema": "https://literaw.app/schema/preset/1.json",
+  "schema_version": 1,
+  "id": "cn_duobaan_01",
+  "version": "1.0.0",
+  "name": {
+    "vi": "Rực rỡ",
+    "en": "Vivid pop"
+  },
+  "description": {
+    "vi": "Tông màu tươi rực, tăng độ rực màu kèm bảo vệ da cao.",
+    "en": "Vibrant colorful tone with boosted vibrance and high skin protection."
+  },
+  "category": "general",
+  "tags": [
+    "vivid"
+  ],
+  "context": [
+    "fashion",
+    "food"
+  ],
+  "avoid_context": [
+    "corporate",
+    "elderly"
+  ],
+  "provenance": {
+    "source": "research",
+    "urls": [],
+    "collected": "2026-12-16",
+    "derived_from": "08_TREND_CHINA#9",
+    "verified_from_source": false,
+    "unsourced_fields": [
+      "exposure",
+      "tone",
+      "vibrance",
+      "saturation"
+    ],
+    "dropped_fields": [],
+    "confidence": "low",
+    "curator": "trend_curator",
+    "experimental": true
+  },
+  "amount_default": 70,
+  "groups": [
+    "tone",
+    "color"
+  ],
+  "params_schema_version": 2,
+  "params": {
+    "exposure": {
+      "ev": 0.1
+    },
+    "saturation": 10,
+    "tone": {
+      "contrast": 8,
+      "highlights": -10,
+      "shadows": 15
+    },
+    "vibrance": 30
+  },
+  "skin_protect": 70
+}

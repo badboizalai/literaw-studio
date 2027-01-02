@@ -1,0 +1,112 @@
+{
+  "$schema": "https://literaw.app/schema/preset/1.json",
+  "schema_version": 1,
+  "id": "vn_nhat_01",
+  "version": "1.0.0",
+  "name": {
+    "vi": "Nhật trong trẻo",
+    "en": "Clear Japanese"
+  },
+  "description": {
+    "vi": "Tông sáng trong trẻo, vùng sáng dịu, hợp du lịch và kỷ yếu.",
+    "en": "Airy bright tone with soft highlights for travel and graduation."
+  },
+  "category": "travel",
+  "tags": [
+    "airy"
+  ],
+  "context": [
+    "travel",
+    "graduation",
+    "street"
+  ],
+  "provenance": {
+    "source": "research",
+    "urls": [],
+    "collected": "2026-12-16",
+    "derived_from": "vn-nhat-01",
+    "verified_from_source": false,
+    "unsourced_fields": [],
+    "dropped_fields": [],
+    "confidence": "low",
+    "curator": "trend_curator",
+    "experimental": true
+  },
+  "amount_default": 80,
+  "groups": [
+    "tone",
+    "color",
+    "effects",
+    "wb"
+  ],
+  "params_schema_version": 2,
+  "params": {
+    "curve": {
+      "rgb": [
+        [
+          0.0,
+          0.0392
+        ],
+        [
+          0.251,
+          0.2667
+        ],
+        [
+          0.7529,
+          0.7765
+        ],
+        [
+          1.0,
+          0.9882
+        ]
+      ]
+    },
+    "effects": {
+      "grain": {
+        "amount": 10
+      }
+    },
+    "exposure": {
+      "ev": 0.3
+    },
+    "grading": {
+      "balance": 0,
+      "highlights": {
+        "h": 50,
+        "s": 4
+      },
+      "shadows": {
+        "h": 190,
+        "s": 6
+      }
+    },
+    "hsl": {
+      "blue": {
+        "l": -5,
+        "s": -10
+      },
+      "green": {
+        "h": 20,
+        "s": -15
+      },
+      "orange": {
+        "l": 10,
+        "s": -10
+      }
+    },
+    "tone": {
+      "blacks": 15,
+      "contrast": -15,
+      "highlights": -30,
+      "shadows": 30,
+      "whites": 10
+    },
+    "wb": {
+      "relative": {
+        "temp_mired_delta": -9.0,
+        "tint_delta": 2
+      }
+    }
+  },
+  "skin_protect": 60
+}

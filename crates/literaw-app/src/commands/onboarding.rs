@@ -707,26 +707,14 @@ pub fn validate_samples_dir(dir: &Path) -> Result<SamplesManifest, ManifestError
     Ok(manifest)
 }
 
-fn onboarding_state_path(app: &AppHandle) -> Result<PathBuf, IpcError> {
-    let base = match std::env::var_os("APPDATA") {
-        Some(dir) => PathBuf::from(dir).join("LiteRAW"),
-        None => app
-            .path()
-            .app_data_dir()
-            .map_err(|_| IpcError::new(ErrorCode::Unknown))?,
-    };
-    Ok(base.join("onboarding.json"))
+fn onboarding_state_path() -> Result<PathBuf, IpcError> {
+    let paths = crate::paths::AppPaths::current().map_err(|_| IpcError::new(ErrorCode::Unknown))?;
+    Ok(paths.config().join("onboarding.json"))
 }
 
-fn samples_dest_dir(app: &AppHandle) -> Result<PathBuf, IpcError> {
-    let base = match std::env::var_os("LOCALAPPDATA") {
-        Some(dir) => PathBuf::from(dir).join("LiteRAW"),
-        None => app
-            .path()
-            .app_local_data_dir()
-            .map_err(|_| IpcError::new(ErrorCode::Unknown))?,
-    };
-    Ok(base.join("samples"))
+fn samples_dest_dir() -> Result<PathBuf, IpcError> {
+    let paths = crate::paths::AppPaths::current().map_err(|_| IpcError::new(ErrorCode::Unknown))?;
+    Ok(paths.data_local().join("samples"))
 }
 
 fn samples_source_dir(app: &AppHandle) -> PathBuf {
@@ -758,9 +746,9 @@ async fn blocking<T: Send + 'static>(
 /// # Errors
 /// `E_PERMISSION` or `E_UNKNOWN` on I/O read failure.
 #[tauri::command]
-pub async fn onboarding_get_state(app: AppHandle) -> IpcResult<OnboardingState> {
+pub async fn onboarding_get_state() -> IpcResult<OnboardingState> {
     ipc_guard("onboarding_get_state", move || async move {
-        let path = onboarding_state_path(&app)?;
+        let path = onboarding_state_path()?;
         blocking(move || onboarding_get_state_at(&path)).await
     })
     .await
@@ -771,9 +759,9 @@ pub async fn onboarding_get_state(app: AppHandle) -> IpcResult<OnboardingState> 
 /// # Errors
 /// `E_INVALID_ARG`, `E_PERMISSION`, or `E_UNKNOWN`.
 #[tauri::command]
-pub async fn onboarding_set_state(app: AppHandle, state: OnboardingState) -> IpcResult<()> {
+pub async fn onboarding_set_state(state: OnboardingState) -> IpcResult<()> {
     ipc_guard_with_request("onboarding_set_state", &state, || async {
-        let path = onboarding_state_path(&app)?;
+        let path = onboarding_state_path()?;
         let state = state.clone();
         blocking(move || onboarding_set_state_at(&path, &state)).await
     })
@@ -802,7 +790,7 @@ pub async fn samples_list(app: AppHandle) -> IpcResult<Vec<SampleInfo>> {
 pub async fn samples_open(app: AppHandle, id: String) -> IpcResult<SampleOpenResult> {
     ipc_guard_with_request("samples_open", &id, || async {
         let src_dir = samples_source_dir(&app);
-        let dest_dir = samples_dest_dir(&app)?;
+        let dest_dir = samples_dest_dir()?;
         let id = id.clone();
         blocking(move || samples_open_from(&src_dir, &dest_dir, &id)).await
     })

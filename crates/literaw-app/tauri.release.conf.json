@@ -1,0 +1,22 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "bundle": {
+    "resources": {
+      "resources/runtime/libraw.dll": "libraw.dll",
+      "resources/runtime/libz.dll": "libz.dll",
+      "resources/runtime/jpeg62.dll": "jpeg62.dll",
+      "resources/runtime/turbojpeg.dll": "turbojpeg.dll",
+      "resources/runtime/spng.dll": "spng.dll",
+      "resources/runtime/vcruntime140.dll": "vcruntime140.dll",
+      "resources/runtime/vcruntime140_1.dll": "vcruntime140_1.dll",
+      "resources/runtime/msvcp140.dll": "msvcp140.dll",
+      "resources/runtime/msvcp140_1.dll": "msvcp140_1.dll",
+      "resources/runtime/ort/": "ort/",
+      "../../resources/lensfun-db/": "lensfun/",
+      "resources/presets/": "presets/",
+      "../../resources/samples/": "samples/",
+      "../../models/models.lock.json": "resources/models/models.lock.json",
+      "resources/licenses/": "licenses/"
+    }
+  }
+}
