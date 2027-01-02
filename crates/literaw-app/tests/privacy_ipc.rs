@@ -132,25 +132,39 @@ fn absent_and_invalid_dsns_hide_crash_consent() {
 // TC-INT-TEL-001: a hand-edited flag does not grant consent and Later records a decision.
 #[test]
 fn a_flag_without_a_policy_version_is_off_and_declining_clears_the_prompt() {
+    for hand_edited in [false, true] {
+        let f = Fixture::new(Some(DSN));
+        f.settings
+            .update_internal(|s| s.privacy.crash_reports = hand_edited)
+            .unwrap();
+        let status = f.get();
+        assert_eq!(status["crash"], false);
+        assert_eq!(status["telemetry"], false);
+        assert_eq!(status["needsPrompt"], true);
+        assert_eq!(
+            f.set(false, false, "first_run_dialog").unwrap(),
+            json!({"consentVersion": POLICY_VERSION})
+        );
+        assert_eq!(f.get()["needsPrompt"], false);
+
+        // Declining on a fresh install logs nothing; clearing a saved flag logs its revocation.
+        let log = f.settings.path().with_file_name("consent-log.jsonl");
+        assert_eq!(log.exists(), hand_edited);
+        if hand_edited {
+            let text = std::fs::read_to_string(log).unwrap();
+            let record: Value = serde_json::from_str(&text).unwrap();
+            assert_eq!(record["granted"], false);
+            assert_eq!(record["source"], "first_run_dialog");
+        }
+    }
+}
+
+// The UI cannot claim the source reserved for the app's own policy reset.
+#[test]
+fn internal_consent_source_is_rejected() {
     let f = Fixture::new(Some(DSN));
+    assert!(f.set(true, false, "policy_major_reset").is_err());
     assert_eq!(f.get()["crash"], false);
-    f.settings
-        .update_internal(|s| s.privacy.crash_reports = true)
-        .unwrap();
-    let status = f.get();
-    assert_eq!(status["crash"], false);
-    assert_eq!(status["needsPrompt"], true);
-    assert_eq!(
-        f.set(false, false, "first_run_dialog").unwrap(),
-        json!({"consentVersion": POLICY_VERSION})
-    );
-    assert_eq!(f.get()["needsPrompt"], false);
-    assert!(
-        !f.settings
-            .path()
-            .with_file_name("consent-log.jsonl")
-            .exists()
-    );
 }
 
 // TC-INT-TEL-003: Air-gapped overrides effective consent without changing the saved decision.
