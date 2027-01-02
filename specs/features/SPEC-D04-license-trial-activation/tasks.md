@@ -58,7 +58,7 @@ status: Draft
 - **Routing:** model=sonnet · effort=medium · agent=implementer-rust
 - **Test trước:** TC-UNIT-LIC-008, TC-UNIT-LIC-009, TC-UNIT-LIC-010
 - **DoD:** DoD chung (đầu tệp) + các test ở mục "Test trước" xanh.
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #819)
 
 ## T-D04-06 — Glue `literaw-app::license`: lưu tệp nguyên tử, DPAPI, registry, commands `lic_*`
 - **Refs:** REQ-D04-05, REQ-D04-09, REQ-D04-18, AC-D04-04, AC-D04-06, spec §7

@@ -15,11 +15,11 @@ date:
 | AC-D04-04 | REQ-D04-05, -06 | TC-UNIT-LIC-006, TC-INT-LIC-001 | Chưa chạy | |
 | AC-D04-05 | REQ-D04-07, -08 | TC-UNIT-LIC-007, TC-INT-LIC-002 | Chưa chạy | |
 | AC-D04-06 | REQ-D04-09 | TC-INT-LIC-003, TC-PERF-LIC-001 | Chưa chạy | |
-| AC-D04-07 | REQ-D04-10, -11, -16 | TC-INT-LIC-004, TC-UNIT-LIC-008 | Chưa chạy | |
+| AC-D04-07 | REQ-D04-10, -11, -16 | TC-INT-LIC-004, TC-UNIT-LIC-008 | Một phần | `crates/literaw-license/tests/activation.rs` (khóa test): vector V4 `machine_hash` 26 ký tự, khác nhau giữa 2 `lid`; token sai chữ ký, khóa, `lid` hoặc `mh` bị từ chối. Body request, lưu token và thời gian ≤ 5 s chờ T-D04-06 và T-D04-07. |
 | AC-D04-08 | REQ-D04-12, -13 | TC-INT-LIC-005 | Chưa chạy | |
-| AC-D04-09 | REQ-D04-14 | TC-INT-LIC-006, TC-UNIT-LIC-009 | Chưa chạy | LRQ1 đúng 88 ký tự (≤ 96), round-trip đủ 130 bit `machine_hash`, từ chối lỗi định dạng hoặc CRC, máy đích có 0 kết nối. |
+| AC-D04-09 | REQ-D04-14 | TC-INT-LIC-006, TC-UNIT-LIC-009 | Một phần | `crates/literaw-license/tests/activation.rs`: LRQ1 đúng 88 ký tự, round-trip đủ 130 bit `machine_hash`, đổi một ký tự bất kỳ bị từ chối; codec `LRA1` round-trip. `offline-respond` chờ T-D04-03; lưu token và 0 kết nối chờ T-D04-06. |
 | AC-D04-10 | REQ-D04-15, -19 | TC-INT-LIC-007 | Chưa chạy | |
-| AC-D04-11 | REQ-D04-17, -18 | TC-INT-LIC-008, TC-UNIT-LIC-010 | Chưa chạy | |
+| AC-D04-11 | REQ-D04-17, -18 | TC-INT-LIC-008, TC-UNIT-LIC-010 | Một phần | `crates/literaw-license/tests/crl.rs`: CRL ký đúng chứa `lid`; chữ ký sai, khóa kích hoạt, sai schema bị từ chối. Lịch tải, Air-gapped và trạng thái `revoked` chờ T-D04-04 và T-D04-07. |
 | AC-D04-12 | REQ-D04-20 | TC-INT-LIC-009 | Chưa chạy | |
 | AC-D04-13 | REQ-D04-21, -22 | TC-INT-LIC-010, TC-UNIT-LIC-011 | Chưa chạy | TC-INT-LIC-010: `tools/tests/scan-artifacts.test.sh`, chạy trong job CI `secrets` (chưa có kết quả). TC-UNIT-LIC-011 thuộc task khác. |
 | AC-D04-14 | REQ-D04-23 | TC-E2E-LIC-001 | Chưa chạy | |
