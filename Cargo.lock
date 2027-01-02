@@ -3597,6 +3597,7 @@ dependencies = [
  "literaw-retouch",
  "naga",
  "thiserror 2.0.27",
+ "tracing",
  "wgpu",
 ]
 

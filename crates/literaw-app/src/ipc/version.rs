@@ -9,6 +9,7 @@ use crate::session::thumbnail::PriorityGate;
 use literaw_core::compare::{CompareBase, CompareMode};
 use literaw_core::memory::MachineInfo;
 use literaw_core::pyramid::level::GpuTier;
+use literaw_core::settings::SettingsStore;
 use serde::{Deserialize, Serialize};
 use specta::Type;
 use std::collections::BTreeMap;
@@ -174,13 +175,20 @@ pub fn app_state(sessions: &SessionRegistry, jobs: &JobRegistry) -> AppState {
     }
 }
 
-/// Version and machine info, the first call of the UI bootstrap.
+/// Version and machine info, the first call of the UI bootstrap. Waits for the GPU detection that
+/// `setup` started.
 ///
 /// # Errors
 /// Never fails today; the `IpcError` type fixes the wire contract.
 #[tauri::command]
-#[allow(clippy::needless_pass_by_value)] // Tauri passes State by value.
-pub fn app_get_info(gpu: tauri::State<'_, Arc<GpuSwitchState>>) -> Result<AppInfo, IpcError> {
+pub async fn app_get_info(
+    gpu: tauri::State<'_, Arc<GpuSwitchState>>,
+    settings: tauri::State<'_, Arc<SettingsStore>>,
+) -> Result<AppInfo, IpcError> {
+    let (state, settings) = (Arc::clone(&gpu), settings.get());
+    if let Err(err) = tauri::async_runtime::spawn_blocking(move || state.detect(&settings)).await {
+        tracing::warn!(error = %err, "GPU detection did not finish");
+    }
     Ok(app_info_with_gpu(gpu.active_gpu_info()))
 }
 
