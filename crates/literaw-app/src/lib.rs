@@ -12,6 +12,7 @@ pub mod library;
 pub mod net;
 pub mod paths;
 pub mod preset;
+pub mod privacy;
 pub mod profiles;
 pub mod protocol;
 pub mod queue;

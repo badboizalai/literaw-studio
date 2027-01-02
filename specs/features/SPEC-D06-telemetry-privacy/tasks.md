@@ -54,7 +54,7 @@ Hoãn sau v1 (CHG-0110): T-D06-02, T-D06-05. IMP liên quan: IMP-SEC-002, IMP-UI
 - **Routing:** model=sonnet · effort=medium · agent=implementer-rust
 - **Test trước:** TC-UNIT-TEL-001, TC-UNIT-TEL-002
 - **DoD:** DoD chung (đầu tệp) + `gen-contracts` không lệch; test ghi nhật ký lỗi ⇒ công tắc vẫn tắt.
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #787)
 
 ## T-D06-04 — PiiGuard + che bản sao minidump
 - **Refs:** REQ-D06-08, REQ-D06-09, REQ-D06-13, AC-D06-05
