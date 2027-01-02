@@ -22,8 +22,8 @@ date:
 | AC-D03-11 | REQ-D03-17 | TC-E2E-UPD-003 | Chưa chạy | |
 | AC-D03-12 | REQ-D03-18 | TC-INT-UPD-012 | Chưa chạy | |
 | AC-D03-13 | REQ-D03-19, REQ-D03-22 | TC-UNIT-UPD-007, TC-INT-UPD-013 | Chưa chạy | |
-| AC-D03-14 | REQ-D03-21, REQ-D03-23 | TC-INT-UPD-014 | Chưa chạy | |
-| AC-D03-15 | REQ-D03-24 | TC-INT-UPD-015 | Chưa chạy | |
+| AC-D03-14 | REQ-D03-21, REQ-D03-23 | TC-INT-UPD-014 | Một phần (T-D03-05, WSL) | `node --test scripts/test/latest-json.test.mjs` → 7 đạt: schema, sinh `latest.json`, promote `--dry-run` offline, KV giả lập. Chưa chạy: `.sig` sau Authenticode, R2 staging, KV thật, gitleaks trên log release (T-D03-11). |
+| AC-D03-15 | REQ-D03-24 | TC-INT-UPD-015 | Đạt (WSL) | `node tools/update-mock/check-coverage.mjs` → 25/25 kịch bản có test phía mock. `cargo test -p update-mock` → 5 đạt, gồm HTTP Range và cắt TCP 40% rồi nối lại. Chạy riêng `cargo test -p update-mock -- --ignored` với minisign 0.12 trên PATH → 1 đạt, xác minh khoá và chữ ký của fixture. |
 
 **TC dùng lại từ `docs/08-qa`:** TC-UNIT-UPD-001…002, TC-INT-UPD-001…007, TC-INT-UPD-011. **TC mới đề xuất bổ sung:** TC-UNIT-UPD-004…008, TC-INT-UPD-012…015, TC-E2E-UPD-001…003 (TC-E2E-015 trong `05_E2E_UAT_PLAN` ánh xạ sang TC-E2E-UPD-001).
 
@@ -50,6 +50,8 @@ date:
 - Câu hỏi mở Q-D03-01…06 đã đóng và phê duyệt thiết kế qua CHG-0108 (Q-19 đã chốt tại Gate G0).
 - Cổng pháp lý trước Beta/GA: xác nhận văn bản của Legal cho header `X-Install-Bucket` theo Luật 91/2025/QH15 (BLK-011; phương án dự phòng: ngừng gửi header, Worker mặc định bucket 99).
 - Cổng vận hành trước phát hành công khai: tên miền/publisher (BLK-003), ký Authenticode (SPEC-D02 / BLK-004), hạ tầng Worker/R2/KV (SPEC-D05), khoá minisign production + biên bản khôi phục (T-D03-14).
+- T-D03-11 phải cấp cho script: `LITERAW_DL_BASE_URL` (hoặc `--base-url`), `CF_ACCOUNT_ID`, `CF_KV_NAMESPACE_ID` (contract mới chỉ nêu `CF_API_TOKEN`); cần có `CHANGELOG.md` và `CHANGELOG.en.md` (chưa có trong repo). `promote-audit.jsonl` cần được lưu làm artefact; lịch sử cũng nằm trong trường `audit` của bản ghi KV.
+- Câu hỏi mở: SPEC-D05 `contracts/resources.md` đặt cache immutable cho `/stable/v*/**`, `/beta/v*/**`, còn schema D03 và contract release dùng `/v<version>/`. Cần chốt trước T-D03-11.
 
 ### Spike plugin updater (T-D03-01)
 

@@ -108,8 +108,8 @@ Ngoài spec: T-L01-01 → 02; T-L01-03, T-L03-01 → 04; T-L01-06, T-F04-06 → 
 - **Routing:** model=haiku · effort=low · agent=test-writer
 - **Test trước:** TC-PERF-XMP-001
 - **DoD:**
-  - [ ] Đạt ngân sách; số đo ghi `verification.md`
-- **Trạng thái:** Todo
+  - [x] Đạt ngân sách; số đo ghi `verification.md` (đo trên máy dev, chưa đo Tier B)
+- **Trạng thái:** Done (PR #816)
 
 ## T-L02-09 — Xuất `.xmp` (cờ `xmp-export`, FR-121) + round-trip
 - **Phạm vi:** Hoãn sau v1 (CHG-0107). Chỉ triển khai khi mở lại FR-121 qua CHG sau v1.

@@ -857,7 +857,11 @@ fn module_basename(raw: &str, redactor: &Redactor) -> Option<String> {
     Some(redactor.redact_text(name))
 }
 
-fn write_atomic(path: &Path, bytes: &[u8]) -> io::Result<()> {
+/// Writes `<path>.tmp`, then renames it over `path`.
+///
+/// # Errors
+/// Returns the I/O error of the write or the rename.
+pub fn write_atomic(path: &Path, bytes: &[u8]) -> io::Result<()> {
     let mut tmp = path.as_os_str().to_owned();
     tmp.push(".tmp");
     let tmp = PathBuf::from(tmp);
@@ -908,8 +912,10 @@ fn civil_from_days(z: i64) -> (i64, i64, i64) {
     (yoe + era * 400 + i64::from(m <= 2), m, d)
 }
 
+/// `YYYY-MM-DDTHH:MM:SSZ`.
+#[must_use]
 #[allow(clippy::many_single_char_names)]
-fn rfc3339(t: SystemTime) -> String {
+pub fn rfc3339(t: SystemTime) -> String {
     let s = t
         .duration_since(UNIX_EPOCH)
         .map_or(0, |d| i64::try_from(d.as_secs()).unwrap_or(i64::MAX));
@@ -959,12 +965,23 @@ struct Launch {
 pub struct CrashLedger(PathBuf);
 
 static LEDGER_LOCK: Mutex<()> = Mutex::new(());
+static REPORT_NAME: std::sync::LazyLock<regex::Regex> = std::sync::LazyLock::new(|| {
+    #[allow(clippy::expect_used)]
+    regex::Regex::new(r"^([0-9]{8}T[0-9]{6}Z-[a-z0-9]{6})(-panic\.json|\.dmp(?:\.json)?)$")
+        .expect("constant crash report filename pattern")
+});
 const CRASH_WINDOW: Duration = Duration::from_mins(10);
 
 impl CrashLedger {
     #[must_use]
     pub const fn new(dir: PathBuf) -> Self {
         Self(dir)
+    }
+
+    /// The directory holding the reports.
+    #[must_use]
+    pub fn dir(&self) -> &Path {
+        &self.0
     }
 
     /// Cleans retained artifacts and decides safe mode before recording this launch.
@@ -1046,6 +1063,37 @@ impl CrashLedger {
         Ok(true)
     }
 
+    /// Deletes every local report, half-written ones included. The ledger and other files stay.
+    /// Returns the number of files deleted.
+    ///
+    /// # Errors
+    /// Returns the first I/O error, after trying every file.
+    pub fn delete_reports(&self) -> io::Result<usize> {
+        let _guard = lock(&LEDGER_LOCK);
+        let files = match fs::read_dir(&self.0) {
+            Ok(files) => files,
+            Err(err) if err.kind() == io::ErrorKind::NotFound => return Ok(0),
+            Err(err) => return Err(err),
+        };
+        let (mut deleted, mut failed) = (0, None);
+        for file in files {
+            let file = file?;
+            let name = file.file_name();
+            let is_report = name.to_str().is_some_and(|name| {
+                REPORT_NAME.is_match(name.strip_suffix(".tmp").unwrap_or(name))
+            });
+            if !is_report {
+                continue;
+            }
+            match fs::remove_file(file.path()) {
+                Ok(()) => deleted += 1,
+                Err(err) if err.kind() == io::ErrorKind::NotFound => {}
+                Err(err) => failed = failed.or(Some(err)),
+            }
+        }
+        failed.map_or(Ok(deleted), Err)
+    }
+
     fn load(&self) -> io::Result<LedgerData> {
         match fs::read(self.0.join("ledger.json")) {
             Ok(bytes) => Ok(serde_json::from_slice(&bytes).unwrap_or_else(|_| {
@@ -1063,11 +1111,6 @@ impl CrashLedger {
     }
 
     fn reports(&self) -> io::Result<Vec<CrashEntry>> {
-        static REPORT_NAME: std::sync::LazyLock<regex::Regex> = std::sync::LazyLock::new(|| {
-            #[allow(clippy::expect_used)]
-            regex::Regex::new(r"^([0-9]{8}T[0-9]{6}Z-[a-z0-9]{6})(-panic\.json|\.dmp(?:\.json)?)$")
-                .expect("constant crash report filename pattern")
-        });
         let files = match fs::read_dir(&self.0) {
             Ok(files) => files,
             Err(err) if err.kind() == io::ErrorKind::NotFound => return Ok(Vec::new()),

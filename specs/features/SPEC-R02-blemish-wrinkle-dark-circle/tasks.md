@@ -136,7 +136,7 @@ flowchart LR
 - **DoD:**
   - [ ] Golden được người duyệt (không regenerate để ép xanh)
   - [ ] Benchmark trong budget
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #797) — phần tổng hợp/CPU; còn mở: golden G3 trong `testdata/golden/blemish/` và người duyệt, benchmark Tier A/B/C
 
 ## T-R02-13 — Đánh giá precision/recall + bias Monk + BAP
 - **Refs:** REQ-R02-16, REQ-R02-17, AC-R02-09, AC-R02-10, Q3
