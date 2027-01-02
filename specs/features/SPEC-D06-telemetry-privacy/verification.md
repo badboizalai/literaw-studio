@@ -13,12 +13,12 @@ date:
 | AC-D06-02 | REQ-D06-03, -04, -06 | TC-E2E-TEL-001, TC-UNIT-TEL-002 | Đạt TC-UNIT-TEL-002 (`ConsentStore`, nhật ký đồng ý, chặn `settings_set`, rút đồng ý ở `settings_reset("privacy")`, đặt lại khi tăng major); `ConsentStore::set` chưa có IPC/UI gọi (chờ T-D06-06, T-D06-09, TC-E2E-TEL-001) | `cargo test -p literaw-core --test settings_migrate` (7/7), `cargo test -p literaw-app --test privacy_consent` (8/8), `cargo test -p literaw-app --lib ipc::settings` (2/2). |
 | AC-D06-03 | REQ-D06-05 | TC-INT-TEL-002 | Chưa chạy | |
 | AC-D06-04 | REQ-D06-07, -11 | TC-UNIT-TEL-003, TC-UNIT-TEL-004, TC-INT-TEL-008 | Hoãn sau v1 (CHG-0110) | |
-| AC-D06-05 | REQ-D06-08, -09 | TC-UNIT-TEL-005 | Đạt phần guard, minidump và schema; chờ T-D06-07 (thay mã băm `<h:0>`, mock 0 request, `pii_blocked`). Chưa có mã sản phẩm nào gọi `PiiGuard` | `cargo test -p literaw-telemetry`: `privacy_no_pii` 8 đạt, 0 bỏ qua (30 chặn, 30 qua, proptest 10 000, IPv6 rút gọn, che UTF-8 + UTF-16LE giữ nguyên độ dài và phân biệt ký tự ngoài ASCII); test gói chẩn đoán `bundle` 3 đạt, không sửa. |
+| AC-D06-05 | REQ-D06-08, -09 | TC-UNIT-TEL-005, TC-INT-TEL-004 (phần chuẩn bị) | Đạt phần guard, minidump, schema và chuẩn bị envelope. Mock 0 request và kết quả gửi `pii_blocked` chờ T-D06-12. | `cargo test -p literaw-telemetry`: `privacy_no_pii` 8 đạt, `bundle` 3 đạt. `privacy_envelope` xác nhận thay mã băm bằng `<h:0>` và chặn tên tệp runtime, địa chỉ IP. |
 | AC-D06-06 | REQ-D06-10 | TC-UNIT-TEL-006 | Hoãn sau v1 (CHG-0110) | |
 | AC-D06-07 | REQ-D06-12, -19 | TC-INT-TEL-003 | Chưa chạy | |
-| AC-D06-08 | REQ-D06-13, -14, -15 | TC-INT-TEL-004 | Chưa chạy | |
-| AC-D06-09 | REQ-D06-16 | TC-INT-TEL-005 | Chưa chạy | |
-| AC-D06-10 | REQ-D06-17 | TC-INT-TEL-006, TC-E2E-TEL-002 | Chưa chạy | |
+| AC-D06-08 | REQ-D06-13, -14, -15 | TC-INT-TEL-004 | Đạt phần nội dung envelope. Luồng gửi, thử lại và redirect chờ T-D06-12. | `cargo test -p literaw-telemetry --test privacy_envelope`: 6 đạt. Event chỉ lấy trường F06 cho phép, attachment chỉ có khi được chọn cho báo cáo native, bản sao UTF-8/UTF-16LE đã che, tệp gốc giữ nguyên và gzip vượt 5 MiB bị từ chối. |
+| AC-D06-09 | REQ-D06-16 | TC-INT-TEL-005 | Đạt phần tuần tự hóa. Luồng khởi động và đồng ý chờ T-D06-13. | `privacy_envelope` kiểm ba trạng thái trong mục `sessions`, `started` làm tròn xuống giờ và thiếu `did`/`sid`. |
+| AC-D06-10 | REQ-D06-17 | TC-INT-TEL-006, TC-E2E-TEL-002 | Đạt phần tất định ở thư viện. IPC và UI chờ T-D06-12, T-D06-14. | `privacy_envelope` xác nhận `event_id` ổn định và hash JSON xem trước trùng hash byte giải nén sau lần dựng độc lập. |
 | AC-D06-11 | REQ-D06-18 | TC-INT-TEL-007 | Chưa chạy | |
 | AC-D06-12 | REQ-D06-20 | TC-UNIT-TEL-007 | Đạt phần khóa i18n vi/en, trích dẫn Luật 91/2025/QH15 + NĐ 356/2025 và mục sổ hướng dẫn; chờ Legal ký mục §5 và cung cấp thông tin liên hệ thay `{contact}` | `cargo test -p literaw-telemetry --test privacy_locale` (2 đạt); `pnpm i18n:check` (0 lỗi); `pnpm guide:lint` (0 lỗi). |
 
