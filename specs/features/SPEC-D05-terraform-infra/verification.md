@@ -11,12 +11,12 @@ date:
 |---|---|---|---|---|
 | AC-D05-01 | REQ-D05-01, -02 | TC-INT-INFRA-001 | Chưa chạy | T-D05-01: đã viết `infra/envs/bootstrap/tests/bootstrap.tftest.hcl`; phiên agent không được phép chạy `terraform`; 3 root env thuộc T-D05-07 |
 | AC-D05-02 | REQ-D05-03 | TC-INT-INFRA-002 | Chưa chạy | |
-| AC-D05-03 | REQ-D05-04, -05 | TC-INT-INFRA-003 | Chưa chạy | |
-| AC-D05-04 | REQ-D05-06, -07 | TC-INT-INFRA-003, TC-INT-INFRA-004 | Chưa chạy | |
+| AC-D05-03 | REQ-D05-04, -05 | TC-INT-INFRA-003 | Một phần | T-D05-06: `infra/tests/test_plan_assert.py` (`python3 -I -m unittest`) đạt trên fixture tổng hợp; chưa chạy với plan staging thật |
+| AC-D05-04 | REQ-D05-06, -07 | TC-INT-INFRA-003, TC-INT-INFRA-004 | Một phần | T-D05-06: cùng tệp test đạt cho binding, route, logs, rate limit, secret; chưa có plan thật |
 | AC-D05-05 | REQ-D05-08 | TC-INT-INFRA-005 | Chưa chạy | |
 | AC-D05-06 | REQ-D05-09 | TC-INT-INFRA-006 | Chưa chạy | |
 | AC-D05-07 | REQ-D05-10 | TC-INT-INFRA-007 | Chưa chạy | |
-| AC-D05-08 | REQ-D05-11, -12 | TC-INT-INFRA-008 | Chưa chạy | |
+| AC-D05-08 | REQ-D05-11, -12 | TC-INT-INFRA-008 | Một phần | T-D05-06: cùng tệp test đạt cho chặn destroy/replace prod; `prevent_destroy` không có trong JSON plan, kiểm ở T-D05-03/07; job CI thuộc T-D05-08 |
 | AC-D05-09 | REQ-D05-13 | TC-INT-INFRA-009 | Chưa chạy | |
 | AC-D05-10 | REQ-D05-14 | TC-INT-INFRA-010 | Chưa chạy | |
 | AC-D05-11 | REQ-D05-15, -16 | TC-INT-INFRA-004, TC-INT-INFRA-011 | Chưa chạy | |
