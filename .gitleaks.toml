@@ -1,0 +1,17 @@
+# T-D04-12 (REQ-D04-22, AC-D04-13): secret scan. Run through tools/ci/scan-artifacts.sh.
+title = "LiteRAW secret scan"
+
+[extend]
+useDefault = true
+
+[[rules]]
+id = "literaw-license-private-key"
+description = "LiteRAW license signing private key"
+regex = '''LRSK1-[A-Z0-9]{20,}'''
+keywords = ["lrsk1-"]
+
+[[rules]]
+id = "literaw-age-private-key"
+description = "age private key"
+regex = '''AGE-SECRET-KEY-1[A-Z0-9]{58}'''
+keywords = ["age-secret-key-1"]
