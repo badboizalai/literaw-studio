@@ -1816,13 +1816,13 @@
       "face_width": {
         "label": "Face width",
         "tooltip_short": "Narrow or widen the face.",
-        "tooltip_long": "Contracts or expands cheeks using landmarks. When to use: Faces looking wide from camera angle. Typical values: −10 to −20. Watch out: Avoid excess; it warps background and ears.",
+        "tooltip_long": "Narrows or widens the cheeks; ±100 is the absolute ceiling. When to use: Face looking wide from the camera angle. Typical values: −10 to −30. Watch out: Warps background and ears.",
         "guide_anchor": "07-tao-dang-khuon-mat-va-co-the#liquify-mat"
       },
       "jaw_vline": {
         "label": "V-line jaw",
         "tooltip_short": "Slims the jawline into a V shape.",
-        "tooltip_long": "Pulls both sides of the jaw inward. When to use: Rounded or heavy jaw. Typical values: Amount 10–25. Watch out: Overly pointed jaw looks unnatural.",
+        "tooltip_long": "Pulls the jaw sides inward; ±100 is the absolute ceiling (jaw 10 %). When to use: Jaw rounded by the camera angle. Typical values: +10 to +30. Watch out: A pointed jaw looks unnatural.",
         "guide_anchor": "07-tao-dang-khuon-mat-va-co-the#liquify-mat"
       },
       "chin": {
@@ -1846,7 +1846,7 @@
       "eye_size": {
         "label": "Eye size",
         "tooltip_short": "Slightly enlarges the eyes.",
-        "tooltip_long": "Magnifies the eye region using landmarks. When to use: Small or narrow eyes. Typical values: +5 to +15. Watch out: Above 20 looks doll-like and distorts lashes.",
+        "tooltip_long": "Enlarges or shrinks the eye region. +100 = +15 %. When to use: Small or narrow eyes. Typical values: +20 to +35 (about +3–5 %). Watch out: Yellow warning from 5 %, red from 12 %.",
         "guide_anchor": "07-tao-dang-khuon-mat-va-co-the#liquify-mat"
       },
       "eye_distance": {
@@ -1877,6 +1877,48 @@
         "label": "Push brush (manual Liquify)",
         "tooltip_short": "Drag or push any area by hand. Key: L",
         "tooltip_long": "Pushes pixels along your drag direction. When to use: Reshape hair, fabric, outlines. Typical values: Large brush, pressure 20–40. Watch out: Warps straight lines such as door frames.",
+        "guide_anchor": "07-tao-dang-khuon-mat-va-co-the#liquify-mat"
+      },
+      "pucker_brush": {
+        "label": "Pucker brush",
+        "tooltip_short": "Pulls the area under the brush inward.",
+        "tooltip_long": "Draws pixels toward the brush centre. When to use: Tighten a small detail. Typical values: Pressure 10–30. Watch out: Straight lines near the brush bend.",
+        "guide_anchor": "07-tao-dang-khuon-mat-va-co-the#liquify-mat"
+      },
+      "bloat_brush": {
+        "label": "Bloat brush",
+        "tooltip_short": "Expands the area under the brush.",
+        "tooltip_long": "Pushes pixels away from the brush centre. When to use: Slightly enlarge a detail. Typical values: Pressure 10–30. Watch out: Too much smears detail and background.",
+        "guide_anchor": "07-tao-dang-khuon-mat-va-co-the#liquify-mat"
+      },
+      "reconstruct_brush": {
+        "label": "Reconstruct brush",
+        "tooltip_short": "Restores brushed areas toward the original.",
+        "tooltip_long": "Gradually removes manual brush displacement. When to use: Fix an overdone area. Typical values: Pressure 30–70. Watch out: Face sliders are not undone by it.",
+        "guide_anchor": "07-tao-dang-khuon-mat-va-co-the#liquify-mat"
+      },
+      "brush_size": {
+        "label": "Brush size",
+        "tooltip_short": "Liquify brush radius. Keys: [ ]",
+        "tooltip_long": "Brush radius as a percentage of the long edge. When to use: Match the area to fix. Typical values: 3 to 10. Watch out: Tiny brushes leave ripples.",
+        "guide_anchor": "07-tao-dang-khuon-mat-va-co-the#liquify-mat"
+      },
+      "brush_pressure": {
+        "label": "Brush pressure",
+        "tooltip_short": "Strength of each brush dab.",
+        "tooltip_long": "How far each dab moves pixels. When to use: Lower it for fine work. Typical values: 20 to 40. Watch out: High pressure is hard to control.",
+        "guide_anchor": "07-tao-dang-khuon-mat-va-co-the#liquify-mat"
+      },
+      "protect_lines": {
+        "label": "Protect straight lines",
+        "tooltip_short": "Limits bending of background lines.",
+        "tooltip_long": "Reduces warping near straight background lines. When to use: Door frames, poles, tiles. Typical values: On. Watch out: Edits near those lines get weaker.",
+        "guide_anchor": "07-tao-dang-khuon-mat-va-co-the#liquify-mat"
+      },
+      "reset_face": {
+        "label": "Reset face",
+        "tooltip_short": "Sets every face shape slider to 0.",
+        "tooltip_long": "Returns the nine sliders of the selected face to 0. When to use: Start over. Typical values: One click. Watch out: Manual brush strokes stay.",
         "guide_anchor": "07-tao-dang-khuon-mat-va-co-the#liquify-mat"
       }
     },
@@ -4479,7 +4521,10 @@
       "guard_restore_texture": "Restore texture",
       "guard_reduce_to_limit": "Reduce to limit",
       "guard_protect_lines": "Protect lines",
-      "guard_apply_full": "Apply full amount"
+      "guard_apply_full": "Apply full amount",
+      "liquify_face": "Face shape",
+      "liquify_manual": "Liquify brush",
+      "liquify_reset": "Reset face shape"
     },
     "mask": {
       "stroke_budget_warn": "Brush stroke data is near the limit (1.5/2 MiB). Use Merge strokes to free space.",
@@ -4701,6 +4746,25 @@
         "mouth": "Mouth",
         "face": "Face"
       }
+    },
+    "liquify": {
+      "title": "Face shape",
+      "effective": "{value}, effective {effective}",
+      "ceiling": "Suggested ceiling: {value}",
+      "reset_value": "Reset {name}",
+      "overlay_on": "Showing post-warp control points and ellipse.",
+      "limited_identity": "Limited to keep the person recognisable.",
+      "limited_fold": "Limited to avoid folding the image.",
+      "confirm_apply_title": "Apply face shape changes?",
+      "confirm_apply_body": "Photos: {images}. Faces: {faces}. Highest level: {level}/100.",
+      "confirm_apply_yes": "Apply",
+      "confirm_apply_no": "Cancel",
+      "info_face_profile": "Face is turned too far to reshape.",
+      "info_face_too_small": "Face is too small to reshape.",
+      "info_face_cut_by_frame": "Face is cut off by the frame.",
+      "info_no_landmarks": "No face landmarks available.",
+      "info_unbound": "A face shape layer matches no face, so it is not applied.",
+      "manual_size_warn": "Manual brush data is nearly full."
     }
   }
 }
