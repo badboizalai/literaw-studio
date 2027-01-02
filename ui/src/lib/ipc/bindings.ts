@@ -1169,6 +1169,34 @@ export const commands = {
 	 * if persisting the consent log or settings fails.
 	 */
 	privSetConsent: (telemetry: boolean, crash: boolean, source: ConsentOrigin, options?: InvokeOptions) => typedError<ConsentSaved, IpcError_Serialize>(__TAURI_INVOKE("priv_set_consent", { telemetry, crash, source }, options)),
+	/**
+	 * Returns the exact JSON that sending report `id` would transmit. Needs no consent.
+	 * 
+	 * # Errors
+	 * As for [`crash::preview`].
+	 */
+	privCrashPreview: (id: string, options?: InvokeOptions) => typedError<CrashPreview, IpcError_Serialize>(__TAURI_INVOKE("priv_crash_preview", { id }, options)),
+	/**
+	 * Sends one pending crash report after the user clicked Send.
+	 * 
+	 * # Errors
+	 * As for [`crash::send`].
+	 */
+	privCrashSend: (id: string, includeMinidump: boolean, options?: InvokeOptions) => typedError<CrashSend, IpcError_Serialize>(__TAURI_INVOKE("priv_crash_send", { id, includeMinidump }, options)),
+	/**
+	 * Returns a sample session signal and the reports sent in the last 90 days.
+	 * 
+	 * # Errors
+	 * As for [`crash::outbox`].
+	 */
+	privPreviewOutbox: (options?: InvokeOptions) => typedError<Outbox, IpcError_Serialize>(__TAURI_INVOKE("priv_preview_outbox", undefined, options)),
+	/**
+	 * Deletes every local crash report and returns the event IDs already sent.
+	 * 
+	 * # Errors
+	 * As for [`crash::delete_my_data`].
+	 */
+	privDeleteMyData: (options?: InvokeOptions) => typedError<DataDeleted, IpcError_Serialize>(__TAURI_INVOKE("priv_delete_my_data", undefined, options)),
 };
 
 /** Events */
@@ -1862,6 +1890,13 @@ export type CopyResult = {
 	skippedMasks: number,
 };
 
+/**  The JSON part of one envelope, byte for byte as it would be sent (before gzip). */
+export type CrashPreview = {
+	json: string,
+	bytes: number,
+	hasMinidump: boolean,
+};
+
 /**  A crash report summary with an opaque ID and a byte count bounded for TypeScript. */
 export type CrashReport = {
 	id: string,
@@ -1872,6 +1907,8 @@ export type CrashReport = {
 };
 
 export type CrashReportKind = "panic" | "native";
+
+export type CrashSend = { status: "sent"; eventId: string } | { status: "failed"; reason: FailReason };
 
 export type CropRect = {
 	x: number | null,
@@ -1911,6 +1948,11 @@ export type Curve_Serialize = {
 	b: ([(number | null), (number | null)])[],
 	parametric: Parametric_Serialize,
 	lift_blacks: number,
+};
+
+/**  Event IDs to quote when asking for server-side deletion. */
+export type DataDeleted = {
+	eventIds: string[],
 };
 
 /**  Reason a develop session entered degraded rendering mode (`dev://degraded`). */
@@ -2242,6 +2284,8 @@ export type FailItem = {
 	imageId: string,
 	code: string,
 };
+
+export type FailReason = "too_large" | "pii_blocked" | "network";
 
 export type FailedItem = {
 	imageId: string,
@@ -3436,6 +3480,12 @@ export type OpenedPath_Serialize = {
 	imageId: string | null,
 };
 
+/**  What was sent, and a sample of the session signal. */
+export type Outbox = {
+	session: string,
+	sent: SentReport[],
+};
+
 export type OutputSpace = "srgb" | "adobergb" | "displayp3";
 
 export type OverlayKind = "none" | "dnb_observe";
@@ -4021,6 +4071,13 @@ export type SampleInfo = {
 /**  Result of `samples_open` (`contracts/ipc-onboarding.md` §1). */
 export type SampleOpenResult = {
 	path: string,
+};
+
+export type SentReport = {
+	eventId: string,
+	at: string,
+	bytes: number,
+	minidump: boolean,
 };
 
 export type SessionBrief = {

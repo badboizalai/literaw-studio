@@ -56,8 +56,10 @@ literaw-ai = { workspace = true }
 base64 = "0.22"
 semver = "1"
 uuid = { version = "1", features = ["v4"] }
-reqwest = { version = "0.13", default-features = false, features = ["blocking", "rustls", "system-proxy"] }
+reqwest = { version = "0.13", default-features = false, features = ["blocking", "rustls", "stream", "system-proxy"] }
 sha2 = "0.11"
+# T-D06-12: session sample shown in "Data transparency"; miniz_oxide backend, never "-zlib-rs"
+flate2 = "1"
 zip = { version = "9", default-features = false }
 
 [target.'cfg(windows)'.dependencies]
