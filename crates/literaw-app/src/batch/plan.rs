@@ -51,7 +51,7 @@ fn collect(values: &mut Map<String, Value>, groups: &[CopyGroup], path: String, 
 }
 
 /// Result of planning one target image, including whether R06 clamped any retouch layer.
-pub struct SyncPlan {
+pub(crate) struct SyncPlan {
     pub patch: Vec<PatchOp>,
     pub skipped: Vec<SkipItem>,
     pub limited: bool,
@@ -74,7 +74,7 @@ impl SettingsClipboard {
     ///
     /// # Errors
     /// Rejects empty or unavailable groups and values that cannot be serialized.
-    pub fn copy_with_faces(
+    pub(crate) fn copy_with_faces(
         source_image: ImageId,
         params: &DevelopParams,
         groups: &[CopyGroup],
@@ -128,7 +128,7 @@ pub fn plan_sync(
 ///
 /// # Errors
 /// Rejects empty or unavailable groups, out-of-range retouch scale, and invalid parameter values.
-pub fn plan_sync_with_retouch(
+pub(crate) fn plan_sync_with_retouch(
     source: &SettingsClipboard,
     groups: &[CopyGroup],
     target: SyncTarget<'_>,

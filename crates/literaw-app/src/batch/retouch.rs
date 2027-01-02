@@ -6,7 +6,6 @@
 //! `limit(LimitSource::Sync)` using the destination image's context profile.
 
 use std::collections::HashSet;
-use std::path::Path;
 
 use literaw_ai::face::FaceSet;
 use literaw_retouch::blemish::DarkCircleParams;
@@ -16,47 +15,27 @@ use literaw_retouch::skin::{SkinLayer, decode_layer as decode_skin_layer};
 use literaw_retouch::tone::{ToneLayer, decode_layer as decode_tone_layer};
 use serde::Deserialize;
 use serde_json::{Map, Value, json};
-use tokio_util::sync::CancellationToken;
 
 use super::{PlanError, SkipReason};
 use crate::ipc::retouch_faces::format_face_id;
 
 /// Default batch retouch Amount factor (100%).
-pub const DEFAULT_RETOUCH_SCALE: f32 = 1.0;
+pub(crate) const DEFAULT_RETOUCH_SCALE: f32 = 1.0;
 /// Maximum batch retouch Amount factor (150%, REQ-U08-18).
-pub const MAX_RETOUCH_SCALE: f32 = 1.5;
+const MAX_RETOUCH_SCALE: f32 = 1.5;
 
 /// One eligible face on an image, in M03 analysis coordinates (`[x, y, w, h]` in `0..=1`).
 #[derive(Clone, Debug, PartialEq)]
-pub struct RetouchFace {
+pub(crate) struct RetouchFace {
     pub face_id: String,
     pub bbox_norm: [f64; 4],
 }
 
-/// Face analysis result for a batch source or target image.
-#[derive(Clone, Debug, Default, PartialEq)]
-pub enum TargetFaces {
-    /// Analysis ran and returned eligible faces; empty means `SkipReason::NoFace`.
-    Known(Vec<RetouchFace>),
-    /// Analysis could not run (models absent / license gate / no resolver).
-    #[default]
-    Unavailable,
-}
-
-/// Resolves M03 faces for batch retouch without tying `BatchState` to a concrete AI runtime.
-pub trait FaceResolver: Send + Sync {
-    fn resolve_faces(
-        &self,
-        image_id: &str,
-        image_path: &Path,
-        cancel: &CancellationToken,
-    ) -> TargetFaces;
-}
-
 /// Destination inputs for planning `CopyGroup::Retouch`.
 #[derive(Clone, Copy)]
-pub struct RetouchTarget<'a> {
-    pub faces: &'a TargetFaces,
+pub(crate) struct RetouchTarget<'a> {
+    /// Missing analysis is distinct from analysis that found no eligible faces.
+    pub faces: Option<&'a [RetouchFace]>,
     pub context: &'a ResolvedContext,
     pub scale: f32,
 }
@@ -71,7 +50,7 @@ pub(super) struct RetouchOutcome {
 /// Converts an M03 [`FaceSet`] into eligible batch faces, filtering `too_small` and ordering
 /// largest bbox area first.
 #[must_use]
-pub fn faces_from_set(set: &FaceSet) -> Vec<RetouchFace> {
+pub(crate) fn faces_from_set(set: &FaceSet) -> Vec<RetouchFace> {
     let mut eligible: Vec<_> = set
         .faces
         .iter()
@@ -100,7 +79,7 @@ pub fn faces_from_set(set: &FaceSet) -> Vec<RetouchFace> {
 ///
 /// # Errors
 /// Returns [`PlanError::InvalidRetouchScale`] when non-finite or outside `0.0..=1.5`.
-pub fn validate_retouch_scale(scale: Option<f32>) -> Result<f32, PlanError> {
+pub(crate) fn validate_retouch_scale(scale: Option<f32>) -> Result<f32, PlanError> {
     let scale = scale.unwrap_or(DEFAULT_RETOUCH_SCALE);
     if !scale.is_finite() || !(0.0..=MAX_RETOUCH_SCALE).contains(&scale) {
         return Err(PlanError::InvalidRetouchScale);
@@ -110,7 +89,7 @@ pub fn validate_retouch_scale(scale: Option<f32>) -> Result<f32, PlanError> {
 
 /// Resolves a stored sidecar `meta.context_id` against the bundled L04 catalog and R06 rules.
 #[must_use]
-pub fn resolve_context(context_id: Option<&str>) -> ResolvedContext {
+pub(crate) fn resolve_context(context_id: Option<&str>) -> ResolvedContext {
     let profile = crate::context::catalog().ok().and_then(|catalog| {
         let id = catalog.resolve_stored_id(context_id)?;
         catalog.get(id.as_str())
@@ -202,16 +181,7 @@ fn pick_primary_face_id<'a>(
     source_faces: Option<&'a [RetouchFace]>,
 ) -> Option<&'a str> {
     if let Some(faces) = source_faces {
-        return faces
-            .iter()
-            .max_by(|a, b| {
-                let area_a = a.bbox_norm[2] * a.bbox_norm[3];
-                let area_b = b.bbox_norm[2] * b.bbox_norm[3];
-                area_a
-                    .total_cmp(&area_b)
-                    .then_with(|| b.face_id.cmp(&a.face_id))
-            })
-            .map(|f| f.face_id.as_str());
+        return faces.first().map(|face| face.face_id.as_str());
     }
     let mut best: Option<(&str, f64)> = None;
     for layer in layers.iter().filter(|l| is_eligible_source_layer(l)) {
@@ -369,7 +339,7 @@ pub(super) fn apply_layers(
         skipped.push(SkipReason::BlemishUnsupported);
     }
     let faces = match target.faces {
-        TargetFaces::Unavailable => {
+        None => {
             skipped.insert(0, SkipReason::FaceAnalysisUnavailable);
             return Ok(RetouchOutcome {
                 layers: target_layers.to_vec(),
@@ -377,14 +347,14 @@ pub(super) fn apply_layers(
                 skipped,
             });
         }
-        TargetFaces::Known(faces) if faces.is_empty() => {
+        Some([]) => {
             return Ok(RetouchOutcome {
                 layers: target_layers.to_vec(),
                 limited: false,
                 skipped: vec![SkipReason::NoFace],
             });
         }
-        TargetFaces::Known(faces) => faces,
+        Some(faces) => faces,
     };
 
     let templates: Vec<_> = source_templates

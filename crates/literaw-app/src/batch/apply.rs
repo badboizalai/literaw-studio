@@ -13,14 +13,14 @@ use literaw_io::sidecar::{
     FileSoftLock, Loaded, LockError, LockGuard, SidecarError, SidecarWriter, SoftLock, SourceInfo,
     UndoBatchOutcome, WRITER_IO_THREADS, apply_batch_patch, load, sidecar_path, undo_batch,
 };
-use tokio_util::sync::CancellationToken;
 
 use super::{
-    BatchId, CopyGroup, DEFAULT_RETOUCH_SCALE, FaceResolver, FailItem, ImageId, MAX_REPORT_ITEMS,
-    PlanError, RetouchTarget, SettingsClipboard, SkipItem, SkipReason, SyncReport, SyncTarget,
-    TargetFaces, plan_sync_with_retouch, resolve_context,
+    BatchId, CopyGroup, DEFAULT_RETOUCH_SCALE, FailItem, ImageId, MAX_REPORT_ITEMS, PlanError,
+    RetouchTarget, SettingsClipboard, SkipItem, SkipReason, SyncReport, SyncTarget, faces_from_set,
+    plan_sync_with_retouch, resolve_context,
 };
 use crate::ipc::error::{ErrorCode, IpcError};
+use crate::ipc::retouch_faces::RetouchAnalysisStore;
 use crate::ipc::version::SessionRegistry;
 use crate::session::edit_session::EditSession;
 use crate::session::open::PROCESS_VERSION;
@@ -60,13 +60,12 @@ impl BatchHistory {
             targets,
             None,
             DEFAULT_RETOUCH_SCALE,
-            &CancellationToken::new(),
         )
     }
 
     /// Applies a batch with optional retouch face resolution and Amount scaling.
     #[allow(clippy::too_many_arguments)]
-    pub fn apply_sync_retouch(
+    pub(crate) fn apply_sync_retouch(
         &mut self,
         writer: &SidecarWriter,
         sessions: &SessionRegistry,
@@ -74,9 +73,8 @@ impl BatchHistory {
         clipboard: &SettingsClipboard,
         groups: &[CopyGroup],
         targets: &[BatchTarget],
-        faces: Option<&dyn FaceResolver>,
+        analysis: Option<&RetouchAnalysisStore>,
         retouch_scale: f32,
-        cancel: &CancellationToken,
     ) -> SyncReport {
         let images = self.images.entry(batch_id.into()).or_default();
         apply_sync_recording(
@@ -87,9 +85,8 @@ impl BatchHistory {
             groups,
             targets,
             Some(images),
-            faces,
+            analysis,
             retouch_scale,
-            cancel,
         )
     }
 
@@ -149,7 +146,6 @@ pub fn apply_sync(
         None,
         None,
         DEFAULT_RETOUCH_SCALE,
-        &CancellationToken::new(),
     )
 }
 
@@ -162,9 +158,8 @@ fn apply_sync_recording(
     groups: &[CopyGroup],
     targets: &[BatchTarget],
     images: Option<&mut Vec<ImageId>>,
-    faces: Option<&dyn FaceResolver>,
+    analysis: Option<&RetouchAnalysisStore>,
     retouch_scale: f32,
-    cancel: &CancellationToken,
 ) -> SyncReport {
     let started = Instant::now();
     let mut seen = HashSet::new();
@@ -183,9 +178,8 @@ fn apply_sync_recording(
             groups,
             target,
             session,
-            faces,
+            analysis,
             retouch_scale,
-            cancel,
         )
     });
     if let Some(images) = images {
@@ -358,13 +352,9 @@ fn apply_one(
     groups: &[CopyGroup],
     target: &BatchTarget,
     session: Option<&EditSession>,
-    faces: Option<&dyn FaceResolver>,
+    analysis: Option<&RetouchAnalysisStore>,
     retouch_scale: f32,
-    cancel: &CancellationToken,
 ) -> Result<ImageResult, ErrorCode> {
-    if cancel.is_cancelled() {
-        return Ok(ImageResult::Ignored);
-    }
     let (params, kind, context_id) = if let Some(session) = session {
         let (params, kind) = session.batch_params().map_err(|e| e.code)?;
         let context_id = session
@@ -388,15 +378,12 @@ fn apply_one(
     let target_faces;
     let target_context;
     let retouch_target = if groups.contains(&CopyGroup::Retouch) {
-        target_faces = faces.map_or(TargetFaces::Unavailable, |resolver| {
-            resolver.resolve_faces(&target.image_id, &target.image, cancel)
-        });
-        if cancel.is_cancelled() {
-            return Ok(ImageResult::Ignored);
-        }
+        target_faces = analysis
+            .and_then(|store| store.get(&target.image_id))
+            .map(|result| faces_from_set(&result.faces));
         target_context = resolve_context(context_id.as_deref());
         Some(RetouchTarget {
-            faces: &target_faces,
+            faces: target_faces.as_deref(),
             context: &target_context,
             scale: retouch_scale,
         })

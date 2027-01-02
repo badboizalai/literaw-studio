@@ -92,14 +92,14 @@ status: Active
 - **Refs:** REQ-U08-07, REQ-U08-18, AC-U08-05, AC-U08-14
 - **Depends:** T-U08-03, T-U08-06, T-R01-10, T-R06-05, T-M03-07
 - **Files:** `crates/literaw-app/src/batch/{retouch.rs,plan.rs,apply.rs}`, `crates/literaw-app/tests/batch_retouch.rs`, `ui/src/lib/batch/CopyGroupsDialog.svelte`, `ui/tests/batch/retouch.test.ts`, `locales/vi.json`, `locales/en.json`
-- **Files (CHG-0109):** `spec.md` (§2, cập nhật khóa báo cáo ở §6), `contracts/{copy-groups.md,batch_types.rs,ipc-batch.md}`, `crates/literaw-app/src/commands/batch.rs`, `ui/src/lib/library/BatchControls.svelte`, `ui/src/lib/batch/store.svelte.ts`. Nối module và bộ phân tích mặt, cập nhật phiên bản IPC và sinh lại bindings, khóa i18n và catalog tooltip.
+- **Files (CHG-0109):** `spec.md` (§2, khóa báo cáo ở §6), `contracts/{copy-groups.md,batch_types.rs,ipc-batch.md}`, `crates/literaw-app/src/commands/batch.rs`, `ui/src/lib/library/BatchControls.svelte`, `ui/src/lib/batch/store.svelte.ts`. Nối module và cache phân tích mặt trong `crates/literaw-app/src/{batch/mod.rs,main.rs}`. Cập nhật phiên bản IPC và sinh lại bindings, khóa i18n và catalog tooltip.
 - **Mô tả:** Lớp từ mặt chính ảnh chủ → mọi mặt hợp lệ ảnh đích × hệ số → `limit()`; `limited[]`; không có mặt ⇒ `no_face` chỉ cho nhóm này. Bắt đầu bằng việc so kiểu lớp R01–R04 đã duyệt với `copy-groups.md`; lệch thì mở CHG.
 - **Phụ thuộc khi chạy:** Dùng `FaceSet` M03 đã phân tích cho ảnh đích. Khi thiếu dữ liệu mặt, báo `face_analysis_unavailable`. Dò điểm mụn theo R02 trên ảnh đích chưa nối, nên giữ lớp đích và báo `blemish_unsupported`.
 - **Routing:** model=sonnet · effort=high · agent=implementer-rust
 - **Test trước:** TC-INT-BAT-004, TC-INT-BAT-010
 - **DoD:**
   - [ ] DoD chung
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #747)
 
 ## T-U08-09 — (Hoãn v1.x) `FaceStore` (SQLite + DPAPI), đồng ý theo thư mục, xóa theo thư mục/toàn bộ
 - **Refs:** REQ-U08-13, REQ-U08-14, REQ-U08-15, AC-U08-10, AC-U08-11, `contracts/face-grouping.md`

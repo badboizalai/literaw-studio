@@ -1,6 +1,9 @@
-#![allow(clippy::expect_used, clippy::too_many_lines)]
+#![allow(
+    clippy::expect_used,
+    clippy::needless_pass_by_value,
+    clippy::too_many_lines
+)]
 
-use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, mpsc};
 use std::time::Duration;
@@ -8,20 +11,26 @@ use std::time::Duration;
 use literaw_ai::face::{
     AnalysisSpace, Face, FaceId, FaceQuality, FaceSet, FaceTimings, Keypoints6, PointN, Pose, RectN,
 };
+use literaw_ai::parsing::{Capability, MaskSet};
 use literaw_ai::runtime::{Precision, ProviderClass};
-use literaw_app::batch::{FaceResolver, SyncReport, TargetFaces, faces_from_set};
+use literaw_app::batch::SyncReport;
 use literaw_app::commands::batch::{self, BatchState};
 use literaw_app::ipc::jobs::{JobEvent, JobEventSink, JobKind, JobRegistry};
+use literaw_app::ipc::retouch_faces::retouch_analysis_store;
 use literaw_app::ipc::version::SessionRegistry;
 use literaw_app::library::{LibChanged, LibScanProgress, Library, LibrarySink};
-use literaw_core::params::DevelopParams;
+use literaw_core::compare::SourceFrame;
+use literaw_core::geom::GeomMap;
+use literaw_core::graph::develop::FeatureAnalysis;
+use literaw_core::mask::{coord::RenderRegion, stroke::GuideSource};
+use literaw_core::params::{DevelopParams, Geometry, mask::MaskError};
 use literaw_core::settings::SettingsStore;
 use literaw_io::sidecar::{SIDECAR_SCHEMA_VERSION, SidecarWriter, load, sidecar_path};
 use serde_json::{Value, json};
+use tauri::Manager;
 use tauri::ipc::{CallbackFn, InvokeBody};
 use tauri::test::{INVOKE_KEY, get_ipc_response, mock_builder, mock_context, noop_assets};
 use tauri::webview::InvokeRequest;
-use tokio_util::sync::CancellationToken;
 
 struct Sink(mpsc::Sender<JobEvent>);
 
@@ -36,13 +45,11 @@ impl LibrarySink for Sink {
     fn changed(&self, _: LibChanged) {}
 }
 
-struct MockFaces {
-    by_id: HashMap<String, TargetFaces>,
-}
+struct NoGuide;
 
-impl FaceResolver for MockFaces {
-    fn resolve_faces(&self, image_id: &str, _: &Path, _: &CancellationToken) -> TargetFaces {
-        self.by_id.get(image_id).cloned().unwrap_or_default()
+impl GuideSource for NoGuide {
+    fn oklab(&self, _: RenderRegion) -> Result<Vec<[f32; 3]>, MaskError> {
+        Ok(Vec::new())
     }
 }
 
@@ -75,8 +82,8 @@ fn mock_face(id: u64, bbox: [f32; 4], too_small: bool) -> Face {
     }
 }
 
-fn face_set(faces: Vec<Face>) -> TargetFaces {
-    let set = FaceSet {
+fn face_set(faces: Vec<Face>) -> Arc<FaceSet> {
+    Arc::new(FaceSet {
         faces,
         space: AnalysisSpace {
             width_px_full: 2000,
@@ -90,8 +97,36 @@ fn face_set(faces: Vec<Face>) -> TargetFaces {
         provider_class: ProviderClass::Cpu,
         impl_version: 1,
         timings_ms: FaceTimings::default(),
-    };
-    TargetFaces::Known(faces_from_set(&set))
+    })
+}
+
+fn analysis_fixture() -> Arc<FeatureAnalysis> {
+    Arc::new(FeatureAnalysis {
+        key: [0; 32],
+        source_size_l0: [2000, 1500],
+        coords: Arc::new(GeomMap::of_image(
+            &Geometry::default(),
+            &SourceFrame {
+                size: (2000, 1500),
+                exif: 1,
+                focal_35mm: None,
+            },
+            None,
+        )),
+        guide: Arc::new(NoGuide),
+        masks: Arc::new(MaskSet {
+            capability: Capability::Reduced,
+            faceset_hash: [0; 32],
+            mask_w: 1,
+            mask_h: 1,
+            faces: Vec::new(),
+            face_owner: None,
+            global: std::collections::BTreeMap::default(),
+            models: Vec::new(),
+            impl_version: 1,
+        }),
+        faces: Vec::new(),
+    })
 }
 
 fn layer(kind: &str, id: &str, face: &str, params: Value) -> Value {
@@ -146,30 +181,7 @@ impl Fixture {
         let jobs = JobRegistry::with_sink(sink);
         library.run_scan(jobs.start(JobKind::Scan), &folder, false);
         while rx.try_recv().is_ok() {}
-        let batch = if with_faces {
-            let mut by_id = HashMap::new();
-            by_id.insert(
-                source.0.clone(),
-                face_set(vec![
-                    mock_face(1, [0.7, 0.7, 0.15, 0.15], false),
-                    mock_face(2, [0.1, 0.1, 0.5, 0.5], false),
-                ]),
-            );
-            by_id.insert(
-                target.0.clone(),
-                face_set(vec![
-                    mock_face(3, [0.1, 0.1, 0.35, 0.35], false),
-                    mock_face(4, [0.55, 0.15, 0.25, 0.25], false),
-                    mock_face(5, [0.85, 0.85, 0.05, 0.05], true),
-                ]),
-            );
-            by_id.insert(empty.0.clone(), face_set(vec![]));
-            BatchState::with_face_resolver(Arc::new(MockFaces { by_id }))
-        } else {
-            BatchState::default()
-        };
         let app = mock_builder()
-            .manage(batch)
             .manage(library)
             .manage(jobs)
             .manage(Arc::new(SettingsStore::load(
@@ -185,6 +197,29 @@ impl Fixture {
             ])
             .build(mock_context(noop_assets()))
             .expect("mock app");
+        let store = retouch_analysis_store(app.handle());
+        app.manage(BatchState::with_retouch_analysis(store.clone()));
+        if with_faces {
+            let analysis = analysis_fixture();
+            store.set(
+                &source.0,
+                face_set(vec![
+                    mock_face(1, [0.7, 0.7, 0.15, 0.15], false),
+                    mock_face(2, [0.1, 0.1, 0.5, 0.5], false),
+                ]),
+                analysis.clone(),
+            );
+            store.set(
+                &target.0,
+                face_set(vec![
+                    mock_face(3, [0.1, 0.1, 0.35, 0.35], false),
+                    mock_face(4, [0.55, 0.15, 0.25, 0.25], false),
+                    mock_face(5, [0.85, 0.85, 0.05, 0.05], true),
+                ]),
+                analysis.clone(),
+            );
+            store.set(&empty.0, face_set(vec![]), analysis);
+        }
         let webview = tauri::WebviewWindowBuilder::new(&app, "main", tauri::WebviewUrl::default())
             .build()
             .expect("webview");
@@ -293,7 +328,7 @@ fn sync_limits_primary_face_layers_using_destination_context_and_preserves_lip_c
     );
     assert_eq!(result.failed_count, 0);
     assert_eq!(result.limited_count, 1);
-    assert_eq!(result.limited, [fixture.target.0.clone()]);
+    assert_eq!(result.limited, std::slice::from_ref(&fixture.target.0));
     let actual = params(&fixture.target.1).retouch.layers;
     assert_eq!(actual[0], target_lips);
     assert_eq!(actual.len(), 3);
