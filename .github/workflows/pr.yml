@@ -152,6 +152,21 @@ jobs:
       # TC-PERF-SHELL-004: same test and limit as nightly; its web server does the build.
       - run: pnpm exec playwright test -c tools/bench/shell/playwright.config.ts shell/perf.spec.ts -g "gzip budget"
 
+  # T-D04-12 (REQ-D04-22): not path-filtered, a key can be committed in any file.
+  secrets:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with: { fetch-depth: 0 }   # the scan reads the whole history
+      - name: Install gitleaks (MIT, CI-only)
+        run: |
+          curl -sSfL -o "$RUNNER_TEMP/gitleaks.tar.gz" https://github.com/gitleaks/gitleaks/releases/download/v8.30.1/gitleaks_8.30.1_linux_x64.tar.gz
+          echo "551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb  $RUNNER_TEMP/gitleaks.tar.gz" | sha256sum -c -
+          tar -xzf "$RUNNER_TEMP/gitleaks.tar.gz" -C "$RUNNER_TEMP" gitleaks
+          echo "$RUNNER_TEMP" >> "$GITHUB_PATH"
+      - run: bash tools/tests/scan-artifacts.test.sh
+      - run: bash tools/ci/scan-artifacts.sh
+
   deny:
     needs: changes
     if: needs.changes.outputs.rust == 'true'
@@ -222,7 +237,7 @@ jobs:
   # Aggregator so branch protection needs a single required check even when jobs are skipped by paths-filter
   pr-ok:
     if: always()
-    needs: [fmt, clippy, contracts, test, web, deny, win-smoke, raw-determinism, raw-compare]
+    needs: [fmt, clippy, contracts, test, web, deny, win-smoke, raw-determinism, raw-compare, secrets]
     runs-on: ubuntu-latest
     steps:
       - run: |

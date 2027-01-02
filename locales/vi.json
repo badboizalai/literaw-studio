@@ -2875,6 +2875,26 @@
         "tooltip_long": "Phân loại ảnh chân dung, phong cảnh, ẩm thực... Khi nào dùng: Thư viện lẫn nhiều thể loại. Giá trị thường dùng: Bật mặc định. Lưu ý: Có thể đoán sai; chọn lại bằng tay.",
         "guide_anchor": "09-preset-va-ngu-canh#preset"
       }
+    },
+    "apply": {
+      "button": {
+        "label": "Áp ngữ cảnh",
+        "tooltip_short": "Chỉnh tông theo ngữ cảnh; chỉ chọn ngữ cảnh thì ảnh giữ nguyên.",
+        "tooltip_long": "Cộng mức chỉnh tông của ngữ cảnh đã chọn vào ảnh trong một bước hoàn tác. Khi nào dùng: Sau khi chọn đúng ngữ cảnh. Giá trị thường dùng: Để trống cả hai tuỳ chọn. Lưu ý: Việc chọn ngữ cảnh giữ nguyên ảnh; chỉ nút này mới chỉnh.",
+        "guide_anchor": "09-preset-va-ngu-canh#ngu-canh"
+      },
+      "with_preset": {
+        "label": "Kèm preset",
+        "tooltip_short": "Áp thêm preset khuyến nghị đầu tiên của ngữ cảnh.",
+        "tooltip_long": "Sau phần tông, áp preset khuyến nghị đầu tiên ở mức mặc định. Khi nào dùng: Muốn có màu gợi ý ngay. Giá trị thường dùng: Tắt. Lưu ý: Mờ đi khi chưa có preset phù hợp.",
+        "guide_anchor": "09-preset-va-ngu-canh#ngu-canh"
+      },
+      "with_retouch": {
+        "label": "Kèm làm đẹp",
+        "tooltip_short": "Thêm làm đẹp mặc định theo ngữ cảnh.",
+        "tooltip_long": "Thêm các lớp làm đẹp mặc định của ngữ cảnh. Khi nào dùng: Ảnh chân dung cần chỉnh da nhẹ. Giá trị thường dùng: Tắt. Lưu ý: Cần có khuôn mặt; ngữ cảnh mức 0 giữ nguyên lớp đang có.",
+        "guide_anchor": "09-preset-va-ngu-canh#ngu-canh"
+      }
     }
   },
   "library": {
@@ -3543,6 +3563,15 @@
         "aodai_2": "Sai màu lụa",
         "night_neon_1": "Nhiễu màu",
         "night_neon_2": "Da ám tím ngoài ý muốn"
+      },
+      "none": "Không chọn",
+      "avoid_heading": "Tránh",
+      "level_line": "Mức làm đẹp: {level}",
+      "level": {
+        "none": "Không",
+        "light": "Nhẹ",
+        "medium": "Vừa",
+        "strong": "Mạnh"
       }
     },
     "batch": {
@@ -4732,7 +4761,14 @@
         "lut": "Phân màu",
         "cool": "Mát lạnh",
         "vivid": "Rực rỡ"
-      }
+      },
+      "badge": {
+        "experimental": "Thử nghiệm",
+        "context_fit": "Hợp",
+        "context_avoid": "Không hợp"
+      },
+      "context_avoid_message": "Preset này không hợp với {context}: {reason}",
+      "context_avoid_reason": "preset được thiết kế cho ngữ cảnh khác"
     },
     "history": {
       "paste_settings": "Dán thiết lập",

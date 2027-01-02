@@ -12,16 +12,17 @@ publish.workspace = true
 test-keys = []
 
 [dependencies]
+base64 = "0.23"
+ed25519-dalek = "=3.0.0"
 serde = { workspace = true }
+serde_json = { workspace = true }
 thiserror = { workspace = true }
 
 [dev-dependencies]
-base64 = "0.23"
-ed25519-dalek = "=3.0.0"
+jsonschema = { version = "0.67", default-features = false }
 # Turns on `test-keys` for this crate's own tests only.
 literaw-license = { path = ".", features = ["test-keys"] }
 proptest = "1"
-serde_json = { workspace = true }
 sha2 = "0.11"
 
 [lints]

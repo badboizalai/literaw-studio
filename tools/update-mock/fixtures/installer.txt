@@ -1,0 +1,2 @@
+LiteRAW Studio update-mock transport fixture.
+These bytes stand in for a Windows installer during HTTP tests.
