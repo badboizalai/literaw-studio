@@ -842,6 +842,7 @@ pub fn open_library_image(
         },
     )?;
     let session = sessions.get(&id)?;
+    super::skin::install_retouch(&session, previews);
     let params = session.params();
     let history = session.with_history(|h| DevHistoryChanged::new(id.clone(), h));
     Ok(OpenImageResp {

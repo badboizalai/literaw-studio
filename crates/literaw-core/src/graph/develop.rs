@@ -24,11 +24,16 @@ use literaw_gpu::megapass::{GRADING_PARAMS_SIZE, HSL_PARAMS_SIZE};
 use literaw_gpu::nodes::demosaic::wgpu;
 use literaw_gpu::nodes::effects::{EffectsL3Source, EffectsLightStage};
 use literaw_retouch::features::{
-    DecodedFeatureLayer, EyeEnhancer, EyeInput, FeatureError, FeatureMasks, IrisCircle, LipColorer,
-    LipInput, TeethInput, TeethWhitener, decode_layer,
+    CapHit, DecodedFeatureLayer, EyeEnhancer, EyeInput, FeatureError, FeatureMasks, IrisCircle,
+    LipColorer, LipInput, TeethInput, TeethWhitener, decode_layer,
+    metrics::{CapActivity, FeatureCrop as ObservationCrop},
     stats::{FeatureStatsKey, PrepareError, PreparedFeatures, prepare},
+    vessel::vesselness_from_bits,
 };
-use literaw_retouch::skin::{SkinLayer, decode_layer as decode_skin_layer};
+use literaw_retouch::skin::{
+    SkinLayer, decode_layer as decode_skin_layer,
+    metrics::{SkinMetrics, measurement_level},
+};
 use rayon::prelude::*;
 use tokio_util::sync::CancellationToken;
 use tracing::{debug_span, field};
@@ -90,7 +95,7 @@ use crate::nodes::presence::{
 };
 use crate::nodes::retouch::liquify::{LiquifyWarp, WarpFilter as LiquifyFilter};
 use crate::nodes::retouch::skin::{
-    SkinEdit, SkinError, SkinInputs, SkinNode, SkinTarget, face_canonical_roi,
+    PreparedSkin, SkinEdit, SkinError, SkinInputs, SkinNode, SkinTarget, face_canonical_roi,
 };
 use crate::nodes::sharpen::{SharpenParamsGpu, SharpenResolved};
 use crate::nodes::tone::{GREY, TONE_CONSTS_V1, ToneNode, ToneParamsGpu, ToneResolved, Y_REC2020};
@@ -343,6 +348,13 @@ pub struct FeatureAnalysis {
     pub masks: Arc<MaskSet>,
     /// Faces with usable landmark geometry. Omit faces rejected by analysis.
     pub faces: Vec<FeatureFace>,
+}
+
+/// Measured skin and the input crops for the feature meter of the current params.
+#[derive(Default)]
+pub struct RetouchObservation {
+    pub skin: Vec<SkinMetrics>,
+    pub features: HashMap<FaceId, ObservationCrop>,
 }
 
 /// Shared CPU develop executor for preview and export (CHG-0085, T-P11-19).
@@ -1188,68 +1200,197 @@ impl DevelopExecutor {
         args.effects = effects.as_ref();
         args.effects_light = effects_light.as_deref();
         if Self::has_skin_layers(req.params) {
-            let map_l0 = geom_at_l0(req.map, l0);
-            let skin_guide_owned = if local.is_some() {
-                None
-            } else {
-                Some(self.build_neutral_guide(
-                    &args,
-                    &map_l0,
-                    SourceLevels::new(BaseImage::Borrowed(src), req.level, pyramid),
-                )?)
-            };
-            let (guide, guide_ctx) = if let Some(ref l) = local {
-                (&l.guide, l.guide_ctx)
-            } else if let Some((ref g, ctx)) = skin_guide_owned {
-                (g, ctx)
-            } else {
-                return Err(ExecError::Other("missing skin guide".into()));
-            };
-            let base_args = &args;
-            let read_rgb = |region: RenderRegion| -> Result<Vec<[f32; 3]>, SkinError> {
-                let (img, img_level) = (region.level..=4)
-                    .find_map(|l| Some((guide.levels.get(l)?, l)))
-                    .ok_or(SkinError::Region)?;
-                let mut level_args = coarse_args(base_args, img, img_level, heal);
-                level_args.presence_prep = base_args.presence_prep;
-                level_args.look = base_args.look;
-                level_args.local = base_args.local;
-                let (_, entry) = self
-                    .run_until_node(&level_args, NodeId("N15"))
-                    .map_err(exec_to_skin)?;
-                let CachePayload::Cpu(level_rgb) = &entry.payload else {
-                    return Err(SkinError::Source("N15 skin input needs f32 RGB".into()));
-                };
-                if img_level == region.level {
-                    slice_rgb_region(
-                        level_rgb,
-                        Roi {
-                            x: 0,
-                            y: 0,
-                            w: img.w,
-                            h: img.h,
-                        },
-                        region,
-                    )
-                } else {
-                    upsample_rgb_region(level_rgb, (img.w, img.h), img_level, region)
-                }
-            };
-            let skin_ctx = SkinContext {
-                l0_size: [l0.0, l0.1],
-                seed_revision: req.pyramid_gen,
-                map_l0,
-                guide,
-                guide_ctx,
-                read_rgb: &read_rgb,
-            };
-            let mut run_args = args.clone();
-            run_args.skin = Some(&skin_ctx);
-            let (pre_key, pre_entry) = self.run_pre_n17(&run_args)?;
-            return self.finish_preview(req, transform, pre_key, &pre_entry, run_args.roi);
+            return self.with_preview_skin_context(src, req, l0, pyramid, &args, |skin_ctx| {
+                let mut run_args = args.clone();
+                run_args.skin = Some(skin_ctx);
+                let (pre_key, pre_entry) = self.run_pre_n17(&run_args)?;
+                self.finish_preview(req, transform, pre_key, &pre_entry, run_args.roi)
+            });
         }
         let (pre_key, pre_entry) = self.run_pre_n17(&args)?;
         self.finish_preview(req, transform, pre_key, &pre_entry, args.roi)
+    }
+
+    fn with_preview_skin_context<T>(
+        &self,
+        src: &LinearImage,
+        req: &PreviewRequest<'_>,
+        l0: (u32, u32),
+        pyramid: Option<&PreviewPyramid>,
+        args: &PreN17Args<'_>,
+        observe: impl FnOnce(&SkinContext<'_>) -> Result<T, ExecError>,
+    ) -> Result<T, ExecError> {
+        let heal = args.heal;
+        let map_l0 = geom_at_l0(req.map, l0);
+        let skin_guide_owned = if args.local.is_some() {
+            None
+        } else {
+            Some(self.build_neutral_guide(
+                args,
+                &map_l0,
+                SourceLevels::new(BaseImage::Borrowed(src), req.level, pyramid),
+            )?)
+        };
+        let (guide, guide_ctx) = if let Some(l) = args.local {
+            (&l.guide, l.guide_ctx)
+        } else if let Some((ref g, ctx)) = skin_guide_owned {
+            (g, ctx)
+        } else {
+            return Err(ExecError::Other("missing skin guide".into()));
+        };
+        let read_rgb = |region: RenderRegion| -> Result<Vec<[f32; 3]>, SkinError> {
+            let (img, img_level) = (region.level..=4)
+                .find_map(|l| Some((guide.levels.get(l)?, l)))
+                .ok_or(SkinError::Region)?;
+            let mut level_args = coarse_args(args, img, img_level, heal);
+            level_args.presence_prep = args.presence_prep;
+            level_args.look = args.look;
+            level_args.local = args.local;
+            let (_, entry) = self
+                .run_until_node(&level_args, NodeId("N15"))
+                .map_err(exec_to_skin)?;
+            let CachePayload::Cpu(level_rgb) = &entry.payload else {
+                return Err(SkinError::Source("N15 skin input needs f32 RGB".into()));
+            };
+            if img_level == region.level {
+                slice_rgb_region(
+                    level_rgb,
+                    Roi {
+                        x: 0,
+                        y: 0,
+                        w: img.w,
+                        h: img.h,
+                    },
+                    region,
+                )
+            } else {
+                upsample_rgb_region(level_rgb, (img.w, img.h), img_level, region)
+            }
+        };
+        let skin_ctx = SkinContext {
+            l0_size: [l0.0, l0.1],
+            seed_revision: req.pyramid_gen,
+            map_l0,
+            guide,
+            guide_ctx,
+            read_rgb: &read_rgb,
+        };
+        observe(&skin_ctx)
+    }
+
+    /// Measures R01 and returns the actual pre/post R04 crops at the retouch observation scale.
+    /// Runs the same pre-N15 passes, skin preparation and feature operators as preview.
+    ///
+    /// # Errors
+    /// A source level is unavailable, a node fails, or the observation was cancelled.
+    pub fn observe_retouch(
+        &self,
+        l0: &LinearImage,
+        pyramid: &PreviewPyramid,
+        req: &PreviewRequest<'_>,
+        face_width: f32,
+    ) -> Result<RetouchObservation, ExecError> {
+        let Some(faces) = &self.faces else {
+            return Ok(RetouchObservation::default());
+        };
+        let Some(analysis) = &self.feature_analysis else {
+            return Ok(RetouchObservation::default());
+        };
+        let size = pyramid.dims(0);
+        let heal = HealRender::Preview {
+            l0: size,
+            exif: source_orientation(req.params, req.map.orient),
+            pyramid_gen: req.pyramid_gen,
+        };
+        let mut args = preview_args(l0, req, heal);
+        let look = self.prepare_look(&req.params.look, self.resolve_look(&req.params.look));
+        args.look = look.as_ref();
+        let presence = self.preview_presence_prep(l0, req, size, Some(pyramid), heal)?;
+        args.presence_prep = presence.as_ref().map(|(prep, key)| (prep, key));
+        let local = self.prepare_local(
+            &args,
+            || Ok(geom_at_l0(req.map, size)),
+            || SourceLevels::new(BaseImage::Borrowed(l0), 0, Some(pyramid)),
+            heal,
+        )?;
+        args.local = local.as_ref();
+        let work = OklabWork::new().map_err(|error| ExecError::Other(error.to_string()))?;
+        self.with_preview_skin_context(l0, req, size, Some(pyramid), &args, |ctx| {
+            self.with_prepared_skin(&args, ctx, ctx.read_rgb, |skin| {
+                let mut observed = RetouchObservation::default();
+                for face in &faces.faces {
+                    let roi = face_canonical_roi(face, analysis.coords.as_ref(), ctx.l0_size);
+                    if let Some(metrics) = skin.measure_face(face, roi).map_err(skin_to_exec)? {
+                        observed.skin.push(metrics);
+                    }
+                    let Some(feature) = analysis.faces.iter().find(|f| f.id == face.face_id) else {
+                        continue;
+                    };
+                    if let Some(crop) = self.observe_features(
+                        &args,
+                        &skin,
+                        feature,
+                        face.face_w_px,
+                        face_width,
+                        &work,
+                    )? {
+                        observed.features.insert(face.face_id, crop);
+                    }
+                }
+                Ok(observed)
+            })
+        })
+    }
+
+    #[allow(clippy::cast_possible_truncation, clippy::cast_precision_loss)]
+    fn observe_features(
+        &self,
+        args: &PreN17Args<'_>,
+        skin: &PreparedSkin<'_>,
+        face: &FeatureFace,
+        native_width: f32,
+        face_width: f32,
+        work: &OklabWork,
+    ) -> Result<Option<ObservationCrop>, ExecError> {
+        let Some(analysis) = &self.feature_analysis else {
+            return Ok(None);
+        };
+        if !native_width.is_finite() || native_width <= 0.0 {
+            return Ok(None);
+        }
+        let level = measurement_level(native_width).min(4) as u8;
+        let step = 1 << level;
+        let full = (
+            analysis.source_size_l0[0].div_ceil(step),
+            analysis.source_size_l0[1].div_ceil(step),
+        );
+        let Some(roi) = feature_roi(face, level, full) else {
+            return Ok(None);
+        };
+        let read = |roi| {
+            skin.render(region_of(roi, level), false)
+                .map(|out| out.pixels.into_flattened())
+                .map_err(skin_to_exec)
+        };
+        let crop =
+            self.prepare_feature_crop(analysis, face, roi, level, read(roi)?, work, args.cancel)?;
+        let mut rgb = crop.rgb.clone();
+        let mut patches = Vec::new();
+        let mut caps = Vec::new();
+        for (_, target, layer, opacity) in feature_edits(analysis, args.params) {
+            if target.id == face.id {
+                let (patch, hits) = crop.apply(layer, opacity, work, &patches)?;
+                caps.extend(crop.cap_activity(layer, hits));
+                patches.extend(patch);
+            }
+        }
+        apply_feature_patches(&mut rgb, roi, &patches);
+        Ok(Some(crop.observation(
+            work,
+            &rgb,
+            caps,
+            face_width * step as f32 / native_width,
+        )))
     }
 
     #[allow(clippy::too_many_arguments)]
@@ -2480,18 +2621,6 @@ impl DevelopExecutor {
         rgb: &[f32],
         skin_ctx: &SkinContext<'_>,
     ) -> Result<Option<Vec<f32>>, ExecError> {
-        let mut decoded_layers = Vec::new();
-        for layer in &args.params.retouch.layers {
-            if !is_skin_layer(layer) {
-                continue;
-            }
-            if let Ok(parsed) = decode_skin_layer(layer) {
-                decoded_layers.push((parsed, layer));
-            }
-        }
-        if decoded_layers.is_empty() {
-            return Ok(None);
-        }
         let read_rgb = |region: RenderRegion| -> Result<Vec<[f32; 3]>, SkinError> {
             if region.level == args.level
                 && region.x >= args.roi.x
@@ -2504,6 +2633,31 @@ impl DevelopExecutor {
             (skin_ctx.read_rgb)(region)
         };
 
+        self.with_prepared_skin(args, skin_ctx, &read_rgb, |prepared| {
+            let out = prepared
+                .render(region_of(args.roi, args.level), false)
+                .map_err(skin_to_exec)?;
+            Ok(Some(out.pixels.into_flattened()))
+        })
+    }
+
+    #[allow(clippy::too_many_lines)] // Keep mask readers alive for the prepared stack.
+    fn with_prepared_skin<T>(
+        &self,
+        args: &PreN17Args<'_>,
+        skin_ctx: &SkinContext<'_>,
+        read_rgb: &(dyn Fn(RenderRegion) -> Result<Vec<[f32; 3]>, SkinError> + Sync),
+        observe: impl FnOnce(PreparedSkin<'_>) -> Result<T, ExecError>,
+    ) -> Result<T, ExecError> {
+        let mut decoded_layers = Vec::new();
+        for layer in &args.params.retouch.layers {
+            if !is_skin_layer(layer) {
+                continue;
+            }
+            if let Ok(parsed) = decode_skin_layer(layer) {
+                decoded_layers.push((parsed, layer));
+            }
+        }
         let needs_masks = decoded_layers
             .iter()
             .any(|(_, raw)| raw["mask"]["ref"].is_string());
@@ -2654,14 +2808,10 @@ impl DevelopExecutor {
             input_key: self.skin_input_key(args, skin_ctx),
             analysis: self.feature_analysis.as_ref(),
             coords,
-            read_rgb: &read_rgb,
+            read_rgb,
             cancel: args.cancel,
         };
-        let prepared = self.skin.prepare(inputs, &edits).map_err(skin_to_exec)?;
-        let out = prepared
-            .render(region_of(args.roi, args.level), false)
-            .map_err(skin_to_exec)?;
-        Ok(Some(out.pixels.into_flattened()))
+        observe(self.skin.prepare(inputs, &edits).map_err(skin_to_exec)?)
     }
 
     fn skin_input_key(&self, args: &PreN17Args<'_>, skin_ctx: &SkinContext<'_>) -> CacheKey {
@@ -2708,32 +2858,7 @@ impl DevelopExecutor {
         let Some(analysis) = &self.feature_analysis else {
             return Ok(Vec::new());
         };
-        let mut layers = Vec::new();
-        for layer in &params.retouch.layers {
-            if !is_feature_layer(layer) || layer["enabled"].as_bool() == Some(false) {
-                continue;
-            }
-            let opacity =
-                u8::try_from(layer["opacity"].as_u64().unwrap_or(100).min(100)).unwrap_or(100);
-            if opacity == 0 {
-                continue;
-            }
-            let Some(layer_params) = decode_layer(layer).ok().flatten() else {
-                continue;
-            };
-            let Some(id) = layer["face_ref"]["faceId"]
-                .as_str()
-                .and_then(|id| u64::from_str_radix(id, 16).ok())
-            else {
-                continue;
-            };
-            if let Some(order) = feature_layer_order(layer_params)
-                && let Some(face) = analysis.faces.iter().find(|face| face.id == FaceId(id))
-            {
-                layers.push((order, face, layer_params, f32::from(opacity) / 100.0));
-            }
-        }
-        layers.sort_by_key(|&(order, ..)| order);
+        let layers = feature_edits(analysis, params);
         if layers.is_empty() {
             return Ok(Vec::new());
         }
@@ -2756,7 +2881,7 @@ impl DevelopExecutor {
                     )
                 }
             };
-            if let Some(patch) = crop.apply(layer, opacity, &oklab, &patches)? {
+            if let Some(patch) = crop.apply(layer, opacity, &oklab, &patches)?.0 {
                 patches.push(patch);
             }
         }
@@ -4094,6 +4219,39 @@ fn apply_feature_patches(rgb: &mut [f32], roi: Roi, patches: &[FeaturePatch]) {
     }
 }
 
+fn feature_edits<'a>(
+    analysis: &'a FeatureAnalysis,
+    params: &DevelopParams,
+) -> Vec<(u8, &'a FeatureFace, DecodedFeatureLayer, f32)> {
+    let mut layers = Vec::new();
+    for layer in &params.retouch.layers {
+        if !is_feature_layer(layer) || layer["enabled"].as_bool() == Some(false) {
+            continue;
+        }
+        let opacity =
+            u8::try_from(layer["opacity"].as_u64().unwrap_or(100).min(100)).unwrap_or(100);
+        if opacity == 0 {
+            continue;
+        }
+        let Some(layer_params) = decode_layer(layer).ok().flatten() else {
+            continue;
+        };
+        let Some(id) = layer["face_ref"]["faceId"]
+            .as_str()
+            .and_then(|id| u64::from_str_radix(id, 16).ok())
+        else {
+            continue;
+        };
+        if let Some(order) = feature_layer_order(layer_params)
+            && let Some(face) = analysis.faces.iter().find(|face| face.id == FaceId(id))
+        {
+            layers.push((order, face, layer_params, f32::from(opacity) / 100.0));
+        }
+    }
+    layers.sort_by_key(|&(order, ..)| order);
+    layers
+}
+
 struct FeatureCrop {
     roi: Roi,
     rgb: Vec<f32>,
@@ -4128,14 +4286,14 @@ impl FeatureCrop {
         opacity: f32,
         oklab: &OklabWork,
         patches: &[FeaturePatch],
-    ) -> Result<Option<FeaturePatch>, ExecError> {
+    ) -> Result<(Option<FeaturePatch>, Vec<(CapHit, u32)>), ExecError> {
         let Roi { x, y, w, h } = self.roi;
         let mut rgb = self.rgb.clone();
         apply_feature_patches(&mut rgb, self.roi, patches);
         let before = feature_oklab(oklab, &rgb);
         let mut lab = before.clone();
         let err = |e: FeatureError| ExecError::Other(e.to_string());
-        match layer {
+        let hits = match layer {
             DecodedFeatureLayer::EyeEnhance(p) => {
                 EyeEnhancer::new()
                     .map_err(err)?
@@ -4153,7 +4311,8 @@ impl FeatureCrop {
                         &p,
                         opacity,
                     )
-                    .map_err(err)?;
+                    .map_err(err)?
+                    .cap_hits
             }
             DecodedFeatureLayer::TeethWhiten(p) => {
                 TeethWhitener::new()
@@ -4171,7 +4330,8 @@ impl FeatureCrop {
                         p,
                         opacity,
                     )
-                    .map_err(err)?;
+                    .map_err(err)?
+                    .cap_hits
             }
             DecodedFeatureLayer::LipColor(p) => {
                 let lips_outer = rasterize_lips(self.roi, &self.lips_outer);
@@ -4189,9 +4349,10 @@ impl FeatureCrop {
                         p,
                         opacity,
                     )
-                    .map_err(err)?;
+                    .map_err(err)?
+                    .cap_hits
             }
-        }
+        };
         let mut changes = Vec::new();
         for (i, (p, orig)) in lab.into_iter().zip(before).enumerate() {
             if p.map(f32::to_bits) != orig.map(f32::to_bits) {
@@ -4199,10 +4360,97 @@ impl FeatureCrop {
                 changes.push((x + (i % w as usize) as u32, y + (i / w as usize) as u32, px));
             }
         }
-        Ok((!changes.is_empty()).then_some(FeaturePatch {
-            roi: self.roi,
-            changes,
-        }))
+        Ok((
+            (!changes.is_empty()).then_some(FeaturePatch {
+                roi: self.roi,
+                changes,
+            }),
+            hits,
+        ))
+    }
+
+    fn cap_activity(
+        &self,
+        layer: DecodedFeatureLayer,
+        hits: Vec<(CapHit, u32)>,
+    ) -> impl Iterator<Item = CapActivity> + '_ {
+        hits.into_iter().map(move |(cap, hits)| {
+            let mask = match cap {
+                CapHit::ScleraLMax | CapHit::ScleraCFloor => &self.sclera,
+                CapHit::IrisContrast => &self.iris,
+                CapHit::TeethLMax | CapHit::TeethBFloor => &self.teeth,
+                CapHit::Gamut => match layer {
+                    DecodedFeatureLayer::EyeEnhance(_) => &self.eye,
+                    DecodedFeatureLayer::TeethWhiten(_) => &self.teeth,
+                    DecodedFeatureLayer::LipColor(_) => &self.lips,
+                },
+            };
+            let pixels = u32::try_from(mask.iter().filter(|&&alpha| alpha > 0.0).count())
+                .unwrap_or(u32::MAX);
+            CapActivity { cap, hits, pixels }
+        })
+    }
+
+    #[allow(
+        clippy::cast_possible_truncation,
+        clippy::cast_sign_loss,
+        clippy::cast_precision_loss
+    )]
+    fn observation(
+        &self,
+        work: &OklabWork,
+        after: &[f32],
+        cap_activity: Vec<CapActivity>,
+        scale: f32,
+    ) -> ObservationCrop {
+        let before = feature_oklab(work, &self.rgb);
+        let after = feature_oklab(work, after);
+        let w = self.roi.w;
+        let h = self.roi.h;
+        let nearest = |p: u32, len: u32| (((p as f32 + 0.5) / scale) as u32).min(len - 1);
+        let mut out = ObservationCrop {
+            before: Vec::new(),
+            after: Vec::new(),
+            sclera: Vec::new(),
+            iris: Vec::new(),
+            teeth: Vec::new(),
+            lips: Vec::new(),
+            vessel_weight: Vec::new(),
+            cap_activity,
+        };
+        for y in 0..((h as f32 * scale).round() as u32).max(1) {
+            let sy = nearest(y, h);
+            for x in 0..((w as f32 * scale).round() as u32).max(1) {
+                let sx = nearest(x, w);
+                let i = (sy * w + sx) as usize;
+                out.before.push(before[i]);
+                out.after.push(after[i]);
+                out.sclera.push(self.sclera[i]);
+                out.iris.push(self.iris[i]);
+                out.teeth.push(self.teeth[i]);
+                out.lips.push(self.lips[i]);
+                let weight = self
+                    .prepared
+                    .eye_roi
+                    .and_then(|roi| {
+                        let x = sx.checked_sub(roi.origin[0])?;
+                        let y = sy.checked_sub(roi.origin[1])?;
+                        if x >= roi.source_size[0] || y >= roi.source_size[1] {
+                            return None;
+                        }
+                        let vx = x * roi.size[0] / roi.source_size[0];
+                        let vy = y * roi.size[1] / roi.source_size[1];
+                        self.prepared
+                            .stats
+                            .vesselness
+                            .get((vy * roi.size[0] + vx) as usize)
+                            .copied()
+                    })
+                    .map_or(0.0, vesselness_from_bits);
+                out.vessel_weight.push(weight * self.sclera[i]);
+            }
+        }
+        out
     }
 }
 

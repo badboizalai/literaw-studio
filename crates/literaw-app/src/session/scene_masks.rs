@@ -8,7 +8,7 @@ use std::time::Duration;
 use literaw_ai::backend::OrtBackend;
 use literaw_ai::cache::AiResultCache;
 use literaw_ai::face::{
-    Affine2, AnalysisImage, AnalysisSource, FaceError, FaceOptions, FacePipeline,
+    Affine2, AnalysisImage, AnalysisSource, FaceError, FaceOptions, FacePipeline, FaceSet,
 };
 use literaw_ai::parsing::{MaskSet, PersonSegmenter, SelfieSegmenter};
 use literaw_ai::provider::{HealthFile, ProviderPrefs, ProviderSelector, UserProviderPref, dxgi};
@@ -16,6 +16,9 @@ use literaw_ai::registry::ModelRegistry;
 use literaw_ai::runtime::{AiError, BlocklistRule, InferenceBackend, Precision, ResolvedModel};
 use literaw_ai::service::{Host, InferenceService, Priority, fallback::RuntimeChanged};
 use literaw_core::analysis::PyramidSource;
+use literaw_core::analysis::parsing::{
+    PersonParsingOutput, PersonParsingPipeline, run_person_parsing,
+};
 use literaw_core::compare::SourceFrame;
 use literaw_core::geom::{GeomMap, VignetteParamsGpu};
 use literaw_core::graph::develop::{analysis_lens_hash, demosaic_l0};
@@ -36,10 +39,10 @@ use crate::ipc::error::{ErrorCode, IpcError};
 use crate::ipc::events::emit_checked;
 use crate::ipc::jobs::JobRegistry;
 use crate::ipc::mask_ai::{
-    SceneSegInput, lookup_cached_scene, regenerate_scene_mask_job, runtime_changed_event,
-    scene_digest,
+    SceneSegInput, lookup_cached_scene, parse_error_to_ipc, regenerate_scene_mask_job,
+    runtime_changed_event, scene_digest,
 };
-use crate::ipc::retouch_faces::face_error_to_ipc;
+use crate::ipc::retouch_faces::{FaceIpcState, face_error_to_ipc};
 use literaw_core::analysis::seg::{CLASSIC_SKY_IMPL_VERSION, SegTask};
 
 /// The desktop and the Tauri integration fixture mount this same service.
@@ -57,6 +60,7 @@ pub fn mount_scene_masks<R: Runtime>(
     cache_dir: &Path,
     ort_library: PathBuf,
 ) -> Result<(), IpcError> {
+    app.manage(Arc::new(FaceIpcState::default()));
     let cache = AiResultCache::open(
         cache_dir.join("ai"),
         cache_dir.join("index.db"),
@@ -146,6 +150,58 @@ impl SceneSegState {
             Arc::new(InferenceService::new(self.host.clone()).map_err(|e| ipc_error(&e, ""))?);
         *slot = Some(Arc::clone(&runtime));
         Ok(runtime)
+    }
+
+    pub(super) fn analyze_retouch(
+        &self,
+        session: &EditSession,
+        group_mode: bool,
+        cancel: &CancellationToken,
+    ) -> Result<(Arc<FaceSet>, Option<RetouchInput>), IpcError> {
+        let image = session.scene_image.wait(cancel)?;
+        let mut params = session.store().get().clone();
+        params.ai.face.group_mode = group_mode;
+        let source = image.source(&params);
+        let runtime = self.runtime()?;
+        let faces = FacePipeline::from_registry(
+            Arc::clone(&runtime),
+            Arc::clone(&self.host.registry),
+            Priority::Interactive,
+            Some(Arc::clone(&self.cache)),
+        )
+        .analyze_with_ctx(&source, &source.ctx_hash, &face_options(&params), cancel)
+        .map_err(|err| face_error_to_ipc(&err))?
+        .0;
+        let faces = Arc::new(faces);
+        if faces.faces.is_empty() {
+            return Ok((faces, None));
+        }
+        let analysis = source
+            .analysis_image(literaw_core::graph::ANALYSIS_LONG_EDGE, cancel)
+            .map_err(|err| face_error_to_ipc(&err))?;
+        let parser = PersonParsingPipeline::from_registry(
+            runtime,
+            Arc::clone(&self.host.registry),
+            Priority::Interactive,
+        );
+        let parsing = run_person_parsing(
+            &source,
+            &analysis,
+            &faces,
+            &parser,
+            &params,
+            self.cache.as_ref(),
+            cancel,
+        )
+        .map_err(|error| parse_error_to_ipc(&error))?;
+        Ok((
+            faces,
+            Some(RetouchInput {
+                image: analysis,
+                map: Arc::new(source.map),
+                parsing,
+            }),
+        ))
     }
 
     pub(crate) fn cached_result(&self, session: &EditSession, task: SegTask) -> Option<MaskSet> {
@@ -370,7 +426,7 @@ impl SceneImageSlot {
         self.wake.notify_all();
     }
 
-    fn get(&self) -> Option<Arc<SceneImage>> {
+    pub(super) fn get(&self) -> Option<Arc<SceneImage>> {
         self.ready
             .lock()
             .unwrap_or_else(PoisonError::into_inner)
@@ -397,6 +453,12 @@ impl SceneImageSlot {
             .cloned()
             .unwrap_or_else(|| Err(IpcError::new(ErrorCode::Cancelled)))
     }
+}
+
+pub(super) struct RetouchInput {
+    pub image: AnalysisImage,
+    pub map: Arc<GeomMap>,
+    pub parsing: PersonParsingOutput,
 }
 
 pub(super) struct SceneImage {

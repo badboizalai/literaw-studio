@@ -339,17 +339,40 @@ pub async fn ret_apply_auto(
     face_ids: Option<Vec<String>>,
     context_id: Option<String>,
 ) -> Result<ApplyAutoResult, IpcError> {
+    ret_apply_auto_for(
+        &app,
+        &sessions,
+        &session_id,
+        level,
+        face_ids.as_deref(),
+        context_id.as_deref(),
+    )
+    .await
+}
+
+/// Shared handler for the desktop and the mock-runtime integration test.
+///
+/// # Errors
+/// See `ret_apply_auto`.
+pub async fn ret_apply_auto_for<R: tauri::Runtime>(
+    app: &tauri::AppHandle<R>,
+    sessions: &SessionRegistry,
+    session_id: &str,
+    level: SkinLevel,
+    face_ids: Option<&[String]>,
+    context_id: Option<&str>,
+) -> Result<ApplyAutoResult, IpcError> {
     ipc_guard("ret_apply_auto", || async {
-        let session = sessions.get(&session_id)?;
+        let session = sessions.get(session_id)?;
         let faces = app
             .try_state::<Arc<FaceIpcState>>()
             .ok_or_else(|| IpcError::new(ErrorCode::InvalidState))?
-            .require_faces(&session_id)?;
+            .require_faces(session_id)?;
         // shortcut: the profile file is not read, so `contextId` gives the R06 caps of its id and
         // the level default percentage; load the catalog profile here once R06 is wired.
-        let id = context_id.as_deref().and_then(canonical_id);
+        let id = context_id.and_then(canonical_id);
         let context = resolve(id.unwrap_or("none"), None, Some(level.number())).context;
-        session.retouch_apply_auto(&faces.faces, level, face_ids.as_deref(), None, &context)
+        session.retouch_apply_auto(&faces.faces, level, face_ids, None, &context)
     })
     .await
 }
