@@ -9,8 +9,8 @@ date:
 ## 1. Ma trận AC
 | AC | REQ | Test (TC) | Kết quả | Bằng chứng (link CI/artifact) |
 |---|---|---|---|---|
-| AC-D06-01 | REQ-D06-01, -02 | TC-UNIT-TEL-001, TC-INT-TEL-001 | Đạt phần mặc định tắt; chờ T-D06-03 (trường có kiểu, hiệu lực đồng ý) và T-D06-06 (TC-INT-TEL-001) | `cargo test -p literaw-app --test privacy_defaults`: 3 đạt. Cờ chưa có trong `Settings` được tính là tắt. |
-| AC-D06-02 | REQ-D06-03, -04, -06 | TC-E2E-TEL-001, TC-UNIT-TEL-002 | Chưa chạy | |
+| AC-D06-01 | REQ-D06-01, -02 | TC-UNIT-TEL-001, TC-INT-TEL-001 | Đạt TC-UNIT-TEL-001 (mặc định tắt, 4 trường có kiểu, hiệu lực theo major); chờ T-D06-06 cho TC-INT-TEL-001 và IPC `priv_*` | `cargo test -p literaw-core --test settings_migrate` (7/7), `cargo test -p literaw-app --test privacy_defaults` (3/3), `cargo test -p literaw-app --test privacy_consent` (8/8). |
+| AC-D06-02 | REQ-D06-03, -04, -06 | TC-E2E-TEL-001, TC-UNIT-TEL-002 | Đạt TC-UNIT-TEL-002 (`ConsentStore`, nhật ký đồng ý, chặn `settings_set`, rút đồng ý ở `settings_reset("privacy")`, đặt lại khi tăng major); `ConsentStore::set` chưa có IPC/UI gọi (chờ T-D06-06, T-D06-09, TC-E2E-TEL-001) | `cargo test -p literaw-core --test settings_migrate` (7/7), `cargo test -p literaw-app --test privacy_consent` (8/8), `cargo test -p literaw-app --lib ipc::settings` (2/2). |
 | AC-D06-03 | REQ-D06-05 | TC-INT-TEL-002 | Chưa chạy | |
 | AC-D06-04 | REQ-D06-07, -11 | TC-UNIT-TEL-003, TC-UNIT-TEL-004, TC-INT-TEL-008 | Hoãn sau v1 (CHG-0110) | |
 | AC-D06-05 | REQ-D06-08, -09 | TC-UNIT-TEL-005 | Đạt phần guard, minidump và schema; chờ T-D06-07 (thay mã băm `<h:0>`, mock 0 request, `pii_blocked`). Chưa có mã sản phẩm nào gọi `PiiGuard` | `cargo test -p literaw-telemetry`: `privacy_no_pii` 8 đạt, 0 bỏ qua (30 chặn, 30 qua, proptest 10 000, IPv6 rút gọn, che UTF-8 + UTF-16LE giữ nguyên độ dài và phân biệt ký tự ngoài ASCII); test gói chẩn đoán `bundle` 3 đạt, không sửa. |

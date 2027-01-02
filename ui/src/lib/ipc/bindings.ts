@@ -1026,6 +1026,27 @@ export const commands = {
 	 */
 	presetDelete: (presetId: string, options?: InvokeOptions) => typedError<null, IpcError_Serialize>(__TAURI_INVOKE("preset_delete", { presetId }, options)),
 	/**
+	 * Imports one `.xmp` preset (REQ-L02-19, REQ-L02-21). `onDuplicate` defaults to `ask`.
+	 * 
+	 * # Errors
+	 * `E_INVALID_ARG`, `E_NOT_FOUND`, `E_PRESET_INVALID`, `E_PERMISSION`, or I/O errors.
+	 */
+	presetImportXmp: (path: string, onDuplicate: DuplicatePolicy | null, options?: InvokeOptions) => typedError<PresetImportXmpResponse_Serialize, IpcError_Serialize>(__TAURI_INVOKE("preset_import_xmp", { path, onDuplicate }, options)),
+	/**
+	 * Imports files and folders as a cancellable `preset.import_xmp` job (REQ-L02-20).
+	 * 
+	 * # Errors
+	 * `E_INVALID_ARG` when there is nothing to import or too much of it.
+	 */
+	presetImportXmpBatch: (paths: string[], onDuplicate: DuplicatePolicy | null, options?: InvokeOptions) => typedError<JobId, IpcError_Serialize>(__TAURI_INVOKE("preset_import_xmp_batch", { paths, onDuplicate }, options)),
+	/**
+	 * Per-file results of a finished or cancelled batch.
+	 * 
+	 * # Errors
+	 * `E_NOT_FOUND` while the job runs, or once newer batches have pushed it out.
+	 */
+	presetImportXmpBatchResult: (jobId: JobId, options?: InvokeOptions) => typedError<BatchImportResult_Serialize, IpcError_Serialize>(__TAURI_INVOKE("preset_import_xmp_batch_result", { jobId }, options)),
+	/**
 	 * Saves all selected preset leaves from the current session in the user library.
 	 * # Errors
 	 * Returns an IPC error for an invalid request, a missing session, or a library write failure.
@@ -1196,6 +1217,8 @@ export const tauriEvents = {
 };
 
 /* Types */
+export type Accuracy = "normal" | "low";
+
 export type AiActiveAdapter = {
 	name: string,
 	vramMb: number,
@@ -1531,6 +1554,45 @@ export type AutoSyncState_Serialize = {
 };
 
 export type AvifBits = "8" | "10";
+
+export type BatchImportDoneSummary = {
+	ok: number,
+	duplicates: number,
+	failed: number,
+	meanCoverage: number | null,
+};
+
+export type BatchImportItem = BatchImportItem_Serialize | BatchImportItem_Deserialize;
+
+export type BatchImportItem_Deserialize = {
+	fileName: string,
+	status: BatchItemStatus,
+	presetId?: string | null,
+	errorKey?: string | null,
+	report?: ImportReport_Deserialize | null,
+};
+
+export type BatchImportItem_Serialize = {
+	fileName: string,
+	status: BatchItemStatus,
+	presetId: string | null,
+	errorKey: string | null,
+	report: ImportReport_Serialize | null,
+};
+
+export type BatchImportResult = BatchImportResult_Serialize | BatchImportResult_Deserialize;
+
+export type BatchImportResult_Deserialize = {
+	summary: BatchImportDoneSummary,
+	items: BatchImportItem_Deserialize[],
+};
+
+export type BatchImportResult_Serialize = {
+	summary: BatchImportDoneSummary,
+	items: BatchImportItem_Serialize[],
+};
+
+export type BatchItemStatus = "imported" | "duplicate" | "no_mapped_settings" | "failed";
 
 /**  Result of `batch_paste`, `batch_sync`, `batch_undo`, `batch_match`. */
 export type BatchStarted = {
@@ -1997,6 +2059,8 @@ export type DiagnosticsItem_Serialize = {
 };
 
 export type DiagnosticsKind = "manifest" | "system" | "settings" | "log" | "panic_report" | "minidump_meta" | "minidump";
+
+export type DuplicatePolicy = "ask" | "replace" | "keep_both" | "skip";
 
 /**  Closed set of IPC error codes. Adding one needs vi+en `common.error.*` keys (REQ-F04-05). */
 export type ErrorCode = "E_UNKNOWN" | "E_CANCELLED" | "E_INVALID_ARG" | "E_NOT_FOUND" | "E_PERMISSION" | "E_DECODE_UNSUPPORTED_CAMERA" | "E_DECODE_CORRUPT" | "E_DECODE_LIMIT" | "E_GPU_UNAVAILABLE" | "E_GPU_DEVICE_LOST" | "E_OOM" | "E_MODEL_REQUIRED" | "E_MODEL_INTEGRITY" | "E_MODEL_DOWNLOAD" | "E_AI_FAILED" | "E_NO_FACE" | "E_SIDECAR_NEWER" | "E_SIDECAR_CORRUPT" | "E_SIDECAR_LOCKED" | "E_SIDECAR_WRITE" | "E_PRESET_INVALID" | "E_EXPORT_DISK" | "E_LICENSE_INVALID" | "E_LICENSE_EXPIRED" | "E_UPDATE_SIGNATURE" | "E_NETWORK_OFF" | "E_CONSENT_REQUIRED" | "E_INVALID_STATE" | "E_TIMEOUT" | "E_API_VERSION";
@@ -2602,6 +2666,34 @@ export type ImageSummary_Serialize = {
 	errorCode: string | null,
 };
 
+export type ImportReport = ImportReport_Serialize | ImportReport_Deserialize;
+
+export type ImportReport_Deserialize = {
+	mapped: ReportField_Deserialize[],
+	approximated: ReportField_Deserialize[],
+	unsupported: ReportField_Deserialize[],
+	unknown: ReportField_Deserialize[],
+	clamped: ReportField_Deserialize[],
+	invalid: ReportField_Deserialize[],
+	info: ReportField_Deserialize[],
+	processVersion?: string | null,
+	coverage: number | null,
+	accuracy: Accuracy,
+};
+
+export type ImportReport_Serialize = {
+	mapped: ReportField_Serialize[],
+	approximated: ReportField_Serialize[],
+	unsupported: ReportField_Serialize[],
+	unknown: ReportField_Serialize[],
+	clamped: ReportField_Serialize[],
+	invalid: ReportField_Serialize[],
+	info: ReportField_Serialize[],
+	processVersion: string | null,
+	coverage: number | null,
+	accuracy: Accuracy,
+};
+
 export type IpcError = IpcError_Serialize | IpcError_Deserialize;
 
 export type IpcError_Deserialize = {
@@ -2666,7 +2758,7 @@ export type JobFailed_Serialize = {
 export type JobId = string;
 
 /**  Closed set of long-running job kinds (REQ-F04-21, CHG-008/009). */
-export type JobKind = "export.single" | "export.batch" | "batch.sync" | "batch.match" | "batch.autosync" | "batch.face_group" | "scan" | "ai" | "download" | "thumbnail" | "gpu.switch" | "cache.scan" | "cache.clear" | "paths.move";
+export type JobKind = "export.single" | "export.batch" | "batch.sync" | "batch.match" | "batch.autosync" | "batch.face_group" | "scan" | "ai" | "download" | "thumbnail" | "gpu.switch" | "cache.scan" | "cache.clear" | "paths.move" | "preset.import_xmp";
 
 /**  Reason a job transitioned to [`JobState::Paused`] (REQ-F04-21, DEC-049). */
 export type JobPauseReason = "user" | "disk" | "permission" | "conflict";
@@ -3565,6 +3657,22 @@ export type PresetImportPackResponse = { status: "installed"; packId: string; im
 /**  Unknown source: nothing was written. Ask, then call again with `acceptUnverified`. */
 { status: "needs_confirmation"; packId: string };
 
+export type PresetImportXmpResponse = PresetImportXmpResponse_Serialize | PresetImportXmpResponse_Deserialize;
+
+export type PresetImportXmpResponse_Deserialize = {
+	status: XmpImportStatus,
+	presetId?: string | null,
+	existingPresetId?: string | null,
+	report: ImportReport_Deserialize,
+};
+
+export type PresetImportXmpResponse_Serialize = {
+	status: XmpImportStatus,
+	presetId: string | null,
+	existingPresetId: string | null,
+	report: ImportReport_Serialize,
+};
+
 /**  Localized free-text name for user/pack presets (REQ-L01-23). */
 export type PresetNameText = PresetNameText_Serialize | PresetNameText_Deserialize;
 
@@ -3663,10 +3771,18 @@ export type PrivacySettings = PrivacySettings_Serialize | PrivacySettings_Deseri
 
 export type PrivacySettings_Deserialize = {
 	air_gapped?: boolean,
+	telemetry?: boolean,
+	crash_reports?: boolean,
+	consent_version?: string | null,
+	consent_at?: string | null,
 };
 
 export type PrivacySettings_Serialize = {
 	air_gapped: boolean,
+	telemetry: boolean,
+	crash_reports: boolean,
+	consent_version: string | null,
+	consent_at: string | null,
 };
 
 /**  `camera_matrix | vn_neutral | camera_<x> | dcp:<hex>`. */
@@ -3757,6 +3873,26 @@ export type RenderPhase =
 
 /**  Quality of the frame a `dev://render-state` event is about. */
 export type RenderQuality = "interactive" | "settled";
+
+export type ReportField = ReportField_Serialize | ReportField_Deserialize;
+
+export type ReportField_Deserialize = {
+	crs: string,
+	value: string,
+	target?: string | null,
+	groupKey: string,
+	noteKey?: string | null,
+	detail?: string | null,
+};
+
+export type ReportField_Serialize = {
+	crs: string,
+	value: string,
+	target: string | null,
+	groupKey: string,
+	noteKey: string | null,
+	detail: string | null,
+};
 
 /**  Non-blocking load finding item for IPC. */
 export type ReportItemDto = ReportItemDto_Serialize | ReportItemDto_Deserialize;
@@ -4232,6 +4368,8 @@ export type WbPickResponse = {
 	clamped: boolean,
 	validFraction: number | null,
 };
+
+export type XmpImportStatus = "imported" | "duplicate" | "no_mapped_settings";
 
 /* Tauri Specta runtime */
 async function typedError<T, E>(result: Promise<T>): Promise<{ status: "ok"; data: T } | { status: "error"; error: E }> {

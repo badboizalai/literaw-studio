@@ -18,7 +18,7 @@ date:
 | AC-L02-07 | REQ-L02-14…16 | TC-INT-XMP-001, TC-UNIT-XMP-006 | Đạt một phần | `crates/literaw-preset/tests/xmp_import.rs` kiểm PV cũ, 68 trường COMMON_SET, coverage có CameraProfile và loại WB As Shot khỏi mẫu số. TC-INT-XMP-001 chờ bộ R1 do QA/Imaging xuất từ Lightroom/ACR có giấy phép. |
 | AC-L02-08 | REQ-L02-17 | TC-GOLD-XMP-001 | Chưa chạy (BLK-005) | |
 | AC-L02-09 | REQ-L02-18 | TC-UNIT-XMP-007 | Đạt một phần | `crates/literaw-preset/tests/xmp_map.rs` (`clean_room_sources_transform_log_and_resources_hygiene`) + lệnh Node trong `testdata/xmp/README.md` đạt: `xmp_map.toml` có nguồn clean-room hợp lệ, mọi transform số ≠ `id` có dòng nhật ký §4, `Cargo.lock` và `resources/` sạch, 25 tệp từ chối có nguồn. Còn chờ manifest R1 và xác nhận Legal. |
-| AC-L02-10 | REQ-L02-19, 20, 21, 24 | TC-E2E-XMP-001, TC-INT-XMP-002 | Chưa chạy | |
+| AC-L02-10 | REQ-L02-19, 20, 21, 24 | TC-E2E-XMP-001, TC-INT-XMP-002 | Đạt một phần | `crates/literaw-app/tests/xmp_import.rs` (3/3 xanh): kiểm nhập đơn (`TC-INT-XMP-001`: id `x_`, `crs:Name`/`crs:Group` chuẩn hóa, `provenance.source = import_xmp`, chính sách trùng Ask/Skip/Replace/KeepBoth, từ chối `.lrtemplate`/đuôi lạ/thiếu tệp) và nhập lô (`TC-INT-XMP-002`: `JobKind::PresetImportXmp` `"preset.import_xmp"`, tiến độ, hủy giữa chừng giữ preset đã nhập và ghi phần còn lại là hủy, `job://done` ≤ 16 KB, báo cáo từng tệp); `event_size.rs`, `jobs.rs`, `gen-contracts` (`apiVersion` 0.61.0) và `capability-audit` đạt. Phần UI/i18n (`TC-E2E-XMP-001`, REQ-L02-24) thuộc T-L02-06. |
 | AC-L02-11 | REQ-L02-22 | TC-UNIT-PRESET-015, TC-E2E-XMP-002 | Hoãn sau v1 (FR-121, CHG-0107) | |
 | AC-L02-12 | REQ-L02-23 | TC-PERF-XMP-001 | Đạt một phần | `cargo bench -p literaw-preset --bench xmp_import -- --quick` đo parse + map một tệp 64 KiB, p95 = 0,584 ms trên 1.000 mẫu trước khi đồng bộ main và 5,316 ms sau khi đồng bộ main (chạy cùng các kiểm tra cục bộ). Kiểm lô, UI và máy Tier B thuộc T-L02-08. |
 
@@ -43,7 +43,7 @@ date:
 ## 6. Vấn đề tồn đọng & ngoại lệ
 - **BLK-005 (Q6):** Chờ xác nhận bằng văn bản của Legal về dùng bản xuất Lightroom tự render cho `TC-GOLD-XMP-001`; khi chưa có, test `skipped(license)` và dùng đánh giá thị giác nội bộ, không chặn v1.
 - **Hiệu chỉnh REA-02 (Q4):** Đo thực nghiệm `tint_table`, `IncrementalTemperature` (`−3·v`) và `GrainFrequency` (`100 − v`), ghi vào `contracts/clean-room-sources.md` §4 và `testdata/rea/*.csv`.
-- **CHG cộng thêm SPEC-F04:** Cần CHG thêm `JobKind::PresetImportXmp` (`"preset.import_xmp"`) vào `REQ-F04-21` trước T-L02-05.
+- **CHG cộng thêm SPEC-F04:** `CHG-0111` đã được Tech Lead duyệt và triển khai `JobKind::PresetImportXmp` (`"preset.import_xmp"`) ở T-L02-05 (PR #765).
 - **Đồng bộ tài liệu sau triển khai (T-L02-10):** `06_DATA_MODEL_FORMATS.md` §4 (PV2012, Sharpness 1:1, `look.bw`), `02_UNIT_TEST_PLAN.md` (`TC-UNIT-PRESET-012`), `04_IMPLEMENTATION_PLAN.md` (`IMP-IO-009`).
 - **Hoãn sau v1 (CHG-0107):** `FR-121` xuất `.xmp` (`REQ-L02-22`, `AC-L02-11`, `T-L02-09`), mask cục bộ (Q5), trộn kênh B&W `GrayMixer*` (Q8), kiểu tối góc Paint Overlay (Q9).
 

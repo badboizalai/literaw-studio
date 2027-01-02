@@ -74,9 +74,9 @@ Ngoài spec: T-L01-01 → 02; T-L01-03, T-L03-01 → 04; T-L01-06, T-F04-06 → 
 - **Routing:** model=sonnet · effort=medium · agent=implementer-rust
 - **Test trước:** TC-INT-XMP-001, TC-INT-XMP-002 (gồm kiểm `job://done` ≤ 16 KB và `event_size.rs`)
 - **DoD:**
-  - [ ] Test xanh; `gen-contracts` và `capability-audit` sạch; tăng minor `apiVersion`
-  - [ ] fmt, clippy
-- **Trạng thái:** Todo
+  - [x] Test xanh; `gen-contracts` và `capability-audit` sạch; tăng minor `apiVersion`
+  - [x] fmt, clippy
+- **Trạng thái:** Done (PR #765)
 
 ## T-L02-06 — UI `ImportReportDialog` + badge + i18n vi/en + guide `#nhap-xmp-lut`
 - **Refs:** REQ-L02-15, REQ-L02-24, AC-L02-10, spec §6

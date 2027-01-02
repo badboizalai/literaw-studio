@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-preset-import-xmp-batch"
+description = "Enables the preset_import_xmp_batch command without any pre-configured scope."
+commands.allow = ["preset_import_xmp_batch"]
+
+[[permission]]
+identifier = "deny-preset-import-xmp-batch"
+description = "Denies the preset_import_xmp_batch command without any pre-configured scope."
+commands.deny = ["preset_import_xmp_batch"]
