@@ -3,7 +3,7 @@
   import CopyGroupsDialog from "../batch/CopyGroupsDialog.svelte";
   import MatchDialog from "../batch/MatchDialog.svelte";
   import SyncReportToast from "../batch/SyncReportToast.svelte";
-  import { createBatchStore, initialGroups } from "../batch/store.svelte";
+  import { createBatchStore, initialGroups, type LiquifySummary } from "../batch/store.svelte";
   import { help } from "../help/help.action";
   import { t } from "../i18n";
   import type { CopyGroup } from "../ipc/bindings";
@@ -20,7 +20,11 @@
 
   const store = createBatchStore((error) => fail(error));
   type Mode = "copy" | "sync";
+  type PendingLiquify =
+    | ({ mode: "sync"; source: string; targets: string[]; groups: CopyGroup[]; retouchScale?: number } & LiquifySummary)
+    | ({ mode: "paste"; targets: string[]; retouchScale?: number } & LiquifySummary);
   let dialog = $state.raw<{ mode: Mode; source: string; targets: string[]; initial: CopyGroup[] }>();
+  let liquifyConfirm = $state.raw<PendingLiquify>();
   let matching = $state.raw<{ primary: string; ids: string[] }>();
   let lastGroups = $state.raw<CopyGroup[]>();
   let copiedRetouchScale = $state<number>();
@@ -34,7 +38,7 @@
   onMount(store.connect);
 
   export function enabled(action: string) {
-    if (store.busy || dialog || matching) return false;
+    if (store.busy || dialog || liquifyConfirm || matching) return false;
     if (action === "edit.copy_settings") return !!selection.primary;
     if (offline) return false;
     if (action === "edit.paste_settings") return !!store.copiedGroups && selection.ids.size > 0;
@@ -43,7 +47,14 @@
 
   export function run(action: string) {
     if (!enabled(action)) return;
-    if (action === "edit.paste_settings") return store.paste([...selection.ids], copiedRetouchScale);
+    if (action === "edit.paste_settings") {
+      const targets = [...selection.ids];
+      if (store.copiedGroups?.includes("liquify")) {
+        void requestPasteLiquify(targets, copiedRetouchScale);
+        return;
+      }
+      return store.paste(targets, copiedRetouchScale);
+    }
     const source = selection.primary;
     if (!source) return;
     dialog = {
@@ -52,6 +63,22 @@
       targets: [...selection.ids].filter((id) => id !== source),
       initial: initialGroups(lastGroups ?? settings.value?.batch?.copy_groups_last),
     };
+  }
+
+  async function requestPasteLiquify(targets: string[], retouchScale?: number) {
+    const summary = await store.previewPasteLiquify(targets, retouchScale);
+    if (summary) liquifyConfirm = { mode: "paste", targets, retouchScale, ...summary };
+  }
+
+  function confirmLiquify() {
+    if (!liquifyConfirm || offline) return;
+    const pending = liquifyConfirm;
+    liquifyConfirm = undefined;
+    if (pending.mode === "sync") {
+      void store.sync(pending.source, pending.targets, pending.groups, pending.retouchScale, true);
+    } else {
+      void store.paste(pending.targets, pending.retouchScale, true);
+    }
   }
 
   function openMatch() {
@@ -76,7 +103,7 @@
   }
 
   export function undo() {
-    return offline || dialog || matching ? false : store.undo();
+    return offline || dialog || liquifyConfirm || matching ? false : store.undo();
   }
 
   export function metadataEdited() {
@@ -89,6 +116,11 @@
     if (mode === "sync") {
       if (offline) return 0;
       dialog = undefined;
+      if (groups.includes("liquify")) {
+        const summary = await store.previewSyncLiquify(source, targets, groups, retouchScale);
+        if (summary) liquifyConfirm = { mode: "sync", source, targets, groups, retouchScale, ...summary };
+        return 0;
+      }
       await store.sync(source, targets, groups, retouchScale);
       return 0;
     }
@@ -136,6 +168,18 @@
 {#if dialog}
   <CopyGroupsDialog mode={dialog.mode} initial={dialog.initial} targets={dialog.targets.length} busy={store.busy}
     onconfirm={confirm} onclose={() => (dialog = undefined)} />
+{/if}
+{#if liquifyConfirm}
+  {#await import("../batch/LiquifyConfirm.svelte") then { default: LiquifyConfirm }}
+    <LiquifyConfirm
+      images={liquifyConfirm.images}
+      faces={liquifyConfirm.faces}
+      level={liquifyConfirm.level}
+      busy={store.busy}
+      onconfirm={confirmLiquify}
+      oncancel={() => (liquifyConfirm = undefined)}
+    />
+  {/await}
 {/if}
 {#if matching}
   <MatchDialog primary={matching.primary} ids={matching.ids} {nameOf} onconfirm={match}
