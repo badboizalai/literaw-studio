@@ -97,7 +97,7 @@ status: Active
 - **Routing:** model=sonnet · effort=medium · agent=implementer-rust
 - **Test trước:** TC-INT-PKG-003
 - **DoD:** DoD chung + các test ở mục "Test trước" xanh trên `windows-latest`.
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #802) — chưa chạy `install-smoke.ps1` với bộ cài thật trên Windows.
 
 ## T-D01-10 — Job `build` trong `release.yml` (chưa ký) + `SHA256SUMS.txt`
 - **Refs:** REQ-D01-01, REQ-D01-05, REQ-D01-06, REQ-D01-19, `contracts/ci/release-build.yml`

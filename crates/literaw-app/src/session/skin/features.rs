@@ -26,12 +26,19 @@ pub(crate) fn feature_kind(kind: &str) -> Option<FeatureLayer> {
 
 fn layer_rank(kind: &str) -> u8 {
     match kind {
-        "eye_enhance" => 1,
-        "teeth_whiten" => 2,
-        "lip_color" => 3,
-        "liquify_face" => 4,
-        "liquify_manual" => 5,
-        _ => 0,
+        "blemish" => 0,
+        "wrinkle" => 1,
+        "dark_circle" => 2,
+        "skin_redness" => 3,
+        "skin_even" => 4,
+        "dnb_manual" => 6,
+        "skin_tone" => 7,
+        "eye_enhance" => 8,
+        "teeth_whiten" => 9,
+        "lip_color" => 10,
+        "liquify_face" => 11,
+        "liquify_manual" => 12,
+        _ => 5, // skin_smooth and legacy layers
     }
 }
 
@@ -347,6 +354,7 @@ impl EditSession {
             scale_fallback: false,
             feature_notices,
             liquify_notices: Vec::new(),
+            tone_notices: Vec::new(),
         })
     }
 }

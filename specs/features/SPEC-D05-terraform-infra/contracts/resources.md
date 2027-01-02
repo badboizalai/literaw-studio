@@ -23,7 +23,7 @@
 ## 3. D1
 | DB | Schema | Migration |
 |---|---|---|
-| `literaw-licenses-<env>` | `specs/features/SPEC-D04-license-trial-activation/contracts/worker-d1.sql` → `workers/license/migrations/` | `wrangler d1 migrations apply --remote` trong job apply (sau Terraform) |
+| `literaw-licenses-<env>` | `specs/features/SPEC-D04-license-trial-activation/contracts/worker-d1.sql` → `workers/license/migrations/` | `wrangler d1 migrations apply --remote` do người vận hành chạy sau Terraform, ngoài CI |
 
 ## 4. Rate limit & thông báo
 | Rule | Biểu thức | Ngưỡng | Hành động |
@@ -33,6 +33,8 @@
 | Notification `billing` | account | > 80% ngân sách tháng (biến `budget_usd`, mặc định 35) | email PM |
 
 ## 5. Sentry
+
+Vùng lấy từ `sentry_region`, mặc định EU. Nếu provider thiếu cờ scrub, QA/Release Engineer đặt thủ công và ghi checklist trước khi bật DSN. Xem các cổng triển khai trong spec §10.
 | Resource | Giá trị |
 |---|---|
 | Project | `literaw-desktop-<env>`, platform `native` |
@@ -40,7 +42,7 @@
 | Alert 1 | crash-free sessions < 99% trên release mới (≥ 100 phiên) → P1 |
 | Alert 2 | issue mới ảnh hưởng > 5% người dùng → P1 |
 | Scrub | data scrubber bật, scrub IP bật, "Store native crash reports" bật (minidump chỉ khi người dùng tick — SPEC-D06) |
-| Vùng | biến `sentry_region` (`us`/`de`) — chờ Q-21 |
+| Vùng | biến `sentry_region` (`eu` mặc định; có thể cấu hình `us`); cổng pháp lý vẫn mở |
 
 ## 6. Output (không sensitive trừ ghi chú)
 `releases_bucket`, `models_bucket`, `hostnames` (map), `d1_database_id`, `kv_namespace_id`, `sentry_dsn` (sensitive).

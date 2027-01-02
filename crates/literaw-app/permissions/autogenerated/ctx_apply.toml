@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-ctx-apply"
+description = "Enables the ctx_apply command without any pre-configured scope."
+commands.allow = ["ctx_apply"]
+
+[[permission]]
+identifier = "deny-ctx-apply"
+description = "Denies the ctx_apply command without any pre-configured scope."
+commands.deny = ["ctx_apply"]

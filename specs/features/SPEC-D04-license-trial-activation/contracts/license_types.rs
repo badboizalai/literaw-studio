@@ -1,5 +1,5 @@
 //! PHÁC THẢO — SPEC-D04. Crate `literaw-license` (không tauri, không mạng — 01_REPO_STRUCTURE).
-//! Deps: ed25519-dalek (verify_strict), base64, hmac, sha2, serde, serde_json, thiserror (Q-D04-03).
+//! Deps: ed25519-dalek (verify_strict), base64, hmac, sha2, serde, serde_json, thiserror (Q-D04-03: ưu tiên Cargo.lock; bổ sung BOM khi cargo deny check đạt).
 use serde::{Deserialize, Serialize};
 use std::time::SystemTime;
 
@@ -81,7 +81,7 @@ pub struct WatermarkSpec {
 }
 #[derive(Debug, Clone, Copy, PartialEq, Serialize)]
 pub enum Corner { BottomRight }
-/// Q-20: giá trị cho TrialExpired/Revoked có thể đổi; API giữ nguyên.
+/// TrialExpired và Revoked có cùng watermark; max_long_edge_px luôn là None ở 1.0.
 pub fn export_policy(state: LicenseState) -> ExportPolicy { unimplemented!() }
 
 pub struct LicenseStatus {
@@ -102,10 +102,17 @@ pub struct ActivationClaims { pub v: u8, pub lid: String, pub mh: String, pub ak
 /// "LRT1.<p>.<s>"; Ok chỉ khi chữ ký đúng (activation KeyRing), lid == license.lid và mh == machine hiện tại.
 pub fn verify_token(token: &str, keys: &KeyRing, license: &Claims, mh: &str) -> Result<ActivationClaims, LicenseError> { unimplemented!() }
 
-/// Mã yêu cầu offline "LRQ1-XXXXX-…" (Crockford base32, CRC-16/CCITT-FALSE) ≤ 80 ký tự.
+/// Mã LRQ1 dài đúng 88 ký tự (trần 96), theo plan §2.5.
+/// Thứ tự bit cao trước: ULID 128 bit, đủ 130 bit từ 26 ký tự RFC 4648 của `mh`,
+/// nonce 64 bit, app_major 8 bit, CRC-16/CCITT-FALSE 16 bit. Tính CRC trên
+/// 330 bit dữ liệu nối thêm 6 bit 0, rồi nối CRC trực tiếp vào 330 bit gốc.
+/// Sau tiền tố "LRQ1-" là 14 nhóm Crockford base32 chữ hoa, mỗi nhóm 5 ký tự,
+/// ngăn cách bằng "-". Bốn bit đệm 0 ở cuối giới hạn ký tự cuối là '0' hoặc 'G'.
 pub struct OfflineRequest { pub lid_bytes: [u8; 16], pub mh: String, pub nonce: [u8; 8], pub app_major: u8 }
 impl OfflineRequest {
     pub fn encode(&self) -> String { unimplemented!() }
+    /// Trả `Format` nếu sai độ dài, tiền tố, nhóm, bảng chữ cái, bit đệm hoặc CRC.
+    /// Khôi phục đủ 26 ký tự RFC 4648 của `mh`.
     pub fn decode(code: &str) -> Result<Self, LicenseError> { unimplemented!() }
 }
 /// "LRA1-…" = token LRT1 mã hóa Crockford base32 có nhóm; decode -> verify_token.
