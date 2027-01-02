@@ -10,7 +10,8 @@ const endpoint = process.env.LITERAW_E2E_CDP;
 const canvas = '#module-edit canvas[role="img"]';
 for (const key of ["effects.grain.amount", "effects.vignette.amount", "effects.glow.main", "effects.halation.main"]) {
   // TC-PERF-FX-002
-  test(`TC-PERF-FX-002 native ${key} drag`, async ({}, info) => {
+  test(`TC-PERF-FX-002 native ${key} drag`, async () => {
+    const info = test.info();
     test.skip(!endpoint, "Requires a Windows WebView2 CDP endpoint with a decoded 24 MP photo");
     const tier = process.env.LITERAW_BENCH_TIER;
     if (tier !== "A" && tier !== "B" && tier !== "C") {
