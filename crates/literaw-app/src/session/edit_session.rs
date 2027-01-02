@@ -17,8 +17,8 @@ use literaw_core::graph::{
 };
 use literaw_core::guard::{
     Action, ActionDiff, ActionMeasurements, ActionPlan, DefaultGuardrailEngine, FaceInputs,
-    GuardInputs, GuardState, GuardrailEngine, ResolvedContext, Rule, Warning, dismiss_active,
-    plan_action,
+    GuardInputs, GuardState, GuardrailEngine, LimitItem, LimitReport, ResolvedContext, Rule,
+    Warning, dismiss_active, plan_action,
 };
 use literaw_core::optics::{ExifLensQuery, resolve::ImageLens};
 use literaw_core::params::{
@@ -29,6 +29,7 @@ use literaw_io::sidecar::{
     History, PatchError, PatchOp, SidecarDoc, SnapshotError, SourceInfo, UndoBatchOutcome,
     WritePolicy,
 };
+use literaw_retouch::guard::meter_for_face;
 use serde_json::{Value, json};
 use tokio_util::sync::CancellationToken;
 
@@ -40,12 +41,16 @@ use super::lens_db::LensDbHandle;
 use super::open::{Autosave, history_persist};
 use super::skin::SkinState;
 use super::thumbnail::PriorityGate;
-use crate::batch::{autosync::AutoSync, sidecar_code};
+use crate::batch::{autosync::AutoSync, resolve_context, sidecar_code};
 use crate::ipc::error::{ErrorCode, IpcError};
 use crate::ipc::events::{
-    DevParamsChanged, DevRenderState, ParamsVersion, RenderPhase, RenderQuality,
+    DevGuardChanged, DevGuardLimit, DevGuardMeter, DevParamsChanged, DevRenderState, ParamsVersion,
+    RenderPhase, RenderQuality,
 };
 use crate::ipc::mask::{ActiveStroke, MaskWatch};
+use crate::ipc::retouch_guardrails::{
+    GuardEvent, GuardLimitReport, GuardListResp, GuardMeter, GuardSink, GuardWarning, fit,
+};
 use crate::preset::plan::Active;
 
 /// Finest level of a preset preview (REQ-L01-18).
@@ -96,6 +101,17 @@ struct GuardSession {
     state: GuardState,
     observation: Option<Arc<GuardObservation>>,
     preview: Option<GuardPreview>,
+    limit: Option<PendingLimit>,
+    /// Warnings of the last `dev://guard-changed`.
+    sent: Vec<GuardWarning>,
+}
+
+/// A report "Áp đủ mức" can still apply (REQ-R06-20).
+struct PendingLimit {
+    id: String,
+    version: u32,
+    context_id: Option<String>,
+    items: Vec<LimitItem>,
 }
 
 #[derive(Clone)]
@@ -157,6 +173,7 @@ pub struct EditSession {
     guard: Mutex<GuardSession>,
     history: Sender<ParamChange>,
     pub(crate) auto_sync: Arc<OnceLock<Weak<AutoSync>>>,
+    pub(crate) guard_sink: Arc<OnceLock<GuardSink>>,
     pub(crate) gate: Arc<PriorityGate>,
     emit: Box<dyn Fn(DevParamsChanged) + Send + Sync>,
     /// Image whose sidecar holds these params.
@@ -213,6 +230,7 @@ impl EditSession {
             guard: Mutex::default(),
             history,
             auto_sync: Arc::default(),
+            guard_sink: Arc::default(),
             gate: Arc::default(),
             emit: Box::new(emit),
             image: None,
@@ -615,6 +633,164 @@ impl EditSession {
         }
     }
 
+    /// Changes of the pending preview; empty without one.
+    pub(crate) fn guard_preview_diff(&self) -> Vec<ActionDiff> {
+        self.guard()
+            .preview
+            .as_ref()
+            .map_or_else(Vec::new, |p| p.plan.diff.clone())
+    }
+
+    fn stored_context_id(&self) -> Option<String> {
+        self.stored_context()
+            .and_then(|(is_new, id)| (!is_new).then_some(id).flatten())
+    }
+
+    /// The context of `meta.context_id`, or `none`.
+    pub(crate) fn guard_context(&self) -> ResolvedContext {
+        resolve_context(self.stored_context_id().as_deref())
+    }
+
+    /// Warnings, bars and context of the current version; empty while it is not measured.
+    #[must_use]
+    pub fn guard_list(&self) -> GuardListResp {
+        let observation = self.guard_observation(&self.store());
+        let Some(observation) = observation else {
+            return GuardListResp {
+                warnings: Vec::new(),
+                meter: Vec::new(),
+                context: self.guard_context().into(),
+            };
+        };
+        let warnings = self.guard_warnings(&ActionMeasurements::default());
+        GuardListResp {
+            warnings: warnings.iter().map(Into::into).collect(),
+            meter: observation
+                .faces
+                .iter()
+                .map(|face| {
+                    let (bars, plastic) = meter_for_face(face, &observation.context);
+                    GuardMeter {
+                        face_id: face.face_id.clone(),
+                        bars: bars.into(),
+                        plastic,
+                    }
+                })
+                .collect(),
+            context: observation.context.clone().into(),
+        }
+    }
+
+    /// Evaluates the measures of `version` and sends `dev://guard-changed` and `-meter`.
+    pub(crate) fn refresh_guard(&self, version: u32, inputs: &GuardInputs) {
+        if !self.update_guard(version, self.guard_context(), inputs) {
+            return;
+        }
+        let Some(sink) = self.guard_sink.get() else {
+            return;
+        };
+        let list = self.guard_list();
+        let changed = {
+            let mut guard = self.guard();
+            let changed = guard.sent != list.warnings;
+            guard.sent.clone_from(&list.warnings);
+            changed
+        };
+        if changed {
+            tracing::debug!(count = list.warnings.len(), "guard warnings changed");
+            let mut event = DevGuardChanged {
+                session_id: self.id.clone(),
+                params_version: version,
+                warnings: list.warnings,
+            };
+            fit(&mut event, |e| {
+                e.warnings.pop();
+            });
+            sink(GuardEvent::Changed(event));
+        }
+        for meter in list.meter {
+            sink(GuardEvent::Meter(DevGuardMeter {
+                session_id: self.id.clone(),
+                params_version: version,
+                face_id: meter.face_id,
+                bars: meter.bars,
+                plastic: meter.plastic,
+            }));
+        }
+    }
+
+    /// Keeps the report of a committed automatic edit and sends `dev://guard-limit`.
+    pub(crate) fn report_limit(&self, version: u32, report: LimitReport) {
+        if report.items.is_empty() {
+            return;
+        }
+        let id = format!("limit-{}-{}", self.id, self.next_mask_op());
+        let context_id = self.stored_context_id();
+        tracing::debug!(count = report.items.len(), "parameters limited");
+        let wire = GuardLimitReport::from(&report);
+        self.guard().limit = Some(PendingLimit {
+            id: id.clone(),
+            version,
+            context_id,
+            items: report.items,
+        });
+        if let Some(sink) = self.guard_sink.get() {
+            let mut event = DevGuardLimit {
+                session_id: self.id.clone(),
+                params_version: version,
+                report_id: id,
+                report: wire,
+            };
+            fit(&mut event, |e| {
+                e.report.items.pop();
+            });
+            sink(GuardEvent::Limit(event));
+        }
+    }
+
+    /// Writes the requested values of report `report_id` as one History step.
+    ///
+    /// # Errors
+    /// `E_INVALID_STATE` once the report, its version or its context is out of date, or it was
+    /// applied; the read-only code of the session.
+    pub fn guard_apply_full(&self, report_id: &str) -> Result<ParamsVersion, IpcError> {
+        let invalid = || IpcError::new(ErrorCode::InvalidState);
+        let context_id = self.stored_context_id();
+        self.change(|store| {
+            let items = {
+                let guard = self.guard();
+                guard
+                    .limit
+                    .as_ref()
+                    .filter(|p| {
+                        p.id == report_id
+                            && p.version == store.rev()
+                            && p.context_id == context_id
+                            && !self.closed.is_cancelled()
+                    })
+                    .map(|p| p.items.clone())
+                    .ok_or_else(invalid)?
+            };
+            let mut root = json!({"retouch": {"layers": store.get().retouch.layers}});
+            for item in &items {
+                let value = root.pointer_mut(&item.path).ok_or_else(invalid)?;
+                *value = if value.is_boolean() {
+                    json!(item.requested != 0)
+                } else {
+                    json!(item.requested)
+                };
+            }
+            let change = store.apply_merge_patch(
+                &root,
+                Some("common.history.guard_apply_full".to_owned()),
+                Some(format!("guard:{report_id}")),
+                ChangeSource::Ui,
+            )?;
+            self.guard().limit = None;
+            Ok::<_, IpcError>(change)
+        })
+    }
+
     /// Preview the complete action, running candidate measurements outside the edit lock.
     ///
     /// # Errors
@@ -932,6 +1108,8 @@ impl EditSession {
             let mut guard = self.guard();
             guard.observation = None;
             guard.preview = None;
+            guard.limit = None;
+            self.skin.changed();
         }
         Ok(())
     }

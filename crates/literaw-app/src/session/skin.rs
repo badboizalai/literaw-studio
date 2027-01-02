@@ -18,7 +18,10 @@ use literaw_core::params::mask::STROKE_BUDGET_MAX;
 use literaw_core::params::{ChangeSource, DevelopParams};
 use literaw_retouch::features::FeatureMetrics;
 use literaw_retouch::features::metrics::{FeatureCrop, FeatureMeter};
-use literaw_retouch::guard::{ResolvedContext, resolve};
+use literaw_retouch::guard::{
+    FaceInputs, GuardInputs, LimitItem, LimitParams, LimitReport, LimitSource, ProposedLayer,
+    ResolvedContext, limit, plastic_score, resolve,
+};
 use literaw_retouch::liquify::{EmbedConfig, FaceEmbedder, ImageLiquifyMetrics, LiquifyMetrics};
 use literaw_retouch::skin::metrics::SkinMetrics;
 use literaw_retouch::skin::{
@@ -50,13 +53,73 @@ pub use liquify::{
 };
 pub(crate) use liquify::{LiquifyLayerKind, liquify_kind};
 pub(crate) use tone::tone_kind;
-use tone::{plan_auto_tone, upsert_auto_layer, write_auto_tone};
+use tone::{plan_auto_tone, tone_requested, upsert_auto_layer, write_auto_tone};
 
 /// Face width of the observation crop (feature-color-math.md §6).
 const FEATURE_CROP_W: f32 = 384.0;
 const LABEL: &str = "common.history.skin_retouch";
 /// Quiet time after the last edit before the metrics are measured.
 const DEBOUNCE: Duration = Duration::from_millis(150);
+
+/// What each automatic layer of `ret_apply_auto` asks for before the context caps.
+fn auto_requested<'a>(
+    skin_faces: impl Iterator<Item = &'a str>,
+    features: &[(&Face, LimitParams)],
+    smooth: &SkinSmoothParams,
+    tone: &[(&'static str, LimitParams)],
+) -> Vec<(&'static str, String, LimitParams)> {
+    let mut requested = Vec::new();
+    for face_id in skin_faces {
+        requested.push((
+            "skin_smooth",
+            face_id.to_owned(),
+            LimitParams::SkinSmooth(smooth.clone()),
+        ));
+        for (kind, params) in tone {
+            requested.push((*kind, face_id.to_owned(), params.clone()));
+        }
+    }
+    for (face, params) in features {
+        let kind = match params {
+            LimitParams::EyeEnhance(_) => "eye_enhance",
+            _ => "teeth_whiten",
+        };
+        requested.push((kind, format_face_id(face.face_id), params.clone()));
+    }
+    requested
+}
+
+/// Holds the requested values of the automatic layers to `context` (REQ-R06-20) and lists what
+/// changed. Only `skin_smooth` is written here: the R03 and R04 writers already apply the same
+/// caps.
+fn limit_auto(
+    layers: &mut [Value],
+    requested: Vec<(&str, String, LimitParams)>,
+    context: &ResolvedContext,
+    source: LimitSource,
+) -> Result<Vec<LimitItem>, IpcError> {
+    let unknown = || IpcError::new(ErrorCode::Unknown);
+    let proposed = requested
+        .into_iter()
+        .filter_map(|(kind, face_id, params)| {
+            let index = layers.iter().position(|l| {
+                l["type"] == kind && l["auto"] == true && l["face_ref"]["faceId"] == face_id
+            })?;
+            Some(ProposedLayer {
+                index,
+                face_id: Some(face_id),
+                params,
+            })
+        })
+        .collect();
+    let (limited, report) = limit(source, proposed, context, None).map_err(|_| unknown())?;
+    for layer in limited {
+        if let LimitParams::SkinSmooth(p) = layer.params {
+            layers[layer.index]["params"] = serde_json::to_value(p).map_err(|_| unknown())?;
+        }
+    }
+    Ok(report.items)
+}
 
 /// The face-skin plane of one face.
 #[derive(Debug, Clone)]
@@ -239,6 +302,13 @@ fn measure(session: &Weak<EditSession>, backend: &dyn SkinBackend, wake: &Receiv
         } else {
             (Vec::new(), ImageLiquifyMetrics::default(), Vec::new())
         };
+        let inputs = guard_inputs(
+            &params,
+            &metrics,
+            &features,
+            &liquify,
+            image_liquify.image_line_bend_count,
+        );
         *session.skin.metrics() = Measured {
             version,
             skin: metrics,
@@ -247,6 +317,41 @@ fn measure(session: &Weak<EditSession>, backend: &dyn SkinBackend, wake: &Receiv
             image_liquify,
             liquify_notices,
         };
+        session.refresh_guard(version, &inputs);
+    }
+}
+
+/// The R01..R05 measures of one version as SPEC-R06 inputs, faces in the order of the skin
+/// metrics.
+///
+/// shortcut: no `skin_line_dev_deg` (G-06) until a backend gives skin chroma samples.
+fn guard_inputs(
+    params: &DevelopParams,
+    skin: &[SkinMetrics],
+    features: &[FeatureMetrics],
+    liquify: &[LiquifyMetrics],
+    bends: u32,
+) -> GuardInputs {
+    let mut seen = BTreeSet::new();
+    let faces = skin
+        .iter()
+        .map(|m| &m.face_id)
+        .chain(features.iter().map(|m| &m.face_id))
+        .chain(liquify.iter().map(|m| &m.face_id))
+        .filter(|id| seen.insert(id.as_str()))
+        .map(|id| FaceInputs {
+            face_id: id.clone(),
+            skin: skin.iter().find(|m| &m.face_id == id).cloned(),
+            features: features.iter().find(|m| &m.face_id == id).cloned(),
+            liquify: liquify.iter().find(|m| &m.face_id == id).cloned(),
+            skin_line_dev_deg: None,
+        })
+        .collect();
+    GuardInputs {
+        faces,
+        grain_amount: u8::try_from(params.effects.grain.amount).ok(),
+        image_line_bend_count: Some(bends),
+        batch: None,
     }
 }
 
@@ -568,6 +673,7 @@ impl EditSession {
             skin_tone,
             None,
             1.0,
+            LimitSource::Auto,
         )
     }
 
@@ -582,6 +688,7 @@ impl EditSession {
         skin_tone: Option<SkinToneWire>,
         tone_amount_override: Option<u8>,
         scale: f32,
+        source: LimitSource,
     ) -> Result<ApplyAutoResult, IpcError> {
         let (backend, _) = self
             .skin
@@ -643,6 +750,17 @@ impl EditSession {
         let tone_notices = tone_plan.notices.clone();
         let blemish = self.blemish_plan_auto(backend.as_ref(), &chosen, context, &mut skipped)?;
 
+        let requested = auto_requested(
+            targets.iter().map(|t| t.1.as_str()),
+            &feature_targets,
+            &defaults,
+            &tone_requested(level, skin_tone, tone_amount_override, scale),
+        );
+        let mut report = LimitReport {
+            source,
+            items: Vec::new(),
+        };
+
         let (layer_ids, params_version) = self.skin_commit(|layers, _| {
             let mut ids = Vec::new();
             for (_, face_id, bbox, ai) in targets {
@@ -659,8 +777,10 @@ impl EditSession {
             write_auto_tone(self, layers, tone_plan, &mut ids)?;
             write_auto_features(self, layers, feature_targets, context, &mut ids)?;
             self.blemish_write_auto(layers, blemish, &mut ids)?;
+            report.items = limit_auto(layers, requested, context, source)?;
             Ok(ids)
         })?;
+        self.report_limit(params_version, report);
         Ok(ApplyAutoResult {
             layer_ids,
             params_version,
@@ -789,6 +909,13 @@ impl EditSession {
         let version = self.version();
         let faces = self.skin_metrics_of(version);
         let measured = self.skin.metrics();
+        let current = if measured.version == version {
+            measured.skin.as_slice()
+        } else {
+            &[]
+        };
+        let plastic = current.first().map_or(0.0, plastic_score);
+        let level = current.iter().map(|m| m.level_effective).max().unwrap_or(0);
         let (features, liquify, image_liquify, liquify_notices) = if measured.version == version {
             (
                 measured
@@ -814,6 +941,8 @@ impl EditSession {
         };
         SkinMetricsResp {
             trs: faces.first().map(|f| f.trs),
+            plastic,
+            level,
             faces,
             features,
             liquify,

@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-guard-apply-full"
+description = "Enables the guard_apply_full command without any pre-configured scope."
+commands.allow = ["guard_apply_full"]
+
+[[permission]]
+identifier = "deny-guard-apply-full"
+description = "Denies the guard_apply_full command without any pre-configured scope."
+commands.deny = ["guard_apply_full"]

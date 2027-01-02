@@ -16,6 +16,7 @@ pub mod mask_ai;
 pub mod mask_overlay;
 pub mod retouch_blemish;
 pub mod retouch_faces;
+pub mod retouch_guardrails;
 pub mod retouch_liquify;
 pub mod retouch_skin;
 pub mod settings;
@@ -96,6 +97,10 @@ pub fn commands() -> Commands<tauri::Wry> {
         retouch_skin::ret_layer_delete,
         retouch_skin::ret_get_metrics,
         retouch_skin::ret_set_overlay,
+        retouch_guardrails::guard_list,
+        retouch_guardrails::guard_action,
+        retouch_guardrails::guard_dismiss,
+        retouch_guardrails::guard_apply_full,
         retouch_liquify::ret_liquify_brush_begin,
         retouch_liquify::ret_liquify_brush_append,
         retouch_liquify::ret_liquify_brush_end,
@@ -246,6 +251,10 @@ pub fn events() -> Events {
         events::DevOpenFailed,
         events::DevMaskState,
         events::DevHealState,
+        events::DevGuardChanged,
+        events::DevGuardMeter,
+        events::DevGuardLimit,
+        events::DevGuardBatch,
         crate::session::frames::DevPreviewFrame,
         crate::session::events::DevSidecarState,
         crate::session::history_commands::DevHistoryChanged,

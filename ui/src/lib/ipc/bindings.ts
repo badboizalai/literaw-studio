@@ -473,6 +473,29 @@ export const commands = {
 	 */
 	retSetOverlay: (sessionId: string, overlay: OverlayKind, options?: InvokeOptions) => typedError<null, IpcError_Serialize>(__TAURI_INVOKE("ret_set_overlay", { sessionId, overlay }, options)),
 	/**
+	 * # Errors
+	 * `E_NOT_FOUND` for an unknown session.
+	 */
+	guardList: (sessionId: string, options?: InvokeOptions) => typedError<GuardListResp_Serialize, IpcError_Serialize>(__TAURI_INVOKE("guard_list", { sessionId }, options)),
+	/**
+	 * With `preview` only the changes and their version come back; a commit must send that version.
+	 * 
+	 * # Errors
+	 * `E_NOT_FOUND` for an unknown session; `E_INVALID_ARG` for an action that changes nothing or a
+	 * commit without a version; `E_INVALID_STATE` once the warning or the version is out of date.
+	 */
+	guardAction: (sessionId: string, rule: GuardRule, faceId: string | null, action: GuardAction, preview: boolean, expectedParamsVersion: number | null, options?: InvokeOptions) => typedError<GuardActionResp, IpcError_Serialize>(__TAURI_INVOKE("guard_action", { sessionId, rule, faceId, action, preview, expectedParamsVersion }, options)),
+	/**
+	 * # Errors
+	 * `E_NOT_FOUND` for an unknown session; `E_INVALID_STATE` if the warning is gone.
+	 */
+	guardDismiss: (sessionId: string, rule: GuardRule, faceId: string | null, options?: InvokeOptions) => typedError<null, IpcError_Serialize>(__TAURI_INVOKE("guard_dismiss", { sessionId, rule, faceId }, options)),
+	/**
+	 * # Errors
+	 * `E_NOT_FOUND` for an unknown session; `E_INVALID_STATE` for an expired or used report.
+	 */
+	guardApplyFull: (sessionId: string, reportId: string, options?: InvokeOptions) => typedError<ParamsVersion, IpcError_Serialize>(__TAURI_INVOKE("guard_apply_full", { sessionId, reportId }, options)),
+	/**
 	 * Starts a manual liquify brush stroke (`REQ-R05-16`).
 	 * 
 	 * # Errors
@@ -1159,6 +1182,10 @@ export const events = {
 	appLocaleChanged: makeEvent<AppLocaleChanged, AppLocaleChanged>("app://locale-changed"),
 	appOpenPaths: makeEvent<AppOpenPaths, AppOpenPaths>("app://open-paths"),
 	devDegraded: makeEvent<DevDegraded_Serialize, DevDegraded_Deserialize>("dev://degraded"),
+	devGuardBatch: makeEvent<DevGuardBatch_Serialize, DevGuardBatch_Deserialize>("dev://guard-batch"),
+	devGuardChanged: makeEvent<DevGuardChanged_Serialize, DevGuardChanged_Deserialize>("dev://guard-changed"),
+	devGuardLimit: makeEvent<DevGuardLimit_Serialize, DevGuardLimit_Deserialize>("dev://guard-limit"),
+	devGuardMeter: makeEvent<DevGuardMeter_Serialize, DevGuardMeter_Deserialize>("dev://guard-meter"),
 	devHealState: makeEvent<DevHealState_Serialize, DevHealState_Deserialize>("dev://heal-state"),
 	devHistoryChanged: makeEvent<DevHistoryChanged, DevHistoryChanged>("dev://history-changed"),
 	devMaskState: makeEvent<DevMaskState, DevMaskState>("dev://mask-state"),
@@ -1884,6 +1911,78 @@ export type DevDegraded_Serialize = {
 	path?: string,
 };
 
+/**  G-10, once at the end of a batch (`dev://guard-batch`). */
+export type DevGuardBatch = DevGuardBatch_Serialize | DevGuardBatch_Deserialize;
+
+/**  G-10, once at the end of a batch (`dev://guard-batch`). */
+export type DevGuardBatch_Deserialize = {
+	batchId: string,
+	warning: GuardWarning_Deserialize,
+};
+
+/**  G-10, once at the end of a batch (`dev://guard-batch`). */
+export type DevGuardBatch_Serialize = {
+	batchId: string,
+	warning: GuardWarning_Serialize,
+};
+
+/**  The warnings of an image changed (`dev://guard-changed`, SPEC-R06). */
+export type DevGuardChanged = DevGuardChanged_Serialize | DevGuardChanged_Deserialize;
+
+/**  The warnings of an image changed (`dev://guard-changed`, SPEC-R06). */
+export type DevGuardChanged_Deserialize = {
+	sessionId: string,
+	paramsVersion: number,
+	warnings: GuardWarning_Deserialize[],
+};
+
+/**  The warnings of an image changed (`dev://guard-changed`, SPEC-R06). */
+export type DevGuardChanged_Serialize = {
+	sessionId: string,
+	paramsVersion: number,
+	warnings: GuardWarning_Serialize[],
+};
+
+/**  An automatic source held parameters back (`dev://guard-limit`). */
+export type DevGuardLimit = DevGuardLimit_Serialize | DevGuardLimit_Deserialize;
+
+/**  An automatic source held parameters back (`dev://guard-limit`). */
+export type DevGuardLimit_Deserialize = {
+	sessionId: string,
+	paramsVersion: number,
+	reportId: string,
+	report: GuardLimitReport_Deserialize,
+};
+
+/**  An automatic source held parameters back (`dev://guard-limit`). */
+export type DevGuardLimit_Serialize = {
+	sessionId: string,
+	paramsVersion: number,
+	reportId: string,
+	report: GuardLimitReport_Serialize,
+};
+
+/**  Panel bars of one face after a measurement (`dev://guard-meter`). */
+export type DevGuardMeter = DevGuardMeter_Serialize | DevGuardMeter_Deserialize;
+
+/**  Panel bars of one face after a measurement (`dev://guard-meter`). */
+export type DevGuardMeter_Deserialize = {
+	sessionId: string,
+	paramsVersion: number,
+	faceId: string,
+	bars: GuardMeterBars_Deserialize,
+	plastic?: number | null,
+};
+
+/**  Panel bars of one face after a measurement (`dev://guard-meter`). */
+export type DevGuardMeter_Serialize = {
+	sessionId: string,
+	paramsVersion: number,
+	faceId: string,
+	bars: GuardMeterBars_Serialize,
+	plastic: number | null,
+};
+
 /**  Emitted when the task of a heal op changes state (SPEC-M06 `contracts/ipc-heal.md` §2). */
 export type DevHealState = DevHealState_Serialize | DevHealState_Deserialize;
 
@@ -2373,6 +2472,144 @@ export type GpuSettings_Serialize = {
 export type GpuTier = "A" | "B" | "C";
 
 export type GpuVerdict = "ready" | "slow" | "cpu" | "unknown";
+
+export type GuardAction = "natural" | "restore_texture" | "reduce_to_limit" | "protect_lines" | "why" | "dismiss";
+
+export type GuardActionResp = {
+	diff: GuardDiff[],
+	paramsVersion: number,
+};
+
+export type GuardContext = {
+	id: string,
+	retouchLevel: number,
+	smoothingPct: number | null,
+	liquifyMaxPct: GuardLiquifyCaps,
+	maxDeltaL: number | null,
+	grainLevel: number,
+	rulesEnabled: { [key in string]: boolean },
+	overrides: { [key in string]: number | null },
+};
+
+export type GuardDiff = {
+	path: string,
+	from: ParamsJson,
+	to: ParamsJson,
+};
+
+export type GuardLimitItem = GuardLimitItem_Serialize | GuardLimitItem_Deserialize;
+
+export type GuardLimitItem_Deserialize = {
+	faceId?: string | null,
+	path: string,
+	requested: number,
+	applied: number,
+	reasonKey: string,
+	rule?: GuardRule | null,
+};
+
+export type GuardLimitItem_Serialize = {
+	faceId: string | null,
+	path: string,
+	requested: number,
+	applied: number,
+	reasonKey: string,
+	rule: GuardRule | null,
+};
+
+export type GuardLimitReport = GuardLimitReport_Serialize | GuardLimitReport_Deserialize;
+
+export type GuardLimitReport_Deserialize = {
+	source: GuardLimitSource,
+	items: GuardLimitItem_Deserialize[],
+};
+
+export type GuardLimitReport_Serialize = {
+	source: GuardLimitSource,
+	items: GuardLimitItem_Serialize[],
+};
+
+export type GuardLimitSource = "auto" | "preset" | "sync" | "natural" | "manual";
+
+export type GuardLiquifyCaps = {
+	face: number | null,
+	eye: number | null,
+	body: number | null,
+};
+
+export type GuardListResp = GuardListResp_Serialize | GuardListResp_Deserialize;
+
+export type GuardListResp_Deserialize = {
+	warnings: GuardWarning_Deserialize[],
+	meter: GuardMeter_Deserialize[],
+	context: GuardContext,
+};
+
+export type GuardListResp_Serialize = {
+	warnings: GuardWarning_Serialize[],
+	meter: GuardMeter_Serialize[],
+	context: GuardContext,
+};
+
+export type GuardMeter = GuardMeter_Serialize | GuardMeter_Deserialize;
+
+export type GuardMeterBars = GuardMeterBars_Serialize | GuardMeterBars_Deserialize;
+
+export type GuardMeterBars_Deserialize = {
+	skin?: number | null,
+	shape?: number | null,
+	color?: number | null,
+	features?: number | null,
+};
+
+export type GuardMeterBars_Serialize = {
+	skin: number | null,
+	shape: number | null,
+	color: number | null,
+	features: number | null,
+};
+
+export type GuardMeter_Deserialize = {
+	faceId: string,
+	bars: GuardMeterBars_Deserialize,
+	plastic?: number | null,
+};
+
+export type GuardMeter_Serialize = {
+	faceId: string,
+	bars: GuardMeterBars_Serialize,
+	plastic: number | null,
+};
+
+export type GuardRule = "G01" | "G02" | "G03" | "G04" | "G05" | "G06" | "G07" | "G08" | "G09" | "G10" | "G11" | "G12" | "G13";
+
+export type GuardSeverity = "info" | "yellow" | "red";
+
+export type GuardWarning = GuardWarning_Serialize | GuardWarning_Deserialize;
+
+export type GuardWarning_Deserialize = {
+	rule: GuardRule,
+	severity: GuardSeverity,
+	faceId?: string | null,
+	metric: string,
+	value: number | null,
+	threshold: number | null,
+	messageKey: string,
+	params: { [key in string]: ParamValue },
+	actions: GuardAction[],
+};
+
+export type GuardWarning_Serialize = {
+	rule: GuardRule,
+	severity: GuardSeverity,
+	faceId: string | null,
+	metric: string,
+	value: number | null,
+	threshold: number | null,
+	messageKey: string,
+	params: { [key in string]: ParamValue },
+	actions: GuardAction[],
+};
 
 export type HealAdded = HealAdded_Serialize | HealAdded_Deserialize;
 
@@ -4124,6 +4361,10 @@ export type SkinMetricsResp = SkinMetricsResp_Serialize | SkinMetricsResp_Deseri
 
 export type SkinMetricsResp_Deserialize = {
 	trs?: number | null,
+	/**  Of the largest face; 0 while not measured (REQ-R06-23). */
+	plastic: number | null,
+	/**  Highest effective level of all faces; 0 without one. */
+	level: number,
 	faces: SkinMetricsDto_Deserialize[],
 	features: FeatureMetricsDto_Deserialize[],
 	liquify: LiquifyMetricsDto_Deserialize[],
@@ -4134,6 +4375,10 @@ export type SkinMetricsResp_Deserialize = {
 
 export type SkinMetricsResp_Serialize = {
 	trs: number | null,
+	/**  Of the largest face; 0 while not measured (REQ-R06-23). */
+	plastic: number | null,
+	/**  Highest effective level of all faces; 0 without one. */
+	level: number,
 	faces: SkinMetricsDto_Serialize[],
 	features: FeatureMetricsDto_Serialize[],
 	liquify: LiquifyMetricsDto_Serialize[],

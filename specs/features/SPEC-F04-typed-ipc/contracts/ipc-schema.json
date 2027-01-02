@@ -533,6 +533,42 @@
     {
       "args": [
         "sessionId",
+        "rule",
+        "faceId",
+        "action",
+        "preview",
+        "expectedParamsVersion"
+      ],
+      "name": "guard_action",
+      "returns": true
+    },
+    {
+      "args": [
+        "sessionId",
+        "reportId"
+      ],
+      "name": "guard_apply_full",
+      "returns": true
+    },
+    {
+      "args": [
+        "sessionId",
+        "rule",
+        "faceId"
+      ],
+      "name": "guard_dismiss",
+      "returns": true
+    },
+    {
+      "args": [
+        "sessionId"
+      ],
+      "name": "guard_list",
+      "returns": true
+    },
+    {
+      "args": [
+        "sessionId",
         "mode",
         "viewPt",
         "r",

@@ -95,10 +95,10 @@ Routing SDD §7.2: logic luật/limit/phân giải = Sonnet medium–high; IPC/U
 - **Routing:** model=sonnet · effort=medium · agent=implementer-rust
 - **Test trước:** TC-INT-GRD-001 (đếm ảnh đủ điều kiện thực sự áp, báo G-10 một lần/lô), TC-INT-GRD-005 (0 byte mạng, log sạch; thiếu phiên, báo cáo hết hiệu lực)
 - **DoD:**
-  - [ ] Code + test xanh; kiểu TS sinh bởi tauri-specta
-  - [ ] fmt, clippy -D warnings
-  - [ ] RTM + verification.md cập nhật
-- **Trạng thái:** Todo
+  - [x] Code + test xanh; kiểu TS sinh bởi tauri-specta
+  - [x] fmt, clippy -D warnings
+  - [x] RTM + verification.md cập nhật
+- **Trạng thái:** Done (PR #TBD)
 
 ## T-R06-08 — UI: panel, toast, LimitNotice, a11y
 - **Refs:** REQ-R06-16, REQ-R06-17, REQ-R06-18, REQ-R06-20, REQ-R06-26
