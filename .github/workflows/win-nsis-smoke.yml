@@ -40,7 +40,12 @@ jobs:
           git clone --quiet https://github.com/microsoft/vcpkg $root
           git -C $root checkout --quiet $baseline
           & "$root\bootstrap-vcpkg.bat" -disableMetrics
-          & "$root\vcpkg.exe" install libjpeg-turbo zlib libspng --triplet x64-windows --clean-after-build
+          Push-Location $root
+          try {
+            & "$root\vcpkg.exe" install libjpeg-turbo zlib libspng --triplet x64-windows --vcpkg-root=$root --clean-after-build
+          } finally {
+            Pop-Location
+          }
           $codec = "$root\installed\x64-windows"
           @(
             "CODEC_BIN=$codec\bin"
