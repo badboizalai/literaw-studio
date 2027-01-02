@@ -965,6 +965,7 @@ impl EditSession {
             metrics: self.skin_metrics_of(params_version),
             scale_fallback: false,
             feature_notices: Vec::new(),
+            liquify_notices: Vec::new(),
         })
     }
 }

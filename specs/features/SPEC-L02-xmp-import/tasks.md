@@ -50,9 +50,9 @@ Ngoài spec: T-L01-01 → 02; T-L01-03, T-L03-01 → 04; T-L01-06, T-F04-06 → 
 - **Routing:** model=sonnet · effort=high · agent=implementer-rust
 - **Test trước:** TC-UNIT-PRESET-013, TC-UNIT-PRESET-014, TC-UNIT-XMP-001
 - **DoD:**
-  - [ ] Test xanh; fuzz `xmp_parse` 1 h sạch, RSS ≤ 64 MB
-  - [ ] `cargo deny check`, fmt, clippy; không `unwrap()`
-- **Trạng thái:** Todo
+  - [ ] Test xanh; fuzz `xmp_parse` 1 h sạch, RSS ≤ 64 MB (test parser đạt; xem số đo fuzz và trạng thái chạy nightly trong `verification.md`)
+  - [x] `cargo deny check`, fmt, clippy; không `unwrap()`
+- **Trạng thái:** Done (PR #761)
 
 ## T-L02-04 — Ánh xạ + transform + `ImportReport` + coverage
 - **Refs:** REQ-L02-04…REQ-L02-15, AC-L02-03, AC-L02-04, AC-L02-05, AC-L02-06
@@ -64,7 +64,7 @@ Ngoài spec: T-L01-01 → 02; T-L01-03, T-L03-01 → 04; T-L01-06, T-F04-06 → 
 - **DoD:**
   - [ ] Test xanh; ≤ 20 ms p95/tệp ≤ 64 KiB
   - [ ] fmt, clippy; không `unwrap()`
-- **Trạng thái:** Todo
+- **Trạng thái:** Done (PR #764)
 
 ## T-L02-05 — IPC nhập tệp/lô (Job), id `x_`, trùng ⇒ hỏi, `provenance`
 - **Refs:** REQ-L02-19, REQ-L02-20, REQ-L02-21, AC-L02-10

@@ -23,7 +23,7 @@ date:
 | AC-R04-12 | REQ-R04-16 | TC-GOLD-FEAT-002, TC-UNIT-FEAT-003 | Một phần: TC-UNIT-FEAT-003 đạt trên Vulkan llvmpipe (3 test): p99 từng kênh Oklab lớn nhất 0,00000318, lặp bit-identical, kiểm chi tiết mắt và layout 64 B bằng naga. Còn WARP, các lớp adapter phần cứng và TC-GOLD-FEAT-002. | `crates/literaw-gpu/tests/features_parity.rs` |
 | AC-R04-13 | REQ-R04-17 | TC-PERF-FEAT-001 | Một phần: bench pass GPU đã có và chạy trên llvmpipe (p95 3,379 ms, renderer phần mềm). Chưa đo GPU Tier A/B/C, frame tổng và export | `crates/literaw-retouch/benches/features_gpu.rs` |
 | AC-R04-14 | REQ-R04-18 | TC-GOLD-FEAT-003, TC-E2E-FEAT-001 | Chưa chạy | |
-| AC-R04-15 | REQ-R04-20 | TC-E2E-FEAT-002 | Chưa chạy | |
+| AC-R04-15 | REQ-R04-20 | TC-E2E-FEAT-002 | Đạt ở tầng UI (T-R04-08: 4 trường key, tooltip ≤ 80 ký tự, aria-label, bàn phím, vi/en; Vitest và Chromium với IPC giả). Chưa thử bằng NVDA thật, chưa chạy trong cửa sổ WebView2. | `ui/src/lib/panels/retouch/FeaturesPanel.test.ts`, `ui/e2e/retouch/features.spec.ts` |
 | AC-R04-16 | REQ-R04-21 | TC-INT-FEAT-005 | Một phần (T-R04-07): log TRACE không chứa id mặt, bbox hay số đo; số đo không vào params. Đường mã không có lời gọi mạng; chưa đo byte mạng bằng trace. | `crates/literaw-app/tests/retouch_features_ipc.rs` |
 | (contract) | L* ↔ L Oklab trên màu trung tính (CHG-0090), thống kê tất định | TC-UNIT-FEAT-004 | Đạt (T-R04-02): 7 mẫu trung tính trên nhánh căn bậc ba sai số < 1e-5; hai mẫu sắc độ khớp số đo Lab D50; thống kê trùng bit giữa 2 lần chạy và khi chạy song song; ROI thiếu/rỗng trả None | `crates/literaw-retouch/tests/feature_stats.rs` |
 

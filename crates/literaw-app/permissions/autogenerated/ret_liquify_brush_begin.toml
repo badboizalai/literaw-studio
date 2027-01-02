@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-ret-liquify-brush-begin"
+description = "Enables the ret_liquify_brush_begin command without any pre-configured scope."
+commands.allow = ["ret_liquify_brush_begin"]
+
+[[permission]]
+identifier = "deny-ret-liquify-brush-begin"
+description = "Denies the ret_liquify_brush_begin command without any pre-configured scope."
+commands.deny = ["ret_liquify_brush_begin"]

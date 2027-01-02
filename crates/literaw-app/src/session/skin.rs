@@ -4,13 +4,13 @@
 //! Every edit builds the whole `/retouch/layers` array and commits it as one params change, so
 //! History, autosave and the render follow the usual path.
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{Receiver, Sender, channel};
 use std::sync::{Arc, Mutex, MutexGuard, OnceLock, PoisonError, Weak};
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
-use literaw_ai::face::{Face, FaceId};
+use literaw_ai::face::{Face, FaceId, FaceSet};
 use literaw_ai::parsing::MaskSet;
 use literaw_core::mask::stroke_codec::decode as decode_points;
 use literaw_core::params::heal::other_section_stroke_bytes;
@@ -19,6 +19,7 @@ use literaw_core::params::{ChangeSource, DevelopParams};
 use literaw_retouch::features::FeatureMetrics;
 use literaw_retouch::features::metrics::{FeatureCrop, FeatureMeter};
 use literaw_retouch::guard::{ResolvedContext, resolve};
+use literaw_retouch::liquify::{EmbedConfig, FaceEmbedder, ImageLiquifyMetrics, LiquifyMetrics};
 use literaw_retouch::skin::metrics::SkinMetrics;
 use literaw_retouch::skin::{
     DnbManualParams, SkinLayer, SkinMode, SkinSmoothParams, decode_layer, level_defaults,
@@ -28,15 +29,23 @@ use serde_json::{Map, Value, json};
 use super::edit_session::EditSession;
 
 mod features;
+mod liquify;
 use crate::ipc::error::{ErrorCode, IpcError};
 use crate::ipc::retouch_blemish::{BlemishPlanes, Detection, fill_metrics};
 use crate::ipc::retouch_faces::{format_face_id, parse_face_id};
+use crate::ipc::retouch_liquify::{LiquifyMetricsDto, LiquifyNoticeDto};
 use crate::ipc::retouch_skin::{
     ApplyAutoResult, FeatureMetricsDto, FeatureNoticeDto, LayerInput, LayerUpserted, OverlayKind,
     RemovedLayers, SkinLevel, SkinMetricsDto, SkinMetricsResp, SkinSkipReason, SkippedFace,
 };
 pub(crate) use features::feature_kind;
 use features::{auto_features, insert_layer, write_auto_features};
+use liquify::{ActiveLiquifyStroke, measure_liquify};
+pub use liquify::{
+    LiquifyConfirmSummary, LiquifyLineData, LiquifySource, LiquifySyncDecision,
+    face_ineligible_reason,
+};
+pub(crate) use liquify::{LiquifyLayerKind, liquify_kind};
 
 /// Face width of the observation crop (feature-color-math.md §6).
 const FEATURE_CROP_W: f32 = 384.0;
@@ -98,26 +107,62 @@ pub trait SkinBackend: Send + Sync {
     fn skin_area(&self, _face_id: &str) -> Option<f32> {
         None
     }
+
+    /// M03 faces used by R05 liquify metrics.
+    fn liquify_faces(&self) -> Option<Arc<FaceSet>> {
+        None
+    }
+
+    /// Cached background line segments and person-exclusion mask for R05.
+    fn liquify_lines(&self) -> Option<LiquifyLineData> {
+        None
+    }
+
+    /// Analysis/source image dimensions `(w, h)` for R05 manual grid and metrics.
+    fn liquify_image_size(&self) -> Option<(u32, u32)> {
+        None
+    }
+
+    /// Optional future face-embedding provider `(flag_enabled, provider)` (`REQ-R05-23`).
+    /// Always `None` or `(false, _)` in v1.
+    fn liquify_embedder(&self) -> Option<(bool, Arc<dyn FaceEmbedder>)> {
+        None
+    }
 }
 
 type Installed = (Arc<dyn SkinBackend>, Sender<()>);
 
-type Measured = (u32, Vec<SkinMetrics>, Vec<FeatureMetrics>);
+#[derive(Default)]
+struct Measured {
+    version: u32,
+    skin: Vec<SkinMetrics>,
+    features: Vec<FeatureMetrics>,
+    liquify: Vec<LiquifyMetrics>,
+    image_liquify: ImageLiquifyMetrics,
+    liquify_notices: Vec<LiquifyNoticeDto>,
+}
 
-/// Per-session skin state.
+/// Per-session skin & retouch state.
 #[derive(Default)]
 pub(crate) struct SkinState {
-    backend: OnceLock<Installed>,
+    pub(super) backend: OnceLock<Installed>,
     /// `paramsVersion` measured last and its metrics.
     metrics: Mutex<Measured>,
     observe: AtomicBool,
     /// Latest R02 detection.
     pub(crate) detection: Mutex<Option<Arc<Detection>>>,
+    liquify_strokes: Mutex<BTreeMap<u32, ActiveLiquifyStroke>>,
 }
 
 impl SkinState {
     fn metrics(&self) -> MutexGuard<'_, Measured> {
         self.metrics.lock().unwrap_or_else(PoisonError::into_inner)
+    }
+
+    fn liquify_strokes(&self) -> MutexGuard<'_, BTreeMap<u32, ActiveLiquifyStroke>> {
+        self.liquify_strokes
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
     }
 
     /// The params changed. Runs under the store lock.
@@ -148,7 +193,30 @@ fn measure(session: &Weak<EditSession>, backend: &dyn SkinBackend, wake: &Receiv
         let features = meter
             .as_ref()
             .map_or_else(Vec::new, |m| measure_features(m, backend, &params));
-        *session.skin.metrics() = (version, metrics, features);
+        let (liquify, image_liquify, liquify_notices) = if let Some(faces) = backend.liquify_faces()
+        {
+            let img_size = backend.liquify_image_size().unwrap_or((1024, 1024));
+            let lines = backend.liquify_lines();
+            let embed_holder = backend.liquify_embedder();
+            let embed = match &embed_holder {
+                Some((enabled, provider)) => EmbedConfig {
+                    enabled: *enabled,
+                    embedder: Some(provider.as_ref()),
+                },
+                None => EmbedConfig::default(),
+            };
+            measure_liquify(&params, &faces.faces, img_size, lines.as_ref(), embed)
+        } else {
+            (Vec::new(), ImageLiquifyMetrics::default(), Vec::new())
+        };
+        *session.skin.metrics() = Measured {
+            version,
+            skin: metrics,
+            features,
+            liquify,
+            image_liquify,
+            liquify_notices,
+        };
     }
 }
 
@@ -383,6 +451,15 @@ impl EditSession {
         &self,
         edit: impl FnOnce(&mut Vec<Value>, &DevelopParams) -> Result<T, IpcError>,
     ) -> Result<(T, u32), IpcError> {
+        self.retouch_commit(LABEL, edit)
+    }
+
+    /// Commits `/retouch/layers` with the given History label as one History entry, or nothing.
+    pub(super) fn retouch_commit<T>(
+        &self,
+        label: &str,
+        edit: impl FnOnce(&mut Vec<Value>, &DevelopParams) -> Result<T, IpcError>,
+    ) -> Result<(T, u32), IpcError> {
         let key = format!("skin:op:{}", self.next_mask_op());
         let mut out = None;
         let version = self.change(|store| {
@@ -395,7 +472,7 @@ impl EditSession {
             store
                 .apply_merge_patch(
                     &json!({"retouch": {"layers": layers}}),
-                    Some(LABEL.to_owned()),
+                    Some(label.to_owned()),
                     Some(key),
                     ChangeSource::Ui,
                 )
@@ -542,6 +619,9 @@ impl EditSession {
         if matches!(input.kind.as_str(), "blemish" | "dark_circle") {
             return self.blemish_layer_upsert(input);
         }
+        if liquify_kind(&input.kind).is_some() {
+            return self.liquify_layer_upsert(input, &[]);
+        }
         let scale_fallback = input.mask_ref.is_some() && input.face_ref.is_none();
         let (layer_id, params_version) = self.skin_commit(|layers, params| {
             let at = input
@@ -573,6 +653,7 @@ impl EditSession {
             metrics: self.skin_metrics_of(params_version),
             scale_fallback,
             feature_notices: Vec::new(),
+            liquify_notices: Vec::new(),
         })
     }
 
@@ -623,10 +704,14 @@ impl EditSession {
 
     pub(crate) fn skin_metrics_of(&self, version: u32) -> Vec<SkinMetricsDto> {
         let metrics = self.skin.metrics();
-        if metrics.0 != version {
+        if metrics.version != version {
             return Vec::new();
         }
-        metrics.1.iter().filter_map(SkinMetricsDto::new).collect()
+        metrics
+            .skin
+            .iter()
+            .filter_map(SkinMetricsDto::new)
+            .collect()
     }
 
     /// Metrics of the current version, empty while it is not measured.
@@ -635,15 +720,37 @@ impl EditSession {
         let version = self.version();
         let faces = self.skin_metrics_of(version);
         let measured = self.skin.metrics();
-        let features = if measured.0 == version {
-            measured.2.iter().map(FeatureMetricsDto::new).collect()
+        let (features, liquify, image_liquify, liquify_notices) = if measured.version == version {
+            (
+                measured
+                    .features
+                    .iter()
+                    .map(FeatureMetricsDto::new)
+                    .collect(),
+                measured
+                    .liquify
+                    .iter()
+                    .filter_map(LiquifyMetricsDto::new)
+                    .collect(),
+                measured.image_liquify,
+                measured.liquify_notices.clone(),
+            )
         } else {
-            Vec::new()
+            (
+                Vec::new(),
+                Vec::new(),
+                ImageLiquifyMetrics::default(),
+                Vec::new(),
+            )
         };
         SkinMetricsResp {
             trs: faces.first().map(|f| f.trs),
             faces,
             features,
+            liquify,
+            image_line_bend_max_px: image_liquify.image_line_bend_max_px,
+            image_line_bend_count: image_liquify.image_line_bend_count,
+            liquify_notices,
         }
     }
 
