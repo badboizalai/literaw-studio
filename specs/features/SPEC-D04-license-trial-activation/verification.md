@@ -9,8 +9,8 @@ date:
 ## 1. Ma trận AC
 | AC | REQ | Test (TC) | Kết quả | Bằng chứng (link CI/artifact) |
 |---|---|---|---|---|
-| AC-D04-01 | REQ-D04-01, -02 | TC-UNIT-LIC-001, TC-UNIT-LIC-002 | Chưa chạy | |
-| AC-D04-02 | REQ-D04-02, -03 | TC-UNIT-LIC-003, TC-UNIT-LIC-004 | Chưa chạy | |
+| AC-D04-01 | REQ-D04-01, -02 | TC-UNIT-LIC-001, TC-UNIT-LIC-002 | Một phần | T-D04-01: vector RFC 8032 và tái tạo V1–V3 đạt (`crates/literaw-license/tests/vectors.rs`). Test gọi `verify` đang `#[ignore]`, đỏ có chủ đích, chờ T-D04-02. |
+| AC-D04-02 | REQ-D04-02, -03 | TC-UNIT-LIC-003, TC-UNIT-LIC-004 | Chưa đạt | T-D04-01: đã viết test (`crates/literaw-license/tests/tamper.rs`), `#[ignore]`, đỏ có chủ đích vì `verify` chưa có, chờ T-D04-02. |
 | AC-D04-03 | REQ-D04-04 | TC-UNIT-LIC-005 | Chưa chạy | |
 | AC-D04-04 | REQ-D04-05, -06 | TC-UNIT-LIC-006, TC-INT-LIC-001 | Chưa chạy | |
 | AC-D04-05 | REQ-D04-07, -08 | TC-UNIT-LIC-007, TC-INT-LIC-002 | Chưa chạy | |
