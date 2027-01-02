@@ -339,6 +339,7 @@ pub struct DevelopExecutor {
     effects_light_preps: AtomicU64,
     fx_light: bool,
     feature_analysis: Option<FeatureAnalysis>,
+    scene_masks: HashMap<String, Arc<MaskSet>>,
     faces: Option<Arc<FaceSet>>,
     feature_stats: Mutex<HashMap<(FaceId, u8), Arc<PreparedFeatures>>>,
     liquify: Option<([u8; 32], LiquifyWarp)>,
@@ -407,6 +408,7 @@ impl DevelopExecutor {
             effects_light_preps: AtomicU64::new(0),
             fx_light: false,
             feature_analysis: None,
+            scene_masks: HashMap::new(),
             faces: None,
             feature_stats: Mutex::new(HashMap::new()),
             liquify: None,
@@ -529,6 +531,24 @@ impl DevelopExecutor {
     pub fn set_feature_analysis(&mut self, analysis: FeatureAnalysis) {
         self.feature_analysis = Some(analysis);
         self.feature_stats = Mutex::new(HashMap::new());
+    }
+
+    /// Supplies A05 results by the digest persisted in each mask reference.
+    pub fn set_scene_masks(&mut self, masks: HashMap<String, Arc<MaskSet>>) {
+        self.scene_masks = masks;
+    }
+
+    /// Whether an active mask depends on a plane this executor cannot render.
+    #[must_use]
+    pub fn missing_ai_masks(&self, params: &DevelopParams) -> bool {
+        decode_masks(params).map_or(true, |masks| {
+            masks.iter().any(|m| {
+                m.enabled
+                    && m.opacity > 0
+                    && m.adjust != LocalAdjust::default()
+                    && misses_ai_plane(m, self.feature_analysis.as_ref(), &self.scene_masks)
+            })
+        })
     }
 
     /// Attaches M03 face geometry (`FaceSet`) to the shared preview/export executor.
@@ -1941,6 +1961,7 @@ impl DevelopExecutor {
             map,
             guide,
             ai: self.feature_analysis.as_ref(),
+            scene_masks: &self.scene_masks,
             cache: MaskCache::new(self.cache.as_ref(), args.session, guide_ctx),
             last_strokes: &self.last_strokes,
             work: OklabWork::new().map_err(|e| ExecError::Other(e.to_string()))?,
@@ -2052,7 +2073,22 @@ impl DevelopExecutor {
                 if let Some(analysis) = &self.feature_analysis {
                     key.update(&analysis.key);
                 }
-                if misses_ai_plane(mask, self.feature_analysis.as_ref()) {
+                let missing =
+                    misses_ai_plane(mask, self.feature_analysis.as_ref(), &self.scene_masks);
+                key.update(&[u8::from(missing)]);
+                // Hash availability per component as masks can mix available and missing planes.
+                for shape in
+                    std::iter::once(&mask.base).chain(mask.components.iter().map(|c| &c.shape))
+                {
+                    if let crate::params::mask::Shape::Ai { ai, .. } = shape {
+                        let present = ai
+                            .maskset_hash
+                            .as_ref()
+                            .is_some_and(|id| self.scene_masks.contains_key(id));
+                        key.update(&[u8::from(present)]);
+                    }
+                }
+                if missing {
                     self.warn_once(WARN_N14_AI, "N14", "AI mask plane is unavailable");
                     if mask.invert {
                         // Inverting the empty plane would select the whole image.
@@ -4250,6 +4286,18 @@ fn hash_source_frame(h: &mut blake3::Hasher, map: &GeomMap) {
         h.update(&v.to_le_bytes());
     }
     hash_lens(h, map);
+}
+
+/// Resolved optics used by A01. Crop, perspective and creative edits are excluded.
+#[must_use]
+pub fn analysis_lens_hash(map: &GeomMap) -> [u8; 32] {
+    let mut hash = blake3::Hasher::new();
+    hash_lens(&mut hash, map);
+    hash.update(bytemuck::bytes_of(&VignetteParamsGpu::of_lens(
+        map.lens.as_ref(),
+        map.src_size,
+    )));
+    *hash.finalize().as_bytes()
 }
 
 fn hash_lens(h: &mut blake3::Hasher, map: &GeomMap) {
